@@ -1,0 +1,44 @@
+@page "/exam"
+@inject ProgressService Progress
+
+<PageTitle>Mock theory exam — ElDriving</PageTitle>
+
+<h1>Mock theory exam</h1>
+@if (!_started)
+{
+    <p class="lead">
+        Modelled on the Moroccan theory test: <strong>@Count questions</strong> drawn from every lesson, about
+        <strong>30 seconds</strong> each, and you need <strong>@PassMark correct answers</strong> to pass. Answers are revealed at the end.
+    </p>
+    <button class="btn btn-primary btn-lg" @onclick="Start">Start the exam</button>
+
+    @if (Progress.Data.Exams.Count > 0)
+    {
+        <h2>Previous attempts</h2>
+        <table class="table">
+            <tr><th>Date</th><th>Score</th><th>Result</th></tr>
+            @foreach (var e in Progress.Data.Exams.AsEnumerable().Reverse().Take(10))
+            {
+                <tr><td>@e.Date.ToString("g")</td><td>@e.Correct / @e.Total</td>
+                    <td><span class="pill @(e.Correct >= PassMark ? "pill-ok" : "pill-danger")">@(e.Correct >= PassMark ? "Pass" : "Fail")</span></td></tr>
+            }
+        </table>
+    }
+}
+else
+{
+    <QuizRunner Items="_items" ExamMode="true" PassPercent="80" SecondsPerQuestion="30" OnFinished="Finished" OnRestart="Draw" />
+}
+
+@code {
+    private int Count => Math.Min(40, Questions.All.Count);
+    private int PassMark => (int)Math.Ceiling(Count * 0.8);
+    private bool _started;
+    private List<Question> _items = new();
+
+    private void Start() { Draw(); _started = true; }
+
+    private void Draw() => _items = Questions.All.OrderBy(_ => Random.Shared.Next()).Take(Count).ToList();
+
+    private async Task Finished((int correct, int total) r) => await Progress.RecordExamAsync(r.correct, r.total);
+}

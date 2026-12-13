@@ -1,0 +1,33 @@
+@page "/quiz/{Id}"
+@inject ProgressService Progress
+
+@if (_lesson is null)
+{
+    <h1>Quiz not found</h1>
+}
+else
+{
+    <PageTitle>Quiz: @_lesson.Title — ElDriving</PageTitle>
+    <a class="back" href="lessons/@_lesson.Id">← Back to the lesson</a>
+    <h1>Quiz · @_lesson.Title</h1>
+    <QuizRunner Items="_items" PassPercent="80" OnFinished="Finished" OnRestart="Shuffle">
+        <a class="btn btn-ghost" href="drive">Test it on the road →</a>
+    </QuizRunner>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = "";
+    private Lesson? _lesson;
+    private List<Question> _items = new();
+
+    protected override void OnParametersSet()
+    {
+        _lesson = Lessons.Get(Id);
+        Shuffle();
+    }
+
+    private void Shuffle() => _items = Questions.ForLesson(Id).OrderBy(_ => Random.Shared.Next()).ToList();
+
+    private async Task Finished((int correct, int total) r)
+        => await Progress.RecordQuizAsync(Id, r.total == 0 ? 0 : r.correct * 100 / r.total);
+}
