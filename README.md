@@ -12,6 +12,18 @@ dotnet run --launch-profile http     # http://localhost:5146
 
 ## Deploy
 
+### GitHub Pages
+
+`.github/workflows/deploy.yml` publishes the app on every push to `main` (or by hand from the Actions tab).
+Turn it on once: **Settings → Pages → Build and deployment → Source: GitHub Actions**. The site then lives at
+`https://<user>.github.io/<repo>/`.
+
+The workflow sets `<base href>` to the repository's sub-path (or `/` for a custom domain or a `<user>.github.io`
+repository), copies `index.html` to `404.html` so deep links such as `/lessons/3` open the app, and adds `.nojekyll`
+so the `_framework` folder is served. Nothing needs changing in the source.
+
+### Any other static host
+
 ```bash
 dotnet publish -c Release -o publish
 ```
