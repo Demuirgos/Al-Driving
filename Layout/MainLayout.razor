@@ -1,0 +1,47 @@
+@inherits LayoutComponentBase
+@inject ProgressService Progress
+@inject NavigationManager Nav
+
+<div class="shell @(IsDrive ? "shell-drive" : "")">
+    <header class="topbar">
+        <a class="brand" href="">
+            <span class="brand-mark">E</span>
+            <span>El<strong>Driving</strong></span>
+            <span class="brand-sub">Code de la route · Maroc</span>
+        </a>
+        <nav class="nav">
+            <NavLink href="" Match="NavLinkMatch.All">Home</NavLink>
+            <NavLink href="lessons">Lessons</NavLink>
+            <NavLink href="signs">Signs</NavLink>
+            <NavLink href="exam">Mock exam</NavLink>
+            <NavLink href="drive" class="nav-drive">Live drive</NavLink>
+        </nav>
+    </header>
+    <main class="content">
+        @if (Progress.Loaded)
+        {
+            @Body
+        }
+        else
+        {
+            <p class="muted">Loading your progress…</p>
+        }
+    </main>
+    @if (!IsDrive)
+    {
+        <footer class="footer">
+            ElDriving is an independent learning aid that runs entirely in your browser — your progress never leaves this device.
+            It is not affiliated with NARSA; always check the official Highway Code (Law 52-05) for legal details.
+        </footer>
+    }
+</div>
+
+@code {
+    private bool IsDrive => Nav.ToBaseRelativePath(Nav.Uri).StartsWith("drive", StringComparison.OrdinalIgnoreCase);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Progress.LoadAsync();
+        Nav.LocationChanged += (_, _) => StateHasChanged();
+    }
+}
