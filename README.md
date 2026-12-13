@@ -142,8 +142,19 @@ under a sub-path, change `<base href="/">` in `wwwroot/index.html`.
     rules (stopping, the hard shoulder, U-turns, merging and leaving), slowing past stopped vehicles, the horn (danger
     only in town, warning out of town, lights at night, no long blasts).
   * **Probationary licence** option: 90 km/h cap everywhere (art. 16).
+* **A living city** (`Simulation.Traffic.cs`, `City.DistrictAt`): every settlement has a centre, a souk, residential
+  quarters, an industrial zone of warehouses (bigger towns) and outskirts. Each has its own rhythm hour by hour, for cars
+  and for people: rush hours in the centre, the souk packed late morning and evening, residential streets empty by day,
+  the industrial zone busy early and dead on Sunday, school gates at opening and closing times, the midday lull of
+  Friday prayer, a commute-free Saturday, a slow Sunday morning, and the weekly souk of each town. Traffic is generated
+  where it is busy, and the HUD tells you how busy it is and why. The Traffic option only makes it quieter or busier than
+  the city's own rhythm.
+* **Clock and calendar** (`Simulation.Clock.cs`): by default the drive picks the hour, the day of the week and the season
+  (or choose them). The clock runs (24×), passes midnight into the next day, and sunrise and sunset follow the season.
 * **Weather** (`Simulation.Weather.cs`, `drive/weather.js`): clear, rain, thunderstorm, fog, the sand-laden chergui wind, or
-  weather that changes during the drive. Rain wets the road (it dries slowly afterwards): about a third less grip and longer
+  dynamic weather (the default): spells that suit the season and the hour (winter rain and dawn fog that burns off by late
+  morning, afternoon storms, the summer chergui), changing during the drive, and not the same everywhere (fog lies in the
+  countryside and thins over town, low cloud sits on the mountains). The examiner tells you when the weather turns. Rain wets the road (it dries slowly afterwards): about a third less grip and longer
   braking distances, and in a downpour standing water makes the tyres float above about 90 km/h. Fog, rain and sand cut the
   visibility (down to about 60 m in thick fog). Side gusts push the car on open roads. Other drivers slow down, keep longer
   gaps and switch their lights on (the careless ones less so), and fewer people walk about. The examiner expects dipped
