@@ -1,0 +1,47 @@
+@page "/signs"
+
+<PageTitle>Road signs — ElDriving</PageTitle>
+
+<h1>Road signs</h1>
+<p class="lead">Moroccan signs follow the international (Vienna) conventions. Learn the families by shape and colour first.</p>
+
+<div class="row gap wrap filters">
+    <button class="chip @(_cat is null ? "active" : "")" @onclick="() => _cat = null">All</button>
+    @foreach (var c in Signs.Categories)
+    {
+        <button class="chip @(_cat == c ? "active" : "")" @onclick="() => _cat = c">@c</button>
+    }
+    <label class="row gap small"><input type="checkbox" @bind="_flash" /> Flashcard mode (hide meanings)</label>
+</div>
+
+<div class="sign-grid">
+    @foreach (var s in Signs.All.Where(s => _cat is null || s.Category == _cat))
+    {
+        bool revealed = !_flash || _revealed.Contains(s.Code);
+        <div class="sign-card @(revealed ? "" : "hidden-meaning")" @onclick="() => Toggle(s.Code)">
+            <SignIcon Code="@s.Code" Size="96" />
+            @if (revealed)
+            {
+                <h3>@s.Name</h3>
+                <div class="muted small"><em>@s.French</em></div>
+                <p>@s.Meaning</p>
+            }
+            else
+            {
+                <p class="muted">Tap to reveal</p>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private string? _cat;
+    private bool _flash;
+    private readonly HashSet<string> _revealed = new();
+
+    private void Toggle(string code)
+    {
+        if (!_flash) return;
+        if (!_revealed.Add(code)) _revealed.Remove(code);
+    }
+}

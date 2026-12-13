@@ -1,0 +1,69 @@
+@page "/"
+@inject ProgressService Progress
+
+<PageTitle>ElDriving — Learn the Moroccan Highway Code</PageTitle>
+
+<section class="hero">
+    <div class="hero-text">
+        <h1>Learn the Moroccan Highway Code.<br /><span class="accent">Then prove it behind the wheel.</span></h1>
+        <p class="lead">
+            Short lessons on Law 52-05, quizzes and a mock theory exam — then a <strong>live drive</strong> through a
+            procedurally generated city, where an invisible examiner sets up real situations from the lessons you studied
+            and evaluates every decision you make.
+        </p>
+        <div class="row gap">
+            <a class="btn btn-primary btn-lg" href="@(NextLesson is null ? "drive" : $"lessons/{NextLesson.Id}")">
+                @(NextLesson is null ? "Start a live drive" : Studied == 0 ? "Start the first lesson" : "Continue learning")
+            </a>
+            <a class="btn btn-ghost btn-lg" href="drive">Try the live drive</a>
+        </div>
+    </div>
+    <div class="hero-signs">
+        <SignIcon Code="stop" Size="88" />
+        <SignIcon Code="yield" Size="88" />
+        <SignIcon Code="priority-road" Size="88" />
+        <SignIcon Code="danger-priority-right" Size="88" />
+        <SignIcon Code="speed-60" Size="88" />
+        <SignIcon Code="no-entry" Size="88" />
+    </div>
+</section>
+
+<section class="stats">
+    <div class="stat"><div class="stat-value">@Studied / @Lessons.All.Count</div><div class="stat-label">lessons studied</div></div>
+    <div class="stat"><div class="stat-value">@QuizzesPassed</div><div class="stat-label">quizzes passed</div></div>
+    <div class="stat"><div class="stat-value">@(BestExam?.ToString() ?? "—")</div><div class="stat-label">best mock exam / 40</div></div>
+    <div class="stat"><div class="stat-value">@(Progress.Data.Drives.Count == 0 ? "—" : Progress.Data.Drives.Max(d => d.Score).ToString())</div><div class="stat-label">best live-drive score</div></div>
+</section>
+
+<h2>How it works</h2>
+<div class="steps">
+    <div class="step"><div class="step-n">1</div><h3>Study</h3><p>Eight focused lessons: signs, priorities, speed, sharing the road, vulnerable users, emergencies and safety.</p></div>
+    <div class="step"><div class="step-n">2</div><h3>Quiz</h3><p>Each lesson ends with a quiz that explains every answer. The mock exam draws 40 questions — 32 needed to pass.</p></div>
+    <div class="step"><div class="step-n">3</div><h3>Drive</h3><p>Drive from A to B in a new city every time. The examiner hides tests along your route: a car from the right, a pedestrian, a blocked lane…</p></div>
+    <div class="step"><div class="step-n">4</div><h3>Debrief</h3><p>Get a timeline of everything you did right and wrong, each linked to the rule and the lesson that explains it.</p></div>
+</div>
+
+@if (Progress.Data.Drives.Count > 0)
+{
+    <h2>Recent drives</h2>
+    <table class="table">
+        <tr><th>Date</th><th>Score</th><th>Result</th><th>Faults (E / S / M)</th><th>Good decisions</th></tr>
+        @foreach (var d in Progress.Data.Drives.AsEnumerable().Reverse().Take(5))
+        {
+            <tr>
+                <td>@d.Date.ToString("g")</td>
+                <td>@d.Score</td>
+                <td><span class="pill @(d.Passed ? "pill-ok" : "pill-danger")">@(d.Passed ? "Pass" : "Fail")</span></td>
+                <td>@d.Eliminatory / @d.Serious / @d.Minor</td>
+                <td>@d.Passes</td>
+            </tr>
+        }
+    </table>
+}
+
+@code {
+    private int Studied => Lessons.All.Count(l => Progress.IsStudied(l.Id));
+    private int QuizzesPassed => Progress.Data.QuizBest.Count(kv => kv.Value >= 80);
+    private int? BestExam => Progress.Data.Exams.Count == 0 ? null : Progress.Data.Exams.Max(e => e.Correct);
+    private Lesson? NextLesson => Lessons.All.FirstOrDefault(l => !Progress.IsStudied(l.Id));
+}

@@ -1,0 +1,77 @@
+@page "/lessons/{Id}"
+@inject ProgressService Progress
+@inject NavigationManager Nav
+
+@if (_lesson is null)
+{
+    <h1>Lesson not found</h1>
+    <a href="lessons">Back to lessons</a>
+}
+else
+{
+    <PageTitle>@_lesson.Title — ElDriving</PageTitle>
+    <a class="back" href="lessons">← All lessons</a>
+    <div class="lesson-header">
+        <div class="lesson-emoji big">@_lesson.Emoji</div>
+        <div>
+            <div class="lesson-num">Lesson @_lesson.Order of @Lessons.All.Count</div>
+            <h1>@_lesson.Title</h1>
+            <p class="lead">@_lesson.Subtitle</p>
+        </div>
+    </div>
+
+    <div class="lesson-layout">
+        <article class="lesson-body">
+            @foreach (var s in _lesson.Sections)
+            {
+                <section class="lesson-section">
+                    <h2>@s.Heading</h2>
+                    @if (s.Signs is { Count: > 0 })
+                    {
+                        <div class="sign-row">
+                            @foreach (var signCode in s.Signs)
+                            {
+                                <figure>
+                                    <SignIcon Code="@signCode" Size="72" />
+                                    <figcaption>@(Signs.Get(signCode)?.Name ?? signCode)</figcaption>
+                                </figure>
+                            }
+                        </div>
+                    }
+                    @((MarkupString)s.Html)
+                </section>
+            }
+        </article>
+        <aside class="lesson-aside">
+            <div class="card sticky">
+                <h3>Key points</h3>
+                <ul class="keypoints">
+                    @foreach (var k in _lesson.KeyPoints) { <li>@k</li> }
+                </ul>
+                <button class="btn btn-primary block" @onclick="TakeQuiz">Take the quiz (@Questions.ForLesson(_lesson.Id).Count() questions)</button>
+                @if (Next is not null)
+                {
+                    <a class="btn btn-ghost block" href="lessons/@Next.Id">Next: @Next.Title →</a>
+                }
+                else
+                {
+                    <a class="btn btn-ghost block" href="exam">Take the mock exam →</a>
+                }
+            </div>
+        </aside>
+    </div>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = "";
+    private Lesson? _lesson;
+    private Lesson? Next => _lesson is null ? null : Lessons.All.FirstOrDefault(l => l.Order == _lesson.Order + 1);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _lesson = Lessons.Get(Id);
+        if (_lesson is not null) await Progress.MarkReadAsync(_lesson.Id);
+    }
+
+    private void TakeQuiz() => Nav.NavigateTo($"quiz/{_lesson!.Id}");
+}

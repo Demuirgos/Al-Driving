@@ -1,0 +1,28 @@
+@page "/lessons"
+@inject ProgressService Progress
+
+<PageTitle>Lessons — ElDriving</PageTitle>
+
+<h1>Lessons</h1>
+<p class="lead">Work through them in order or jump to what you need. A lesson counts as <em>studied</em> once you've read it or passed its quiz — studied lessons are what the live drive will test you on.</p>
+
+<div class="lesson-grid">
+    @foreach (var l in Lessons.All)
+    {
+        var best = Progress.QuizBest(l.Id);
+        <a class="lesson-card @(Progress.IsStudied(l.Id) ? "done" : "")" href="lessons/@l.Id">
+            <div class="lesson-emoji">@l.Emoji</div>
+            <div class="lesson-num">Lesson @l.Order</div>
+            <h3>@l.Title</h3>
+            <p>@l.Summary</p>
+            <div class="row gap small">
+                @if (Progress.Data.LessonsRead.Contains(l.Id)) { <span class="pill pill-ok">Read</span> }
+                @if (best >= 0) { <span class="pill @(best >= 80 ? "pill-ok" : "pill-warn")">Quiz @best%</span> }
+                @if (Progress.Data.DriveByLesson.TryGetValue(l.Id, out var t))
+                {
+                    <span class="pill">Drive ✓@t[0] ✗@t[1]</span>
+                }
+            </div>
+        </a>
+    }
+</div>
