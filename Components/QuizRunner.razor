@@ -1,0 +1,164 @@
+@implements IDisposable
+@* Runs a list of questions. Practice mode explains each answer immediately; exam mode reveals everything at the end. *@
+
+@if (!_finished)
+{
+    var q = Items[_index];
+    <div class="quiz">
+        <div class="quiz-head">
+            <span class="pill">Question @(_index + 1) / @Items.Count</span>
+            @if (ExamMode)
+            {
+                <span class="pill @(_timeLeft <= 5 ? "pill-danger" : "")">⏱ @_timeLeft s</span>
+            }
+            else
+            {
+                <span class="pill pill-ok">✓ @_correct correct</span>
+            }
+        </div>
+        <div class="progress-bar"><div style="width:@((_index * 100) / Items.Count)%"></div></div>
+
+        <div class="quiz-card">
+            @if (q.Sign is not null)
+            {
+                <div class="quiz-sign"><SignIcon Code="@q.Sign" Size="120" /></div>
+            }
+            <h2 class="quiz-q">@q.Text</h2>
+            <div class="options">
+                @for (int i = 0; i < q.Options.Count; i++)
+                {
+                    var idx = i;
+                    <button class="option @OptionClass(q, idx)" disabled="@(_answered && !ExamMode)" @onclick="() => Choose(idx)">
+                        <span class="option-letter">@((char)('A' + idx))</span>
+                        <span>@q.Options[idx]</span>
+                    </button>
+                }
+            </div>
+
+            @if (_answered && !ExamMode)
+            {
+                <div class="explain @(_choice == q.Answer ? "explain-ok" : "explain-bad")">
+                    <strong>@(_choice == q.Answer ? "Correct!" : "Not quite.")</strong> @q.Explanation
+                </div>
+                <button class="btn btn-primary" @onclick="Next">@(_index + 1 < Items.Count ? "Next question →" : "See results")</button>
+            }
+        </div>
+    </div>
+}
+else
+{
+    int percent = Items.Count == 0 ? 0 : _correct * 100 / Items.Count;
+    bool passed = percent >= PassPercent;
+    <div class="result-card @(passed ? "result-pass" : "result-fail")">
+        <div class="result-score">@_correct / @Items.Count</div>
+        <div class="result-label">@(passed ? "Passed" : "Not yet") — @percent% (pass mark @PassPercent%)</div>
+        <div class="row gap">
+            <button class="btn btn-primary" @onclick="Restart">Try again</button>
+            @ChildContent
+        </div>
+    </div>
+
+    <h3>Review</h3>
+    <div class="review">
+        @for (int i = 0; i < Items.Count; i++)
+        {
+            var q = Items[i];
+            var a = _answers[i];
+            <div class="review-item @(a == q.Answer ? "ok" : "bad")">
+                <div class="review-q">
+                    @if (q.Sign is not null) { <SignIcon Code="@q.Sign" Size="40" /> }
+                    <span>@(i + 1). @q.Text</span>
+                </div>
+                <div class="review-a">
+                    @if (a != q.Answer)
+                    {
+                        <span class="bad-text">Your answer: @(a >= 0 ? q.Options[a] : "no answer (time out)")</span>
+                    }
+                    <span class="ok-text">Correct: @q.Options[q.Answer]</span>
+                </div>
+                <div class="muted small">@q.Explanation</div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public List<Question> Items { get; set; } = new();
+    [Parameter] public bool ExamMode { get; set; }
+    [Parameter] public int PassPercent { get; set; } = 80;
+    [Parameter] public int SecondsPerQuestion { get; set; } = 30;
+    [Parameter] public EventCallback<(int correct, int total)> OnFinished { get; set; }
+    [Parameter] public EventCallback OnRestart { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private int _index, _correct, _choice = -1, _timeLeft;
+    private bool _answered, _finished;
+    private int[] _answers = Array.Empty<int>();
+    private System.Threading.Timer? _timer;
+
+    protected override void OnParametersSet()
+    {
+        if (_answers.Length != Items.Count) Reset();
+    }
+
+    private void Reset()
+    {
+        _index = 0; _correct = 0; _choice = -1; _answered = false; _finished = false;
+        _answers = Enumerable.Repeat(-1, Items.Count).ToArray();
+        StartTimer();
+    }
+
+    private void StartTimer()
+    {
+        _timer?.Dispose();
+        if (!ExamMode) return;
+        _timeLeft = SecondsPerQuestion;
+        _timer = new System.Threading.Timer(_ => InvokeAsync(Tick), null, 1000, 1000);
+    }
+
+    private async Task Tick()
+    {
+        if (_finished) return;
+        _timeLeft--;
+        if (_timeLeft <= 0) await Next();
+        StateHasChanged();
+    }
+
+    private string OptionClass(Question q, int idx)
+    {
+        if (ExamMode) return _choice == idx ? "selected" : "";
+        if (!_answered) return "";
+        if (idx == q.Answer) return "correct";
+        return idx == _choice ? "wrong" : "dim";
+    }
+
+    private async Task Choose(int idx)
+    {
+        _choice = idx;
+        _answers[_index] = idx;
+        if (ExamMode) { await Next(); return; }
+        _answered = true;
+        if (idx == Items[_index].Answer) _correct++;
+    }
+
+    private async Task Next()
+    {
+        if (ExamMode && _answers[_index] == Items[_index].Answer) _correct++;
+        _choice = -1; _answered = false;
+        if (_index + 1 < Items.Count) { _index++; StartTimer(); }
+        else
+        {
+            _finished = true;
+            _timer?.Dispose();
+            await OnFinished.InvokeAsync((_correct, Items.Count));
+        }
+    }
+
+    private async Task Restart()
+    {
+        await OnRestart.InvokeAsync();
+        Reset();
+    }
+
+    public void Dispose() => _timer?.Dispose();
+}
