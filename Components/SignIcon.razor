@@ -1,0 +1,10 @@
+<svg class="sign @Class" viewBox="0 0 100 100" width="@Size" height="@Size" role="img" aria-label="@(Signs.Get(Code)?.Name ?? Code)">
+    <title>@(Signs.Get(Code)?.Name ?? Code)</title>
+    @((MarkupString)SignSvg.Render(Code))
+</svg>
+
+@code {
+    [Parameter, EditorRequired] public string Code { get; set; } = "";
+    [Parameter] public int Size { get; set; } = 64;
+    [Parameter] public string? Class { get; set; }
+}
