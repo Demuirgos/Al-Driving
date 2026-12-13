@@ -1,0 +1,113 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.JSInterop;
+
+namespace ElDriving.Services;
+
+public sealed class DriveRecord
+{
+    public DateTime Date { get; set; }
+    public int Score { get; set; }
+    public bool Passed { get; set; }
+    public double Seconds { get; set; }
+    public double Distance { get; set; }
+    public int Eliminatory { get; set; }
+    public int Serious { get; set; }
+    public int Minor { get; set; }
+    public int Passes { get; set; }
+    public int Seed { get; set; }
+}
+
+public sealed class ExamRecord
+{
+    public DateTime Date { get; set; }
+    public int Correct { get; set; }
+    public int Total { get; set; }
+}
+
+public sealed class ProgressData
+{
+    public HashSet<string> LessonsRead { get; set; } = new();
+    public Dictionary<string, int> QuizBest { get; set; } = new();
+    public List<ExamRecord> Exams { get; set; } = new();
+    public List<DriveRecord> Drives { get; set; } = new();
+    /// <summary>Per-lesson tally of live-drive outcomes: lesson -> [passes, faults].</summary>
+    public Dictionary<string, int[]> DriveByLesson { get; set; } = new();
+}
+
+[JsonSerializable(typeof(ProgressData))]
+internal partial class ProgressJsonContext : JsonSerializerContext;
+
+/// <summary>Stores the learner's progress in the browser's localStorage.</summary>
+public sealed class ProgressService(IJSRuntime js)
+{
+    private const string Key = "eldriving.progress.v1";
+    public ProgressData Data { get; private set; } = new();
+    public bool Loaded { get; private set; }
+    public event Action? Changed;
+
+    public async Task LoadAsync()
+    {
+        if (Loaded) return;
+        try
+        {
+            var json = await js.InvokeAsync<string?>("localStorage.getItem", Key);
+            if (!string.IsNullOrEmpty(json))
+                Data = JsonSerializer.Deserialize(json, ProgressJsonContext.Default.ProgressData) ?? new();
+        }
+        catch
+        {
+            Data = new();
+        }
+        Loaded = true;
+    }
+
+    public async Task SaveAsync()
+    {
+        var json = JsonSerializer.Serialize(Data, ProgressJsonContext.Default.ProgressData);
+        await js.InvokeVoidAsync("localStorage.setItem", Key, json);
+        Changed?.Invoke();
+    }
+
+    public async Task MarkReadAsync(string lessonId)
+    {
+        if (Data.LessonsRead.Add(lessonId)) await SaveAsync();
+    }
+
+    public async Task RecordQuizAsync(string lessonId, int percent)
+    {
+        if (!Data.QuizBest.TryGetValue(lessonId, out var best) || percent > best)
+        {
+            Data.QuizBest[lessonId] = percent;
+            await SaveAsync();
+        }
+    }
+
+    public async Task RecordExamAsync(int correct, int total)
+    {
+        Data.Exams.Add(new ExamRecord { Date = DateTime.Now, Correct = correct, Total = total });
+        await SaveAsync();
+    }
+
+    public async Task RecordDriveAsync(DriveRecord record, IEnumerable<(string lesson, bool pass)> outcomes)
+    {
+        Data.Drives.Add(record);
+        foreach (var (lesson, pass) in outcomes)
+        {
+            if (!Data.DriveByLesson.TryGetValue(lesson, out var t)) Data.DriveByLesson[lesson] = t = new int[2];
+            t[pass ? 0 : 1]++;
+        }
+        await SaveAsync();
+    }
+
+    public async Task ResetAsync()
+    {
+        Data = new();
+        await SaveAsync();
+    }
+
+    /// <summary>A lesson counts as studied when it was read or its quiz was passed.</summary>
+    public bool IsStudied(string lessonId) => Data.LessonsRead.Contains(lessonId) || Data.QuizBest.GetValueOrDefault(lessonId) >= 70;
+
+    public int QuizBest(string lessonId) => Data.QuizBest.GetValueOrDefault(lessonId, -1);
+}
