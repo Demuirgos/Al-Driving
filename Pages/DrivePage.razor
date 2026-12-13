@@ -1,0 +1,625 @@
+@page "/drive"
+@using ElDriving.Sim
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject ProgressService Progress
+
+<PageTitle>Live drive — ElDriving</PageTitle>
+
+@switch (_phase)
+{
+    case Phase.Setup:
+        <div class="drive-setup">
+            <h1>Live drive</h1>
+            <p class="lead">
+                You'll get a brand-new city, a learner car and a destination. Drive from <strong>A</strong> to <strong>B</strong> as you would
+                on your practical test. Along the way the examiner will quietly set up situations from the lessons you choose below —
+                <em>you won't be told when</em>. Every decision is evaluated on the fly.
+            </p>
+
+            <div class="setup-grid">
+                <div class="card">
+                    <h3>What should the examiner test?</h3>
+                    @if (!Lessons.All.Any(l => Progress.IsStudied(l.Id)))
+                    {
+                        <p class="note">You haven't studied any lessons yet, so everything is selected. You can still try — the debrief will point you to the right lesson.</p>
+                    }
+                    <div class="checklist">
+                        @foreach (var l in Lessons.All.Where(l => Testable.Contains(l.Id)))
+                        {
+                            <label class="check">
+                                <input type="checkbox" checked="@_selected.Contains(l.Id)" @onchange="e => ToggleLesson(l.Id, (bool)e.Value!)" />
+                                <span>@l.Emoji @l.Title</span>
+                                @if (Progress.IsStudied(l.Id)) { <span class="pill pill-ok small">studied</span> }
+                            </label>
+                        }
+                    </div>
+                    <p class="muted small">Basic rules (speed limits, lane position, one-way streets, signals, seat belt, collisions) are always evaluated.</p>
+                </div>
+
+                <div class="card">
+                    <h3>Options</h3>
+                    <label class="field">
+                        <span>Traffic</span>
+                        <select @bind="_traffic">
+                            <option value="1">As the city lives: busy centre and souk, quiet back streets, rush hours, Friday prayer, weekends</option>
+                            <option value="0">Quieter than usual</option>
+                            <option value="2">Busier than usual</option>
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Route</span>
+                        <select @bind="_tour">
+                            <option value="true">Grand tour: big city, motorway, second city, countryside, mountain village, market town (~8 km)</option>
+                            <option value="false">Big city only (shorter)</option>
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Time of day</span>
+                        <select @bind="_tod">
+                            <option value="5">Any time: the drive picks the hour</option>
+                            <option value="0">Morning rush hour (8 h): commuters and school run</option>
+                            <option value="1">Midday: deliveries and shoppers</option>
+                            <option value="2">Evening rush hour (18 h): the busiest, low sun</option>
+                            <option value="3">Quiet Sunday morning</option>
+                            <option value="4">Night (22 h): dark streets, headlights needed</option>
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Day</span>
+                        <select @bind="_day">
+                            <option value="0">Any day: the drive picks it</option>
+                            <option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option>
+                            <option value="4">Thursday</option><option value="5">Friday (midday prayer)</option>
+                            <option value="6">Saturday</option><option value="7">Sunday</option>
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Season</span>
+                        <select @bind="_season">
+                            <option value="0">Any season: the drive picks it</option>
+                            <option value="1">Winter: short days, rain, morning fog</option>
+                            <option value="2">Spring: showers</option>
+                            <option value="3">Summer: long days, chergui sand wind</option>
+                            <option value="4">Autumn: thunderstorms</option>
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Weather</span>
+                        <select @bind="_weather">
+                            <option value="5">🌦️ Dynamic: follows the season and the hour, and changes during the drive</option>
+                            <option value="0">☀️ Clear</option>
+                            <option value="1">🌧️ Rain: wet roads, less grip, longer stopping distances</option>
+                            <option value="2">⛈️ Thunderstorm: downpour, standing water, gusts, lightning</option>
+                            <option value="3">🌫️ Fog: banks of fog, sometimes under 60 m of visibility</option>
+                            <option value="4">🌪️ Sand wind (chergui): blowing sand, side gusts on open roads</option>
+                        </select>
+                    </label>
+                    <label class="check">
+                        <input type="checkbox" @bind="_dayNight" />
+                        <span>Time passes <span class="muted">(day–night cycle: one hour every 2½ minutes; traffic follows the clock)</span></span>
+                    </label>
+                    <label class="field">
+                        <span>Parking at the destination</span>
+                        <select @bind="_parking">
+                            <option value="3">Either, chosen by the examiner</option>
+                            <option value="1">In a bay in a car park (rangement en bataille)</option>
+                            <option value="2">Parallel, at the kerb (créneau)</option>
+                            <option value="0">None: just stop at the destination</option>
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Other road users</span>
+                        <select @bind="_behaviour">
+                            <option value="0">Disciplined: everybody follows the code</option>
+                            <option value="1">Realistic: some drivers and pedestrians make mistakes</option>
+                            <option value="2">Chaotic: red-light runners, jaywalkers, forced priorities</option>
+                        </select>
+                    </label>
+                    <label class="check">
+                        <input type="checkbox" @bind="_probationary" />
+                        <span>Probationary licence <span class="muted">(permis probatoire: never above 90 km/h — art. 16)</span></span>
+                    </label>
+                    <label class="check">
+                        <input type="checkbox" @bind="_live" />
+                        <span>Show the examiner's remarks while driving <span class="muted">(turn off for exam conditions)</span></span>
+                    </label>
+                    <label class="field">
+                        <span>City seed <span class="muted">(blank = new random city)</span></span>
+                        <input type="text" inputmode="numeric" @bind="_seedText" placeholder="e.g. 4821" />
+                    </label>
+
+                    <h3>Controls</h3>
+                    <table class="controls">
+                        <tr><td><kbd>↑</kbd> / <kbd>W</kbd></td><td>Accelerate</td></tr>
+                        <tr><td><kbd>↓</kbd> / <kbd>S</kbd></td><td>Brake · reverse when stopped</td></tr>
+                        <tr><td><kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd></td><td>Steer</td></tr>
+                        <tr><td><kbd>Space</kbd></td><td>Hard brake</td></tr>
+                        <tr><td><kbd>Q</kbd> / <kbd>E</kbd></td><td>Left / right indicator</td></tr>
+                        <tr><td><kbd>B</kbd></td><td>Seat belt</td></tr>
+                        <tr><td><kbd>H</kbd></td><td>Horn</td></tr>
+                        <tr><td><kbd>F</kbd></td><td>Headlights (dipped) on / off: needed from dusk to dawn</td></tr>
+                        <tr><td><kbd>Space</kbd> held, stopped</td><td>Handbrake: finishes the parking manoeuvre</td></tr>
+                        <tr><td>Mouse</td><td>Click the view, then look around. In the driver's seat the examiner watches your head: look left and right before junctions, over your shoulder before moving off and changing lanes</td></tr>
+                        <tr><td><kbd>J</kbd> / <kbd>L</kbd></td><td>Glance left / right</td></tr>
+                        <tr><td><kbd>C</kbd> · <kbd>M</kbd> · <kbd>Esc</kbd></td><td>Camera (driver's seat / chase / overhead) · minimap · pause</td></tr>
+                        <tr><td><kbd>N</kbd></td><td>Sound on / off</td></tr>
+                        <tr><td>Gamepad</td><td>Left stick steers · RT / LT accelerate / brake · LB / RB indicators · A hard brake (handbrake when stopped) · B horn · Y seat belt · X headlights · right stick looks around</td></tr>
+                    </table>
+                </div>
+            </div>
+            <button class="btn btn-primary btn-lg" @onclick="StartDrive" disabled="@(_selected.Count == 0)">Start driving</button>
+        </div>
+        break;
+
+    case Phase.Driving:
+        <div class="drive-wrap">
+            <canvas @ref="_canvas" class="drive-canvas" tabindex="0"></canvas>
+
+            @if (_sim is not null)
+            {
+                <div class="hud-gps">
+                    <div class="gps-icon gps-@_sim.InstructionIcon">@GpsGlyph(_sim.InstructionIcon)</div>
+                    <div>
+                        <div class="gps-text">@_sim.Instruction</div>
+                        <div class="gps-sub">
+                            @if (_sim.LegsTotal > 1)
+                            {
+                                <span>Stage @(_sim.LegsTotal - _sim.Waypoints.Count)/@_sim.LegsTotal · @_sim.LegName · </span>
+                            }
+                            @($"{_sim.RemainingDistance:0} m")
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hud-street">
+                    <SignIcon Code="@($"speed-{_sim.CurrentLimit}")" Size="58" />
+                    <div>
+                        <div class="street-name">@_sim.CurrentStreet</div>
+                        <div class="muted small">@(FormatTime(_sim.Time)) · 🕘 @Simulation.DayNames[_sim.Weekday][..3] @ClockText(_sim.Hour)
+                            <div class="hud-traffic">🚦 @Simulation.TrafficLevelNames[_sim.TrafficLevel]@(_sim.TrafficReason is { Length: > 0 } why ? $" · {why}" : "")</div>
+                            @if (_sim.Weather != WeatherKind.Clear || _sim.Wetness > 0.1)
+                            {
+                                <span class="hud-weather"> · @Simulation.WeatherLabel(_sim.Weather)@(_sim.Visibility < 400 ? $" · 👁 {_sim.Visibility:0} m" : "")@(_sim.Wetness > 0.3 ? " · wet road" : "")</span>
+                            }
+                        </div>
+                        @if (_live)
+                        {
+                            <div class="live-judge small" title="The examiner's running score">
+                                📋 <strong>@_sim.Score</strong>
+                                @if (Count(Severity.Eliminatory) > 0) { <span class="lj elim">@Count(Severity.Eliminatory) elim.</span> }
+                                @if (Count(Severity.Serious) > 0) { <span class="lj ser">@Count(Severity.Serious) serious</span> }
+                                @if (Count(Severity.Minor) > 0) { <span class="lj min">@Count(Severity.Minor) minor</span> }
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="hud-dash">
+                    <div class="speed @(SpeedKmh > _sim.CurrentLimit + 5 ? "over" : "")">
+                        <span class="speed-value">@SpeedKmh.ToString("0")</span><span class="speed-unit">km/h</span>
+                    </div>
+                    <div class="tells">
+                        <span class="tell @(_sim.Player.Signal == -1 ? "blink" : "")">◀</span>
+                        <span class="tell belt @(_sim.Player.Belt ? "ok" : "warn")" title="Seat belt (B)">🔒</span>
+                        <span class="tell lights @(_sim.Player.Lights ? "on" : _sim.Darkness > 0.5 ? "warn" : "")" title="Headlights (F)">💡</span>
+                        @if (_sim.Player.Speed < -0.1) { <span class="tell gear">R</span> }
+                        @if (_sim.Player.Damage.Total > 0.05)
+                        {
+                            <span class="tell damage @(_sim.Player.Disabled ? "warn" : "")" title="Damage">🔧 @($"{Math.Min(100, _sim.Player.Damage.Total * 100):0}%")</span>
+                        }
+                        <span class="tell @(_sim.Player.Signal == 1 ? "blink" : "")">▶</span>
+                    </div>
+                </div>
+
+                @if (_live)
+                {
+                    <div class="hud-toasts">
+                        @foreach (var t in _toasts)
+                        {
+                            <div class="toast sev-@t.Event.Severity.ToString().ToLowerInvariant()">
+                                <div class="toast-title">@SeverityIcon(t.Event.Severity) @t.Event.Title</div>
+                                <div class="toast-detail">@t.Event.Detail</div>
+                                @if (Simulation.ArticleOf(t.Event.Code) is { } ta)
+                                {
+                                    <div class="toast-law">📖 Décret 2-10-420, @ta</div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+
+                <div class="hud-actions">
+                    <button class="btn btn-small" @onclick="TogglePauseClick">⏸ Pause</button>
+                    <button class="btn btn-small btn-danger" @onclick="EndDrive">End drive</button>
+                </div>
+
+                <div class="touch-controls">
+                    <div class="touch-left">
+                        <button data-key="left">◀</button>
+                        <button data-key="right">▶</button>
+                    </div>
+                    <div class="touch-mid">
+                        <button data-key="sigL" class="small-btn">⇦</button>
+                        <button data-key="belt" class="small-btn">🔒</button>
+                        <button data-key="lights" class="small-btn">💡</button>
+                        <button data-key="sigR" class="small-btn">⇨</button>
+                    </div>
+                    <div class="touch-right">
+                        <button data-key="down">▼</button>
+                        <button data-key="up">▲</button>
+                    </div>
+                </div>
+
+                @if (_paused)
+                {
+                    <div class="overlay">
+                        <div class="overlay-card">
+                            <h2>Paused</h2>
+                            <p>Destination: follow the blue line to <strong>B</strong>. Remember: belt (B), indicators (Q/E), headlights after dark (F), and the rules you studied. If a parking space is marked in green, park in it and hold Space to finish.</p>
+                            <div class="row gap">
+                                <button class="btn btn-primary" @onclick="TogglePauseClick">Resume</button>
+                                <button class="btn btn-danger" @onclick="EndDrive">End drive &amp; see report</button>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+        break;
+
+    case Phase.Report:
+        <div class="report">
+            @if (_sim is not null)
+            {
+                var finished = _sim.Finished;
+                var passed = finished && _sim.PassedExam;
+                <div class="report-head @(passed ? "pass" : "fail")">
+                    <div class="score-ring" style="--p:@_sim.Score">
+                        <span>@_sim.Score</span>
+                    </div>
+                    <div>
+                        <h1>@(passed ? "Passed" : finished ? "Not passed" : "Drive ended early")</h1>
+                        <p class="lead">
+                            @if (!finished) { <text>You didn't reach the destination. </text> }
+                            @(Count(Severity.Eliminatory)) eliminatory · @(Count(Severity.Serious)) serious · @(Count(Severity.Minor)) minor faults ·
+                            @(Count(Severity.Pass)) good decisions — @(_sim.DistanceDriven.ToString("0")) m in @FormatTime(_sim.Time).
+                        </p>
+                        <p class="muted small">
+                            To pass: reach the destination with no eliminatory fault and a score of at least 70.
+                            City seed <strong>@_sim.Config.Seed</strong> · @Simulation.DayNames[_sim.StartDay], @_sim.Season.ToString().ToLowerInvariant(), from @ClockText(_sim.StartHour) · weather: @Simulation.WeatherLabel((WeatherKind)_sim.Config.Weather).
+                        </p>
+                    </div>
+                </div>
+
+                <h2>Examiner's grid</h2>
+                <div class="grid-competence">
+                    @foreach (var c in Grid())
+                    {
+                        <div class="comp-row comp-@c.Rating.ToLowerInvariant().Replace(" ", "-")">
+                            <div class="comp-name">@CompetenceLabel(c.Competence)</div>
+                            <div class="comp-rating">@c.Rating</div>
+                            <div class="comp-detail small">
+                                @if (c.Faults.Count == 0 && c.Passes == 0) { <span class="muted">@(c.Competence == Competence.Observation && !_sim.Stats.ObservationJudged ? "Not assessed: drive in the driver's seat view so the examiner can see your head checks." : "Nothing to note.")</span> }
+                                else
+                                {
+                                    @if (c.Passes > 0) { <span class="pill pill-ok">✓ @c.Passes</span> }
+                                    @foreach (var t in c.Faults.GroupBy(e => e.Title.Split('(')[0].Trim()).Take(4))
+                                    {
+                                        <span class="pill @(t.Max(e => e.Severity) >= Severity.Serious ? "pill-danger" : "pill-warn")">@t.Key@(t.Count() > 1 ? $" ×{t.Count()}" : "")</span>
+                                    }
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <h2>Driving data</h2>
+                <div class="stats-grid">
+                    @{ var st = _sim.Stats; }
+                    <div class="stat"><div class="stat-v">@(st.MovingTime > 0 ? (_sim.DistanceDriven / st.MovingTime * 3.6).ToString("0") : "0") km/h</div><div class="stat-k">average speed (moving) · top @st.MaxKmh.ToString("0")</div></div>
+                    <div class="stat @(st.OverLimitShare > 0.05 ? "bad" : "")"><div class="stat-v">@((st.OverLimitShare * 100).ToString("0"))%</div><div class="stat-k">of driving time above the limit</div></div>
+                    <div class="stat @(st.Turns > 0 && st.TurnsSignalled < st.Turns ? "bad" : "")"><div class="stat-v">@st.TurnsSignalled / @st.Turns</div><div class="stat-k">turns signalled · @st.SignalsLate late · @st.SignalsWrong misleading</div></div>
+                    <div class="stat @(st.ObservationJudged && st.JunctionsObserved < st.Junctions ? "bad" : "")"><div class="stat-v">@(st.ObservationJudged ? $"{st.JunctionsObserved} / {st.Junctions}" : "—")</div><div class="stat-k">give-way junctions with a head check@(st.ObservationJudged ? "" : " (driver's seat view only)")</div></div>
+                    <div class="stat"><div class="stat-v">@(st.ObservationJudged ? $"{st.LaneChangesChecked} / {st.LaneChanges}" : $"{st.LaneChanges}")</div><div class="stat-k">lane changes@(st.ObservationJudged ? " with a blind-spot check" : "")</div></div>
+                    <div class="stat @(st.HarshBrakes > 2 ? "bad" : "")"><div class="stat-v">@st.HarshBrakes</div><div class="stat-k">harsh stops · hardest @st.MaxBrake.ToString("0.0") m/s²</div></div>
+                    <div class="stat @(st.MaxLatAcc > 5 ? "bad" : "")"><div class="stat-v">@((st.MaxLatAcc / 9.81).ToString("0.00")) g</div><div class="stat-k">hardest cornering · @st.HardCorners turns too fast</div></div>
+                    <div class="stat @(st.MinTimeGap < 1 ? "bad" : "")"><div class="stat-v">@(st.MinTimeGap < 99 ? st.MinTimeGap.ToString("0.0") + " s" : "—")</div><div class="stat-k">shortest time gap to the car in front</div></div>
+                    <div class="stat @(st.LaneRms > 0.5 ? "bad" : "")"><div class="stat-v">@(st.LatSamples > 0 ? (st.LaneRms * 100).ToString("0") + " cm" : "—")</div><div class="stat-k">average drift from the lane centre</div></div>
+                    <div class="stat"><div class="stat-v">@st.Overtakes</div><div class="stat-k">vehicles overtaken</div></div>
+                </div>
+
+                <h2>By lesson</h2>
+                <div class="lesson-breakdown">
+                    @foreach (var g in ByLesson())
+                    {
+                        var lesson = Lessons.Get(g.Lesson);
+                        <a class="breakdown-card" href="lessons/@g.Lesson">
+                            <div class="row gap"><span class="lesson-emoji">@lesson?.Emoji</span><strong>@lesson?.Title</strong></div>
+                            <div class="row gap small">
+                                <span class="pill pill-ok">✓ @g.Passes</span>
+                                @if (g.Faults > 0) { <span class="pill pill-danger">✗ @g.Faults</span> }
+                            </div>
+                            @if (g.Faults > 0) { <div class="small muted">Review this lesson →</div> }
+                        </a>
+                    }
+                </div>
+
+                <h2>Timeline</h2>
+                <div class="timeline">
+                    @foreach (var e in _sim.Events)
+                    {
+                        <div class="tl-item sev-@e.Severity.ToString().ToLowerInvariant()">
+                            <div class="tl-time">@FormatTime(e.Time)</div>
+                            <div class="tl-body">
+                                <div class="tl-title">@SeverityIcon(e.Severity) @e.Title <span class="pill small">@SeverityLabel(e.Severity)</span></div>
+                                <div class="tl-detail">@e.Detail</div>
+                                @if (Simulation.ArticleOf(e.Code) is { } la)
+                                {
+                                    <div class="tl-law small muted">📖 Décret 2-10-420, @la</div>
+                                }
+                                @if (e.Severity >= Severity.Minor && Lessons.Get(e.LessonId) is { } l)
+                                {
+                                    <a class="small" href="lessons/@l.Id">📘 @l.Title</a>
+                                }
+                            </div>
+                        </div>
+                    }
+                    @if (_sim.Events.Count == 0) { <p class="muted">Nothing was recorded — did you move?</p> }
+                </div>
+
+                <div class="row gap report-actions">
+                    <button class="btn btn-primary btn-lg" @onclick="() => Restart(newCity: true)">Drive again in a new city</button>
+                    <button class="btn btn-ghost btn-lg" @onclick="() => Restart(newCity: false)">Retry the same city</button>
+                    <button class="btn btn-ghost btn-lg" @onclick="() => _phase = Phase.Setup">Change settings</button>
+                </div>
+            }
+        </div>
+        break;
+}
+
+@code {
+    private enum Phase { Setup, Driving, Report }
+    private sealed record Toast(DriveEvent Event, double Expires);
+
+    private static readonly HashSet<string> Testable = new() { "signs", "priorities", "speed", "sharing", "vulnerable", "emergency" };
+
+    private Phase _phase = Phase.Setup;
+    private readonly HashSet<string> _selected = new();
+    private int _traffic = 1;
+    private bool _tour = true;
+    private int _tod = 5;
+    private int _day = 0;
+    private int _season = 0;
+    private int _behaviour = 1;
+    private bool _probationary;
+    private bool _dayNight = true;
+    private int _weather = 5;
+    private int _parking = 3;
+    private bool _live = true;
+    private string _seedText = "";
+
+    private Simulation? _sim;
+    private ElementReference _canvas;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<DrivePage>? _ref;
+    private System.Threading.Timer? _hudTimer;
+    private readonly List<Toast> _toasts = new();
+    private bool _paused, _finishing;
+
+    private double SpeedKmh => Math.Abs(_sim?.Player.Speed ?? 0) * 3.6;
+
+    protected override void OnInitialized()
+    {
+        foreach (var id in Testable.Where(Progress.IsStudied)) _selected.Add(id);
+        if (_selected.Count == 0) foreach (var id in Testable) _selected.Add(id);
+    }
+
+    private void ToggleLesson(string id, bool on)
+    {
+        if (on) _selected.Add(id); else _selected.Remove(id);
+    }
+
+    private async Task StartDrive()
+    {
+        int seed = int.TryParse(_seedText, out var s) ? s : Random.Shared.Next(1, 99999);
+        _seedText = "";
+        await Launch(seed);
+    }
+
+    private async Task Launch(int seed)
+    {
+        await StopLoop();
+        var config = new DriveConfig
+        {
+            Seed = seed, Traffic = _traffic, LiveFeedback = _live, Tour = _tour, TimeOfDay = _tod, Behaviour = _behaviour, Probationary = _probationary,
+            DayNight = _dayNight, Parking = _parking, Weather = _weather, Day = _day, Season = _season,
+            Lessons = new HashSet<string>(_selected)
+        };
+        _sim = new Simulation(config);
+        _toasts.Clear();
+        _paused = false; _finishing = false;
+        _phase = Phase.Driving;
+        StateHasChanged();
+        await Task.Yield();
+
+        _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/drive.js");
+        _ref ??= DotNetObjectReference.Create(this);
+        await _module.InvokeVoidAsync("start", _canvas, _ref, _sim.WorldJson(SignSvg.Render));
+        await _canvas.FocusAsync();
+        _hudTimer = new System.Threading.Timer(_ => InvokeAsync(HudTick), null, 100, 100);
+    }
+
+    /// <summary>Called by the JS render loop every animation frame.</summary>
+    [JSInvokable]
+    public string? Tick(double dt, int keys)
+    {
+        if (_sim is null || _phase != Phase.Driving) return null;
+        if (_sim.Finished) return null;
+        _sim.Tick(dt, (InputKeys)keys);
+        foreach (var e in _sim.NewEvents)
+        {
+            if (e.Code == "arrived") continue;
+            _toasts.Add(new Toast(e, _sim.Time + (e.Severity == Severity.Pass ? 3.5 : 6)));
+            if (_toasts.Count > 3) _toasts.RemoveAt(0);
+        }
+        if (_sim.Finished && !_finishing)
+        {
+            _finishing = true;
+            _ = InvokeAsync(FinishAsync);
+        }
+        return _sim.FrameJson();
+    }
+
+    /// <summary>Called by the JS streamer: the roads, buildings and signs of one region of the endless world.</summary>
+    [JSInvokable]
+    public string? Region(int ri, int rj) => _sim?.RegionJson(ri, rj);
+
+    [JSInvokable]
+    public async Task TogglePause()
+    {
+        if (_phase != Phase.Driving) return;
+        _paused = !_paused;
+        if (_module is not null) await _module.InvokeVoidAsync("setPaused", _paused);
+        StateHasChanged();
+    }
+
+    private async Task TogglePauseClick()
+    {
+        await TogglePause();
+        if (!_paused) await _canvas.FocusAsync();
+    }
+
+    private void HudTick()
+    {
+        if (_sim is null || _phase != Phase.Driving) return;
+        _toasts.RemoveAll(t => t.Expires < _sim.Time);
+        StateHasChanged();
+    }
+
+    private async Task EndDrive() => await FinishAsync();
+
+    private async Task FinishAsync()
+    {
+        if (_phase != Phase.Driving || _sim is null) return;
+        await StopLoop();
+        _phase = Phase.Report;
+        var record = new DriveRecord
+        {
+            Date = DateTime.Now, Score = _sim.Score, Passed = _sim.Finished && _sim.PassedExam, Seconds = _sim.Time,
+            Distance = _sim.DistanceDriven, Seed = _sim.Config.Seed,
+            Eliminatory = Count(Severity.Eliminatory), Serious = Count(Severity.Serious), Minor = Count(Severity.Minor), Passes = Count(Severity.Pass)
+        };
+        var outcomes = _sim.Events
+            .Where(e => e.Code != "arrived" && e.Severity != Severity.Info)
+            .Select(e => (e.LessonId, e.Severity == Severity.Pass));
+        await Progress.RecordDriveAsync(record, outcomes);
+        StateHasChanged();
+    }
+
+    private async Task StopLoop()
+    {
+        _hudTimer?.Dispose();
+        _hudTimer = null;
+        if (_module is not null)
+        {
+            try { await _module.InvokeVoidAsync("stop"); } catch (JSDisconnectedException) { }
+        }
+    }
+
+    private async Task Restart(bool newCity)
+    {
+        int seed = newCity || _sim is null ? Random.Shared.Next(1, 99999) : _sim.Config.Seed;
+        await Launch(seed);
+    }
+
+    private int Count(Severity s) => _sim?.Events.Count(e => e.Severity == s && e.Code != "arrived") ?? 0;
+
+    private sealed record CompetenceRow(Competence Competence, string Rating, int Passes, List<DriveEvent> Faults);
+
+    /// <summary>One line per competence, rated the way an examiner fills in the grid.</summary>
+    private IEnumerable<CompetenceRow> Grid()
+    {
+        var evs = _sim!.Events.Where(e => e.Code != "arrived" && e.Code != "stage" && e.Severity != Severity.Info).ToList();
+        foreach (var c in Enum.GetValues<Competence>())
+        {
+            var mine = evs.Where(e => Simulation.CompetenceOf(e.Code) == c).ToList();
+            var faults = mine.Where(e => e.Severity >= Severity.Minor).OrderByDescending(e => e.Severity).ToList();
+            int passes = mine.Count(e => e.Severity == Severity.Pass);
+            int minors = faults.Count(e => e.Severity == Severity.Minor);
+            string rating = faults.Any(e => e.Severity == Severity.Eliminatory) ? "Dangerous"
+                : faults.Any(e => e.Severity == Severity.Serious) ? "Insufficient"
+                : minors >= 3 ? "Needs work"
+                : minors > 0 ? "Acceptable"
+                : c == Competence.Observation && !_sim.Stats.ObservationJudged ? "Not assessed"
+                : passes > 0 ? "Good" : "No remarks";
+            yield return new CompetenceRow(c, rating, passes, faults);
+        }
+    }
+
+    private static string CompetenceLabel(Competence c) => c switch
+    {
+        Competence.Observation => "👀 Observation",
+        Competence.Signalling => "↔️ Signalling",
+        Competence.Speed => "⏱️ Speed & distances",
+        Competence.Position => "🛣️ Position & lanes",
+        Competence.Priorities => "⚠️ Junctions & priorities",
+        Competence.Control => "🎛️ Car control",
+        Competence.Vulnerable => "🚸 Pedestrians & two-wheelers",
+        Competence.Safety => "🔒 Safety equipment",
+        _ => "🅿️ Manoeuvres"
+    };
+
+    private sealed record LessonTally(string Lesson, int Passes, int Faults);
+
+    private IEnumerable<LessonTally> ByLesson() => _sim!.Events
+        .Where(e => e.Code != "arrived")
+        .GroupBy(e => e.LessonId)
+        .Select(g => new LessonTally(g.Key, g.Count(e => e.Severity == Severity.Pass), g.Count(e => e.Severity >= Severity.Minor)))
+        .OrderByDescending(t => t.Faults).ThenBy(t => Lessons.Get(t.Lesson)?.Order ?? 99);
+
+    private static string FormatTime(double s) => TimeSpan.FromSeconds(s).ToString(@"m\:ss");
+
+    private static string SeverityIcon(Severity s) => s switch
+    {
+        Severity.Pass => "✅",
+        Severity.Minor => "⚠️",
+        Severity.Serious => "🟠",
+        Severity.Eliminatory => "⛔",
+        _ => "ℹ️"
+    };
+
+    private static string SeverityLabel(Severity s) => s switch
+    {
+        Severity.Pass => "good",
+        Severity.Minor => "minor",
+        Severity.Serious => "serious",
+        Severity.Eliminatory => "eliminatory",
+        _ => "info"
+    };
+
+    private static string ClockText(double hour)
+    {
+        int m = (int)Math.Floor(((hour % 24) + 24) % 24 * 60);
+        return $"{m / 60:00}:{m % 60:00}";
+    }
+
+    private static string GpsGlyph(string icon) => icon switch
+    {
+        "left" => "↰",
+        "right" => "↱",
+        "flag" => "🏁",
+        "park" => "🅿️",
+        _ => "↑"
+    };
+
+    public async ValueTask DisposeAsync()
+    {
+        await StopLoop();
+        if (_module is not null)
+        {
+            try { await _module.DisposeAsync(); } catch (JSDisconnectedException) { }
+        }
+        _ref?.Dispose();
+    }
+}
