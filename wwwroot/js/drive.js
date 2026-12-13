@@ -135,7 +135,7 @@ function showFallbackNotice(canvas) {
     const n = document.createElement('div');
     n.className = 'drive-3d-notice';
     n.style.cssText = 'position:absolute;left:50%;bottom:18px;transform:translateX(-50%);max-width:min(640px,90vw);' +
-        'background:rgba(15,23,34,.9);color:#fff;padding:.6rem 1rem;border-radius:12px;font-size:.9rem;line-height:1.35;z-index:5;';
+        'background:rgba(10,14,18,.9);color:#e8eef0;padding:.6rem 1rem;border-radius:14px;border:1px solid rgba(94,230,184,.35);font-size:.9rem;line-height:1.35;z-index:5;';
     n.innerHTML = '<b>3D view unavailable — showing the 2D map.</b> Your browser has WebGL (3D graphics) turned off. ' +
         'Turn on <i>Use graphics acceleration when available</i> in your browser settings (System), restart the browser, and start a new drive.';
     n.addEventListener('click', () => n.remove());
@@ -924,8 +924,10 @@ function drawMinimap(f) {
     const W = S.minimap.width, H = S.minimap.height, dpr = window.devicePixelRatio || 1;
     ctx.clearRect(0, 0, W, H);
     if (!S.showMap) return;
-    const size = Math.min(260 * dpr, W * 0.3), span = 800, sc = size / span;
-    const ox = W - size - 16 * dpr, oy = H - size - 16 * dpr;
+    // On touch screens the map sits above the pedals and shrinks to leave the road visible.
+    const touch = matchMedia('(pointer: coarse)').matches;
+    const size = touch ? Math.min(150 * dpr, W * 0.3, H * 0.3) : Math.min(260 * dpr, W * 0.3), span = 800, sc = size / span;
+    const ox = W - size - 16 * dpr, oy = H - size - (touch ? (H > W ? 150 : 100) : 16) * dpr; // portrait: above the row of switches
     const [px, py, pa] = f.p;
     const X = x => ox + size / 2 + (x - px) * sc, Y = y => oy + size / 2 + (y - py) * sc;
     ctx.fillStyle = 'rgba(15, 23, 34, 0.78)';

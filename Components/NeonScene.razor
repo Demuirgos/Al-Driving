@@ -1,0 +1,187 @@
+@* The neon night street behind the journey card: a learner car facing the road ahead, with the lesson's sign on the left
+   wall, its title pinned on a board, and a steering-wheel poster. Purely decorative. *@
+
+<div class="scene" aria-hidden="true">
+    <svg class="scene-svg" viewBox="0 0 1200 560" preserveAspectRatio="xMidYMid slice">
+        <defs>
+            <linearGradient id="ns-sky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#1d2230" />
+                <stop offset=".55" stop-color="#121821" />
+                <stop offset="1" stop-color="#0c1114" />
+            </linearGradient>
+            <radialGradient id="ns-warm" cx=".5" cy="0" r=".6">
+                <stop offset="0" stop-color="#f5a524" stop-opacity=".22" />
+                <stop offset="1" stop-color="#f5a524" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="ns-rug" cx=".5" cy=".5" r=".5">
+                <stop offset="0" stop-color="#8b5cf6" stop-opacity=".55" />
+                <stop offset=".7" stop-color="#6d28d9" stop-opacity=".22" />
+                <stop offset="1" stop-color="#6d28d9" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="ns-cone" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#fbbf24" stop-opacity=".28" />
+                <stop offset="1" stop-color="#fbbf24" stop-opacity="0" />
+            </linearGradient>
+            <filter id="ns-glow" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="3.5" result="b" />
+                <feMerge><feMergeNode in="b" /><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
+            <filter id="ns-bloom" x="-100%" y="-100%" width="300%" height="300%">
+                <feGaussianBlur stdDeviation="10" />
+            </filter>
+        </defs>
+
+        <rect x="-400" width="2000" height="560" fill="url(#ns-sky)" />
+        <rect width="1200" height="300" fill="url(#ns-warm)" />
+
+        @* moon *@
+        <circle cx="880" cy="92" r="34" fill="#a7f3d0" opacity=".35" filter="url(#ns-bloom)" />
+        <circle cx="880" cy="92" r="24" fill="#d1fae5" />
+
+        @* skyline with lit windows *@
+        @foreach (var b in Buildings)
+        {
+            <rect x="@b.X" y="@(300 - b.H)" width="@b.W" height="@b.H" fill="#111821" stroke="#2c7da0" stroke-opacity=".55" stroke-width="1.5" />
+        }
+        @foreach (var w in Windows)
+        {
+            <rect x="@w.X" y="@w.Y" width="5" height="7" fill="@w.C" opacity=".9" />
+        }
+
+        @* ground and the road vanishing towards the horizon *@
+        <rect x="-400" y="300" width="2000" height="260" fill="#10151a" />
+        <line x1="-400" y1="300" x2="1600" y2="300" stroke="#38bdf8" stroke-opacity=".35" stroke-width="1.5" />
+        <polygon points="560,300 640,300 1080,560 120,560" fill="#161c22" />
+        <polyline points="520,300 -340,700" stroke="#2c6f8f" stroke-width="1.5" fill="none" />
+        <polyline points="680,300 1260,560" stroke="#2c6f8f" stroke-width="1.5" fill="none" />
+        <g filter="url(#ns-glow)" stroke="#38bdf8" stroke-width="3" fill="none">
+            <line x1="560" y1="300" x2="120" y2="560" />
+            <line x1="640" y1="300" x2="1080" y2="560" />
+        </g>
+        <g filter="url(#ns-glow)" fill="#5eead4">
+            @foreach (var d in Dashes)
+            {
+                <polygon points="@d" />
+            }
+        </g>
+
+        @* street lamps *@
+        @foreach (var l in Lamps)
+        {
+            <polygon points="@l.Cone" fill="url(#ns-cone)" />
+            <g stroke="#475569" stroke-width="@F(l.Pole)" fill="none" stroke-linecap="round">
+                <line x1="@F(l.X)" y1="@F(l.Base)" x2="@F(l.X)" y2="@F(l.Top)" />
+                <line x1="@F(l.X)" y1="@F(l.Top)" x2="@F(l.HeadX)" y2="@F(l.Top)" />
+            </g>
+            <ellipse cx="@F(l.HeadX)" cy="@F(l.Top + l.Pole)" rx="@F(l.Pole * 3)" ry="@F(l.Pole * 1.3)" fill="#fcd34d" filter="url(#ns-glow)" />
+        }
+
+        @* traffic light at the kerb *@
+        <g>
+            <line x1="800" y1="384" x2="800" y2="318" stroke="#475569" stroke-width="5" />
+            <rect x="786" y="246" width="28" height="74" rx="7" fill="#0b1013" stroke="#64748b" stroke-width="2" />
+            <circle cx="800" cy="261" r="7" fill="#7f1d1d" />
+            <circle cx="800" cy="283" r="7" fill="#78350f" />
+            <circle cx="800" cy="305" r="8" fill="#5eead4" filter="url(#ns-glow)" />
+        </g>
+
+        @* purple glow under the car *@
+        <ellipse cx="600" cy="540" rx="330" ry="46" fill="url(#ns-rug)" />
+        <ellipse cx="600" cy="540" rx="300" ry="38" fill="none" stroke="#a78bfa" stroke-opacity=".7" stroke-width="2.5" filter="url(#ns-glow)" />
+
+        @* the learner car, seen from behind *@
+        <g filter="url(#ns-glow)">
+            <rect x="574" y="366" width="52" height="16" rx="4" fill="#0f2522" stroke="#5eead4" stroke-width="2" />
+            <path d="M488 522 V474 Q490 452 512 446 L540 404 Q548 390 564 390 H636 Q652 390 660 404 L688 446 Q710 452 712 474 V522 Z"
+                  fill="#17132a" stroke="#a78bfa" stroke-width="3.5" />
+            <path d="M548 440 L561 407 H639 L652 440 Z" fill="#0e2b2a" stroke="#5eead4" stroke-width="2.5" />
+            <rect x="496" y="462" width="36" height="14" rx="5" fill="#fb7185" />
+            <rect x="668" y="462" width="36" height="14" rx="5" fill="#fb7185" />
+            <rect x="568" y="476" width="64" height="22" rx="4" fill="#0b1013" stroke="#e2e8f0" stroke-width="2" />
+            <rect x="500" y="522" width="32" height="22" rx="5" fill="#0b1013" stroke="#64748b" stroke-width="2" />
+            <rect x="668" y="522" width="32" height="22" rx="5" fill="#0b1013" stroke="#64748b" stroke-width="2" />
+        </g>
+        <text x="600" y="377.5" text-anchor="middle" font-size="9" font-weight="800" fill="#5eead4" font-family="system-ui, sans-serif" letter-spacing=".5">AUTO-ÉCOLE</text>
+        <text x="600" y="493" text-anchor="middle" font-size="15" font-weight="800" fill="#e2e8f0" font-family="system-ui, sans-serif">L @Order</text>
+
+        @* the stage tag above the road *@
+        <g filter="url(#ns-glow)">
+            <rect x="524" y="318" width="152" height="34" rx="9" fill="#0b1013" stroke="#e2e8f0" stroke-width="2" />
+        </g>
+        <text x="600" y="341" text-anchor="middle" font-size="17" font-weight="800" fill="#f8fafc" font-family="system-ui, sans-serif" letter-spacing="1">LESSON @Order</text>
+    </svg>
+
+    <div class="scene-poster scene-poster-left">
+        <SignIcon Code="@SignCode" Size="96" Class="scene-poster-sign" />
+        <span class="scene-poster-text">@Caption</span>
+    </div>
+
+    <div class="scene-board">
+        <div class="scene-note">@Note</div>
+        <div class="scene-note-mini">@Emoji @Chapter</div>
+    </div>
+
+    <div class="scene-poster scene-poster-right">
+        <Icon Name="wheel" Size="64" Class="scene-wheel" />
+        <span class="scene-poster-text">Drive!</span>
+    </div>
+</div>
+
+@code {
+    [Parameter] public int Order { get; set; } = 1;
+    [Parameter] public string SignCode { get; set; } = "stop";
+    [Parameter] public string Caption { get; set; } = "";
+    [Parameter] public string Note { get; set; } = "";
+    [Parameter] public string Emoji { get; set; } = "";
+    [Parameter] public string Chapter { get; set; } = "";
+
+    private sealed record Building(int X, int W, int H);
+    private sealed record Win(int X, int Y, string C);
+    private sealed record Lamp(double X, double Base, double Top, double HeadX, double Pole, string Cone);
+
+    private static readonly Building[] Buildings =
+    {
+        new(-250, 64, 84), new(-176, 80, 128), new(-86, 56, 66), new(-24, 70, 104), new(54, 82, 52), new(150, 70, 70), new(226, 46, 112), new(278, 84, 58), new(366, 52, 138), new(424, 64, 88),
+        new(700, 58, 96), new(764, 40, 150), new(810, 76, 74), new(892, 54, 120), new(952, 88, 60), new(1046, 50, 92),
+    };
+
+    private static readonly Win[] Windows = MakeWindows();
+    private static readonly string[] Dashes = MakeDashes();
+    private static readonly Lamp[] Lamps = { MakeLamp(.32, -1), MakeLamp(.7, -1), MakeLamp(.5, 1), MakeLamp(.92, 1) };
+
+    private static Win[] MakeWindows()
+    {
+        var list = new List<Win>();
+        uint h = 2166136261;
+        foreach (var b in Buildings)
+            for (int y = 300 - b.H + 10; y < 292; y += 16)
+                for (int x = b.X + 8; x < b.X + b.W - 8; x += 14)
+                {
+                    h = (h ^ (uint)(x * 31 + y)) * 16777619;
+                    if (h % 5 == 0) list.Add(new Win(x, y, h % 3 == 0 ? "#38bdf8" : "#fbbf24"));
+                }
+        return list.ToArray();
+    }
+
+    // Centre-line dashes drawn in perspective: s = 0 at the horizon, 1 at the bottom edge.
+    private static string[] MakeDashes()
+    {
+        (double a, double b)[] spans = { (.03, .05), (.08, .12), (.17, .24), (.32, .43), (.55, .72), (.88, 1.1) };
+        return spans.Select(p =>
+        {
+            double ya = 300 + 260 * p.a, yb = 300 + 260 * p.b, wa = 1 + 7 * p.a, wb = 1 + 7 * p.b;
+            return Fmt($"{600 - wa},{ya} {600 + wa},{ya} {600 + wb},{yb} {600 - wb},{yb}");
+        }).ToArray();
+    }
+
+    private static Lamp MakeLamp(double s, int side)
+    {
+        double edge = 600 + side * (40 + 440 * s), x = edge + side * 34 * s, baseY = 300 + 260 * s, h = 230 * s, top = baseY - h;
+        double head = x - side * 40 * s, pole = Math.Max(1.5, 5 * s);
+        string cone = Fmt($"{head - 6 * s},{top + pole} {head + 6 * s},{top + pole} {head + 70 * s},{baseY} {head - 70 * s},{baseY}");
+        return new Lamp(x, baseY, top, head, pole, cone);
+    }
+
+    private static string F(double v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    private static string Fmt(FormattableString s) => s.ToString(System.Globalization.CultureInfo.InvariantCulture);
+}

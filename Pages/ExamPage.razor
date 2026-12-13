@@ -3,6 +3,7 @@
 
 <PageTitle>Mock theory exam — ElDriving</PageTitle>
 
+<div class="eyebrow">Learn · Theory test</div>
 <h1>Mock theory exam</h1>
 @if (!_started)
 {
@@ -15,14 +16,14 @@
     @if (Progress.Data.Exams.Count > 0)
     {
         <h2>Previous attempts</h2>
-        <table class="table">
+        <div class="table-wrap"><table class="table">
             <tr><th>Date</th><th>Score</th><th>Result</th></tr>
             @foreach (var e in Progress.Data.Exams.AsEnumerable().Reverse().Take(10))
             {
                 <tr><td>@e.Date.ToString("g")</td><td>@e.Correct / @e.Total</td>
                     <td><span class="pill @(e.Correct >= PassMark ? "pill-ok" : "pill-danger")">@(e.Correct >= PassMark ? "Pass" : "Fail")</span></td></tr>
             }
-        </table>
+        </table></div>
     }
 }
 else

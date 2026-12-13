@@ -3,67 +3,121 @@
 
 <PageTitle>ElDriving — Learn the Moroccan Highway Code</PageTitle>
 
-<section class="hero">
-    <div class="hero-text">
-        <h1>Learn the Moroccan Highway Code.<br /><span class="accent">Then prove it behind the wheel.</span></h1>
-        <p class="lead">
-            Short lessons on Law 52-05, quizzes and a mock theory exam — then a <strong>live drive</strong> through a
-            procedurally generated city, where an invisible examiner sets up real situations from the lessons you studied
-            and evaluates every decision you make.
-        </p>
-        <div class="row gap">
-            <a class="btn btn-primary btn-lg" href="@(NextLesson is null ? "drive" : $"lessons/{NextLesson.Id}")">
-                @(NextLesson is null ? "Start a live drive" : Studied == 0 ? "Start the first lesson" : "Continue learning")
-            </a>
-            <a class="btn btn-ghost btn-lg" href="drive">Try the live drive</a>
+<div class="page-head">
+    <div>
+        <div class="eyebrow">The driver's journey</div>
+        <h1 class="display">Everything a Moroccan driver needs, from the first sign to the practical test.</h1>
+    </div>
+    <div class="journey-progress">
+        <div class="meter"><div style="width:@(Studied * 100 / Total)%"></div></div>
+        <div class="muted">@Studied of @Total lessons studied</div>
+    </div>
+</div>
+
+<section class="journey">
+    <div class="scene-wrap">
+        <NeonScene Order="@Current.Order" SignCode="@SignOf(Current)" Caption="@Chapter(Current)" Note="@Current.Title"
+                   Emoji="@Current.Emoji" Chapter="@(Progress.IsStudied(Current.Id) ? "Studied ✓" : "Up next")" />
+        <div class="scene-tag">The driver's journey · @Studied of @Total studied</div>
+        <div class="scene-nav">
+            <button class="round-btn" @onclick="() => Move(-1)" disabled="@(_index == 0)" aria-label="Previous lesson"><Icon Name="chevron-left" /></button>
+            <button class="round-btn" @onclick="() => Move(1)" disabled="@(_index == Total - 1)" aria-label="Next lesson"><Icon Name="chevron-right" /></button>
         </div>
     </div>
-    <div class="hero-signs">
-        <SignIcon Code="stop" Size="88" />
-        <SignIcon Code="yield" Size="88" />
-        <SignIcon Code="priority-road" Size="88" />
-        <SignIcon Code="danger-priority-right" Size="88" />
-        <SignIcon Code="speed-60" Size="88" />
-        <SignIcon Code="no-entry" Size="88" />
+
+    <div class="scene-info">
+        <div class="eyebrow">Lesson @Current.Order of @Total · @Chapter(Current)</div>
+        <h2>@Current.Title</h2>
+        <p>@Current.Summary</p>
+        <p class="muted">About @ReadingMinutes(Current) min reading · @Questions.ForLesson(Current.Id).Count() quiz questions</p>
+        <div class="scene-actions">
+            <span class="status @(Progress.IsStudied(Current.Id) ? "status-done" : "")">@(Progress.IsStudied(Current.Id) ? "Studied" : "Ready")</span>
+            <a class="btn btn-accent" href="lessons/@Current.Id">@(Progress.Data.LessonsRead.Contains(Current.Id) ? "Review" : "Start lesson")</a>
+            <a class="btn btn-outline" href="quiz/@Current.Id">Take the quiz</a>
+            <a class="link-accent" href="drive">Drive it <Icon Name="arrow-down" Size="16" Class="rot-270" /></a>
+        </div>
     </div>
 </section>
 
 <section class="stats">
-    <div class="stat"><div class="stat-value">@Studied / @Lessons.All.Count</div><div class="stat-label">lessons studied</div></div>
+    <div class="stat"><div class="stat-value">@Studied<span class="muted"> / @Total</span></div><div class="stat-label">lessons studied</div></div>
     <div class="stat"><div class="stat-value">@QuizzesPassed</div><div class="stat-label">quizzes passed</div></div>
     <div class="stat"><div class="stat-value">@(BestExam?.ToString() ?? "—")</div><div class="stat-label">best mock exam / 40</div></div>
     <div class="stat"><div class="stat-value">@(Progress.Data.Drives.Count == 0 ? "—" : Progress.Data.Drives.Max(d => d.Score).ToString())</div><div class="stat-label">best live-drive score</div></div>
 </section>
 
-<h2>How it works</h2>
+<div class="eyebrow">How it works</div>
+<h2 class="section-title">Four steps to the road</h2>
 <div class="steps">
-    <div class="step"><div class="step-n">1</div><h3>Study</h3><p>Eight focused lessons: signs, priorities, speed, sharing the road, vulnerable users, emergencies and safety.</p></div>
-    <div class="step"><div class="step-n">2</div><h3>Quiz</h3><p>Each lesson ends with a quiz that explains every answer. The mock exam draws 40 questions — 32 needed to pass.</p></div>
-    <div class="step"><div class="step-n">3</div><h3>Drive</h3><p>Drive from A to B in a new city every time. The examiner hides tests along your route: a car from the right, a pedestrian, a blocked lane…</p></div>
-    <div class="step"><div class="step-n">4</div><h3>Debrief</h3><p>Get a timeline of everything you did right and wrong, each linked to the rule and the lesson that explains it.</p></div>
+    <a class="step" href="lessons"><div class="step-n">01</div><h3>Study</h3><p>Eight focused lessons: signs, priorities, speed, sharing the road, vulnerable users, emergencies and safety.</p></a>
+    <a class="step" href="lessons"><div class="step-n">02</div><h3>Quiz</h3><p>Each lesson ends with a quiz that explains every answer. The mock exam draws 40 questions; 32 are needed to pass.</p></a>
+    <a class="step" href="drive"><div class="step-n">03</div><h3>Drive</h3><p>Drive from A to B in a new city every time. The examiner hides tests along your route: a car from the right, a pedestrian, a blocked lane…</p></a>
+    <a class="step" href="drive"><div class="step-n">04</div><h3>Debrief</h3><p>Get a timeline of everything you did right and wrong, each linked to the rule and the lesson that explains it.</p></a>
 </div>
 
 @if (Progress.Data.Drives.Count > 0)
 {
-    <h2>Recent drives</h2>
-    <table class="table">
-        <tr><th>Date</th><th>Score</th><th>Result</th><th>Faults (E / S / M)</th><th>Good decisions</th></tr>
-        @foreach (var d in Progress.Data.Drives.AsEnumerable().Reverse().Take(5))
-        {
-            <tr>
-                <td>@d.Date.ToString("g")</td>
-                <td>@d.Score</td>
-                <td><span class="pill @(d.Passed ? "pill-ok" : "pill-danger")">@(d.Passed ? "Pass" : "Fail")</span></td>
-                <td>@d.Eliminatory / @d.Serious / @d.Minor</td>
-                <td>@d.Passes</td>
-            </tr>
-        }
-    </table>
+    <div class="eyebrow">Your drives</div>
+    <h2 class="section-title">Recent drives</h2>
+    <div class="table-wrap">
+        <table class="table">
+            <tr><th>Date</th><th>Score</th><th>Result</th><th>Faults (E / S / M)</th><th>Good decisions</th></tr>
+            @foreach (var d in Progress.Data.Drives.AsEnumerable().Reverse().Take(5))
+            {
+                <tr>
+                    <td>@d.Date.ToString("g")</td>
+                    <td>@d.Score</td>
+                    <td><span class="pill @(d.Passed ? "pill-ok" : "pill-danger")">@(d.Passed ? "Pass" : "Fail")</span></td>
+                    <td>@d.Eliminatory / @d.Serious / @d.Minor</td>
+                    <td>@d.Passes</td>
+                </tr>
+            }
+        </table>
+    </div>
 }
 
 @code {
+    private int _index = -1;
+
+    private int Total => Lessons.All.Count;
     private int Studied => Lessons.All.Count(l => Progress.IsStudied(l.Id));
     private int QuizzesPassed => Progress.Data.QuizBest.Count(kv => kv.Value >= 80);
     private int? BestExam => Progress.Data.Exams.Count == 0 ? null : Progress.Data.Exams.Max(e => e.Correct);
-    private Lesson? NextLesson => Lessons.All.FirstOrDefault(l => !Progress.IsStudied(l.Id));
+    private Lesson Current => Lessons.All[_index];
+
+    protected override void OnInitialized()
+    {
+        var next = Lessons.All.FirstOrDefault(l => !Progress.IsStudied(l.Id));
+        _index = next is null ? 0 : Lessons.All.ToList().IndexOf(next);
+    }
+
+    private void Move(int d) => _index = Math.Clamp(_index + d, 0, Total - 1);
+
+    private static readonly Dictionary<string, string> Chapters = new()
+    {
+        ["basics"] = "The law", ["signs"] = "Signs", ["priorities"] = "Junctions", ["speed"] = "Speed",
+        ["sharing"] = "Lanes", ["vulnerable"] = "Vulnerable users", ["emergency"] = "Emergencies", ["safety"] = "Safety",
+    };
+
+    private static readonly Dictionary<string, string> SceneSigns = new()
+    {
+        ["basics"] = "keep-right", ["signs"] = "stop", ["priorities"] = "danger-priority-right", ["speed"] = "speed-60",
+        ["sharing"] = "no-overtaking", ["vulnerable"] = "danger-children", ["emergency"] = "hospital", ["safety"] = "speed-100",
+    };
+
+    private static string Chapter(Lesson l) => Chapters.GetValueOrDefault(l.Id, "Lesson");
+
+    private static string SignOf(Lesson l)
+    {
+        var code = SceneSigns.GetValueOrDefault(l.Id);
+        if (code is not null && Signs.Get(code) is not null) return code;
+        return l.Sections.SelectMany(s => s.Signs ?? Array.Empty<string>()).FirstOrDefault() ?? "stop";
+    }
+
+    private static int ReadingMinutes(Lesson l)
+    {
+        var words = l.Sections.Sum(s => System.Text.RegularExpressions.Regex.Replace(s.Html, "<[^>]+>", " ")
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries).Length);
+        return Math.Max(2, (int)Math.Round(words / 200.0));
+    }
 }

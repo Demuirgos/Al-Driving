@@ -2,6 +2,7 @@
 
 <PageTitle>Road signs — ElDriving</PageTitle>
 
+<div class="eyebrow">Learn · @Signs.All.Count signs</div>
 <h1>Road signs</h1>
 <p class="lead">Moroccan signs follow the international (Vienna) conventions. Learn the families by shape and colour first.</p>
 
@@ -11,7 +12,7 @@
     {
         <button class="chip @(_cat == c ? "active" : "")" @onclick="() => _cat = c">@c</button>
     }
-    <label class="row gap small"><input type="checkbox" @bind="_flash" /> Flashcard mode (hide meanings)</label>
+    <label class="check flash-toggle small"><input type="checkbox" @bind="_flash" /> Flashcards (hide meanings)</label>
 </div>
 
 <div class="sign-grid">

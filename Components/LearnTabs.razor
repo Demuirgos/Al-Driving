@@ -1,0 +1,21 @@
+@* The segmented switch between the three ways to learn. *@
+@inject NavigationManager Nav
+@implements IDisposable
+
+<nav class="segmented learn-tabs" aria-label="Learn">
+    <a class="@(Is("lessons", "quiz") ? "active" : "")" href="lessons">Lessons</a>
+    <a class="@(Is("signs") ? "active" : "")" href="signs">Signs</a>
+    <a class="@(Is("exam") ? "active" : "")" href="exam">Mock exam</a>
+</nav>
+
+@code {
+    private bool Is(params string[] roots)
+    {
+        var path = Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0];
+        return roots.Any(r => path.Equals(r, StringComparison.OrdinalIgnoreCase) || path.StartsWith(r + "/", StringComparison.OrdinalIgnoreCase));
+    }
+
+    protected override void OnInitialized() => Nav.LocationChanged += Changed;
+    private void Changed(object? s, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) => StateHasChanged();
+    public void Dispose() => Nav.LocationChanged -= Changed;
+}

@@ -699,8 +699,10 @@ function shade(hex, amt) {
 
 function drawMinimap(ctx, f, W, H, dpr) {
     // Centred on the car, north up, about 800 m across.
-    const size = Math.min(220 * dpr, W * 0.28), span = 800, sc = size / span, half = span / 2;
-    const ox = W - size - 16 * dpr, oy = H - size - 16 * dpr;
+    // On touch screens the map sits above the pedals and shrinks to leave the road visible.
+    const touch = matchMedia('(pointer: coarse)').matches;
+    const size = touch ? Math.min(150 * dpr, W * 0.3, H * 0.3) : Math.min(220 * dpr, W * 0.28), span = 800, sc = size / span, half = span / 2;
+    const ox = W - size - 16 * dpr, oy = H - size - (touch ? (H > W ? 150 : 100) : 16) * dpr; // portrait: above the row of switches
     const [px, py, pa] = f.p;
     const X = x => ox + size / 2 + (x - px) * sc, Y = y => oy + size / 2 + (y - py) * sc;
     ctx.fillStyle = 'rgba(15, 23, 34, 0.78)';

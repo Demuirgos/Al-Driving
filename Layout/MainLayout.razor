@@ -4,20 +4,36 @@
 
 <div class="shell @(IsDrive ? "shell-drive" : "")">
     <header class="topbar">
-        <a class="brand" href="">
-            <span class="brand-mark">E</span>
-            <span>El<strong>Driving</strong></span>
-            <span class="brand-sub">Code de la route · Maroc</span>
-        </a>
-        <nav class="nav">
-            <NavLink href="" Match="NavLinkMatch.All">Home</NavLink>
-            <NavLink href="lessons">Lessons</NavLink>
-            <NavLink href="signs">Signs</NavLink>
-            <NavLink href="exam">Mock exam</NavLink>
-            <NavLink href="drive" class="nav-drive">Live drive</NavLink>
+        <div class="topbar-row">
+            <a class="brand" href="">
+                <span class="brand-mark"><Icon Name="wheel" Size="26" /></span>
+                <span class="brand-name">eldriving</span>
+                <span class="brand-sub">Code de la route · Maroc</span>
+            </a>
+            <div class="top-actions">
+                @if (Progress.Loaded)
+                {
+                    <a class="btn btn-outline top-progress" href="lessons" title="Lessons studied">
+                        <Icon Name="book" /> <span>@Studied/@Lessons.All.Count</span>
+                    </a>
+                }
+                <a class="btn btn-outline hide-phone" href="signs"><Icon Name="sign" /> Signs</a>
+                <a class="btn btn-outline hide-phone" href="exam">Mock exam</a>
+                <a class="btn btn-accent" href="drive"><Icon Name="plus" /> <span>Live drive</span></a>
+            </div>
+        </div>
+        <nav class="main-tabs" aria-label="Sections">
+            <a class="@(Section == "home" ? "active" : "")" href="">Home</a>
+            <a class="@(Section == "learn" ? "active" : "")" href="lessons">Learn</a>
+            <a class="@(Section == "drive" ? "active" : "")" href="drive">Drive</a>
         </nav>
     </header>
+
     <main class="content">
+        @if (Section == "learn")
+        {
+            <LearnTabs />
+        }
         @if (Progress.Loaded)
         {
             @Body
@@ -27,17 +43,35 @@
             <p class="muted">Loading your progress…</p>
         }
     </main>
+
     @if (!IsDrive)
     {
         <footer class="footer">
-            ElDriving is an independent learning aid that runs entirely in your browser — your progress never leaves this device.
+            ElDriving is an independent learning aid that runs entirely in your browser: your progress never leaves this device.
             It is not affiliated with NARSA; always check the official Highway Code (Law 52-05) for legal details.
         </footer>
     }
+
+    <nav class="tabbar" aria-label="Sections">
+        <a class="@(Section == "home" ? "active" : "")" href=""><Icon Name="home" Size="22" /><span>Home</span></a>
+        <a class="@(Path.StartsWith("lessons") || Path.StartsWith("quiz") ? "active" : "")" href="lessons"><Icon Name="book" Size="22" /><span>Lessons</span></a>
+        <a class="@(Path.StartsWith("signs") ? "active" : "")" href="signs"><Icon Name="sign" Size="22" /><span>Signs</span></a>
+        <a class="@(Path.StartsWith("exam") ? "active" : "")" href="exam"><Icon Name="exam" Size="22" /><span>Exam</span></a>
+        <a class="@(Section == "drive" ? "active" : "")" href="drive"><Icon Name="drive" Size="22" /><span>Drive</span></a>
+    </nav>
 </div>
 
 @code {
-    private bool IsDrive => Nav.ToBaseRelativePath(Nav.Uri).StartsWith("drive", StringComparison.OrdinalIgnoreCase);
+    private string Path => Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].ToLowerInvariant();
+    private bool IsDrive => Path.StartsWith("drive");
+    private string Section => Path switch
+    {
+        "" => "home",
+        var p when p.StartsWith("drive") => "drive",
+        var p when p.StartsWith("lessons") || p.StartsWith("quiz") || p.StartsWith("signs") || p.StartsWith("exam") => "learn",
+        _ => "",
+    };
+    private int Studied => Lessons.All.Count(l => Progress.IsStudied(l.Id));
 
     protected override async Task OnInitializedAsync()
     {

@@ -10,6 +10,7 @@
 {
     case Phase.Setup:
         <div class="drive-setup">
+            <div class="eyebrow">Practical test · live drive</div>
             <h1>Live drive</h1>
             <p class="lead">
                 You'll get a brand-new city, a learner car and a destination. Drive from <strong>A</strong> to <strong>B</strong> as you would
@@ -49,9 +50,9 @@
                     </label>
                     <label class="field">
                         <span>Route</span>
-                        <select @bind="_tour">
-                            <option value="true">Grand tour: big city, motorway, second city, countryside, mountain village, market town (~8 km)</option>
-                            <option value="false">Big city only (shorter)</option>
+                        <select @bind="TourChoice">
+                            <option value="tour">Grand tour: big city, motorway, second city, countryside, mountain village, market town (~8 km)</option>
+                            <option value="city">Big city only (shorter)</option>
                         </select>
                     </label>
                     <label class="field">
@@ -130,6 +131,7 @@
                     </label>
 
                     <h3>Controls</h3>
+                    <p class="touch-note muted small">On a phone or tablet: the on-screen pedals and steering buttons appear while you drive. Hold your phone sideways for the widest view.</p>
                     <table class="controls">
                         <tr><td><kbd>↑</kbd> / <kbd>W</kbd></td><td>Accelerate</td></tr>
                         <tr><td><kbd>↓</kbd> / <kbd>S</kbd></td><td>Brake · reverse when stopped</td></tr>
@@ -148,7 +150,9 @@
                     </table>
                 </div>
             </div>
-            <button class="btn btn-primary btn-lg" @onclick="StartDrive" disabled="@(_selected.Count == 0)">Start driving</button>
+            <div class="start-bar">
+                <button class="btn btn-primary btn-lg" @onclick="StartDrive" disabled="@(_selected.Count == 0)">Start driving</button>
+            </div>
         </div>
         break;
 
@@ -230,8 +234,8 @@
                 }
 
                 <div class="hud-actions">
-                    <button class="btn btn-small" @onclick="TogglePauseClick">⏸ Pause</button>
-                    <button class="btn btn-small btn-danger" @onclick="EndDrive">End drive</button>
+                    <button class="btn btn-small" @onclick="TogglePauseClick" aria-label="Pause"><Icon Name="pause" Size="16" /><span class="hud-btn-label">Pause</span></button>
+                    <button class="btn btn-small btn-danger" @onclick="EndDrive" aria-label="End drive"><Icon Name="stop" Size="16" /><span class="hud-btn-label">End drive</span></button>
                 </div>
 
                 <div class="touch-controls">
@@ -388,6 +392,7 @@
     private readonly HashSet<string> _selected = new();
     private int _traffic = 1;
     private bool _tour = true;
+    private string TourChoice { get => _tour ? "tour" : "city"; set => _tour = value == "tour"; }
     private int _tod = 5;
     private int _day = 0;
     private int _season = 0;
