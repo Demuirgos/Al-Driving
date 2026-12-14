@@ -49,7 +49,7 @@
 <div class="eyebrow">How it works</div>
 <h2 class="section-title">Four steps to the road</h2>
 <div class="steps">
-    <a class="step" href="lessons"><div class="step-n">01</div><h3>Study</h3><p>Eight focused lessons: signs, priorities, speed, sharing the road, vulnerable users, emergencies and safety.</p></a>
+    <a class="step" href="lessons"><div class="step-n">01</div><h3>Study</h3><p>@Total focused lessons, from signs and priorities to motorways, mountain roads, bad weather and parking.</p></a>
     <a class="step" href="lessons"><div class="step-n">02</div><h3>Quiz</h3><p>Each lesson ends with a quiz that explains every answer. The mock exam draws 40 questions; 32 are needed to pass.</p></a>
     <a class="step" href="drive"><div class="step-n">03</div><h3>Drive</h3><p>Drive from A to B in a new city every time. The examiner hides tests along your route: a car from the right, a pedestrian, a blocked lane…</p></a>
     <a class="step" href="drive"><div class="step-n">04</div><h3>Debrief</h3><p>Get a timeline of everything you did right and wrong, each linked to the rule and the lesson that explains it.</p></a>
@@ -97,12 +97,14 @@
     {
         ["basics"] = "The law", ["signs"] = "Signs", ["priorities"] = "Junctions", ["speed"] = "Speed",
         ["sharing"] = "Lanes", ["vulnerable"] = "Vulnerable users", ["emergency"] = "Emergencies", ["safety"] = "Safety",
+        ["observation"] = "Observation", ["motorway"] = "Motorway", ["country"] = "Open road", ["weather"] = "Conditions", ["parking"] = "Manoeuvres",
     };
 
     private static readonly Dictionary<string, string> SceneSigns = new()
     {
         ["basics"] = "keep-right", ["signs"] = "stop", ["priorities"] = "danger-priority-right", ["speed"] = "speed-60",
         ["sharing"] = "no-overtaking", ["vulnerable"] = "danger-children", ["emergency"] = "hospital", ["safety"] = "speed-100",
+        ["observation"] = "yield", ["motorway"] = "motorway", ["country"] = "danger-animals", ["parking"] = "no-parking",
     };
 
     private static string Chapter(Lesson l) => Chapters.GetValueOrDefault(l.Id, "Lesson");

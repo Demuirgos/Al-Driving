@@ -386,7 +386,7 @@
     private enum Phase { Setup, Driving, Report }
     private sealed record Toast(DriveEvent Event, double Expires);
 
-    private static readonly HashSet<string> Testable = new() { "signs", "priorities", "speed", "sharing", "vulnerable", "emergency" };
+    private static readonly HashSet<string> Testable = new() { "signs", "priorities", "speed", "sharing", "vulnerable", "emergency", "country" };
 
     private Phase _phase = Phase.Setup;
     private readonly HashSet<string> _selected = new();

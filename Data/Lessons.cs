@@ -377,6 +377,262 @@ public static class Lessons
                 "Seat belt for everyone; children under 10 in the back.",
                 "Break every 2 hours on long trips.",
             }),
+
+        new("observation", 9, "Mirrors, blind spots & observation", "See first, then move", "👀",
+            "Where to look, when to look and how to prove to the examiner that you did: mirrors, blind spots, junction checks and the mirror–signal–manoeuvre routine.",
+            new List<LessonSection>
+            {
+                new("Why observation comes first", """
+                    <p>The decree asks you, again and again, to <strong>make sure a manoeuvre is safe before you make it</strong>: before moving
+                    off or reversing (art. 5), before overtaking (art. 27), when approaching a junction (art. 34) and before turning, slowing
+                    down or changing lanes (art. 42). You can only be sure if you have looked.</p>
+                    <p>The examiner cannot read your mind: they judge your observation by <strong>your eyes and your head</strong>. A check that
+                    is not visible did not happen.</p>
+                    """),
+                new("Mirrors", """
+                    <p>Adjust the interior mirror and both door mirrors <strong>before moving off</strong>, after the seat. Then use them
+                    constantly:</p>
+                    <ul>
+                      <li>every few seconds in traffic, so you always know what is behind you;</li>
+                      <li><strong>always</strong> before you slow down, signal, change lane, turn or open the door;</li>
+                      <li>before braking, so you know whether the car behind is too close.</li>
+                    </ul>
+                    """),
+                new("Blind spots", """
+                    <p>Mirrors do not show everything. Beside the car and a little behind it there is a <strong>blind spot</strong> on each side
+                    where a car, a motorbike or a cyclist can hide completely.</p>
+                    <p>Before moving off, changing lane, merging onto a motorway (art. 155) or pulling out round an obstacle, give a quick
+                    <strong>look over your shoulder</strong> on that side. Quick means quick: half a second, then eyes back to the front.</p>
+                    """),
+                new("Mirror – signal – manoeuvre", """
+                    <ol>
+                      <li><strong>Mirror</strong>: check what is behind and beside you.</li>
+                      <li><strong>Signal</strong> early enough for others to understand (art. 42).</li>
+                      <li><strong>Look</strong>: blind spot on the side you are moving to.</li>
+                      <li><strong>Manoeuvre</strong>: only if it is still safe, and switch the indicator off afterwards.</li>
+                    </ol>
+                    <p>The same routine works for turning, changing lane, overtaking, pulling over and moving off from the kerb.</p>
+                    """),
+                new("At junctions", """
+                    <p>At a STOP, a give-way line or a junction with priority to the right, look <strong>left, right, then left again</strong>
+                    before you go: the first look tells you what is coming, the last one confirms it is still clear. Look along the pavements
+                    and the crossings too: pedestrians step out from behind parked cars and buses.</p>
+                    <p>Slow down enough to <em>have time</em> to look. Looking without seeing (a head movement with no time to take in what is
+                    there) is the most common cause of collisions at junctions.</p>
+                    """, new[] { "stop", "yield", "danger-priority-right" }),
+                new("In the live drive", """
+                    <p>Drive in the <strong>driver's seat view</strong> (camera key C). Move the mouse, or press <kbd>J</kbd> and <kbd>L</kbd>,
+                    to glance left and right. The examiner watches your head: before moving off, at give-way junctions and before lane
+                    changes. In the other camera views observation cannot be assessed.</p>
+                    """),
+            },
+            new List<string>
+            {
+                "Mirrors before every slowing, signal, turn or lane change.",
+                "A quick look over the shoulder covers the blind spot.",
+                "Mirror – signal – look – manoeuvre.",
+                "At junctions: left, right, left again — and the pavements.",
+                "A check the examiner cannot see does not count.",
+            }),
+
+        new("motorway", 10, "Motorway driving", "Join, cruise and leave safely", "🛣️",
+            "How a motorway differs from other roads: joining at the right speed, lane discipline, what is forbidden, and how to leave.",
+            new List<LessonSection>
+            {
+                new("A road with its own rules", """
+                    <p>The motorway (<em>autoroute</em>) starts at the blue motorway sign and ends at the same sign crossed out. It has its own
+                    chapter in the decree (art. 147 – 157). You enter and leave <strong>only by the slip roads</strong> (art. 148).
+                    Pedestrians, animals and vehicles that cannot keep up with the traffic are not allowed on it, and driving lessons may
+                    not be given there: you will drive on it for the first time after your test, so learn the rules now.</p>
+                    """, new[] { "motorway", "motorway-end" }),
+                new("Speed", """
+                    <ul>
+                      <li>Maximum <strong>120 km/h</strong> for cars (art. 18), lower where signs say so.</li>
+                      <li><strong>90 km/h</strong> at most on a probationary licence (art. 16).</li>
+                      <li>In normal traffic do not drive below <strong>60 km/h</strong> (art. 18): a very slow car is a danger on a road where
+                      everyone else is fast.</li>
+                    </ul>
+                    <p>At 120 km/h you cover 33 m every second. Keep at least two seconds behind the vehicle in front, and more in rain.</p>
+                    """, new[] { "speed-120" }),
+                new("Joining", """
+                    <p>The slip road and its acceleration lane are there to let you <strong>reach the speed of the traffic</strong> before you
+                    join it (art. 154):</p>
+                    <ol>
+                      <li>accelerate firmly on the slip road;</li>
+                      <li>signal left, check your mirror and look over your left shoulder (art. 155);</li>
+                      <li><strong>give way</strong> to the traffic already on the motorway and slot into a gap;</li>
+                      <li>do not stop at the end of the lane unless there is really no gap.</li>
+                    </ol>
+                    """),
+                new("Lane discipline", """
+                    <p>Keep to the <strong>right-hand lane</strong>. The lanes to the left are for overtaking (art. 6): use them, then come back
+                    to the right without cutting in on the vehicle you passed (art. 157). Never overtake on the right (art. 24). When someone
+                    overtakes you, keep your speed steady and do not accelerate (art. 32).</p>
+                    """),
+                new("Forbidden on the motorway", """
+                    <p>Art. 152 forbids: <strong>stopping and parking</strong>, <strong>U-turns</strong>, <strong>reversing</strong>, crossing
+                    the central reservation and driving on the <strong>hard shoulder</strong> (<em>bande d'arrêt d'urgence</em>). The hard
+                    shoulder is for real emergencies only.</p>
+                    <p>If you must stop (breakdown, illness): hazard lights, as far right as possible, everyone out on the side away from the
+                    traffic and behind the barrier, then warn the traffic and call for help (art. 153).</p>
+                    """),
+                new("Leaving", """
+                    <p>Move into the right-hand lane well before your exit, signal right and <strong>slow down on the exit lane</strong>, not
+                    on the motorway itself (art. 154). Missed your exit? Carry on to the next one: never reverse or turn round.</p>
+                    <p>After a long stretch at 120 km/h, 60 km/h feels slow: check your speedometer when you are back on ordinary roads.</p>
+                    """),
+            },
+            new List<string>
+            {
+                "Enter and leave only by the slip roads.",
+                "Reach the traffic's speed on the slip road, then give way and merge.",
+                "Keep right; the left lanes are for overtaking.",
+                "120 km/h maximum (90 on probation), no slower than 60 in normal traffic.",
+                "No stopping, U-turns, reversing or hard shoulder.",
+            }),
+
+        new("country", 11, "Country & mountain roads", "Bends, hills, narrow roads and animals", "⛰️",
+            "Outside the towns the dangers change: sharp bends, steep hills, single-lane sections, slow vehicles and herds on the road.",
+            new List<LessonSection>
+            {
+                new("Leaving town", """
+                    <p>The town's name crossed out marks the end of the built-up area: the general limit becomes <strong>100 km/h</strong>
+                    (art. 17) unless signs say otherwise. Entering the next town, the limit drops back to 60 km/h at its name sign.</p>
+                    <p>100 km/h is a maximum. On a narrow, winding or busy road, the safe speed is often much lower (art. 11).</p>
+                    """, new[] { "agglo-start", "agglo-end" }),
+                new("Bends and crests", """
+                    <p>Slow down <strong>before</strong> the bend, while the car is still straight, then keep a steady speed through it and
+                    accelerate gently on the way out. Braking hard in the middle of a bend can make the car slide. Keep well to the right:
+                    the oncoming driver may be cutting the corner.</p>
+                    <p>Never overtake where you cannot see far enough ahead: in a bend, at the top of a hill or where the centre line is
+                    continuous (art. 29).</p>
+                    """, new[] { "danger-bend-right", "danger-bend-left" }),
+                new("Steep hills", """
+                    <p>Going down, use a <strong>lower gear</strong> so the engine holds the car back, and brake in firm, short applications
+                    rather than riding the brakes all the way down: hot brakes lose their power. Going up, keep enough speed and do not let
+                    the car roll back when you move off.</p>
+                    """, new[] { "danger-descent" }),
+                new("Narrow roads and single-lane sections", """
+                    <p>Where the road is too narrow for two vehicles, signs tell you who goes first (art. 77): the white arrow on blue gives you
+                    priority over oncoming traffic, the red-ringed sign tells you to wait for it. Without signs on a mountain road, the
+                    vehicle <strong>going downhill stops first</strong> (art. 26): it is easier to start again downhill than uphill.</p>
+                    <p>Before a narrow section, look far ahead: if someone is already in it, wait at its entrance.</p>
+                    """, new[] { "danger-narrow", "priority-oncoming", "yield-oncoming" }),
+                new("Animals, carts and tractors", """
+                    <p>The warning triangle with an animal means herds or wild animals can be on the road. Slow right down when you see them,
+                    be ready to stop, and pass at walking pace with plenty of room: at least <strong>1 m</strong> from animals, riders, carts and
+                    two-wheelers (art. 27). Animals are unpredictable and a loud horn close by can scatter them in front of you.</p>
+                    <p>Tractors and donkey carts are slow: overtake them only where you can see the road is clear far enough ahead.</p>
+                    """, new[] { "danger-animals" }),
+            },
+            new List<string>
+            {
+                "100 km/h outside towns — a maximum, not a target.",
+                "Brake before the bend, not in it.",
+                "Low gear going down a steep hill.",
+                "Narrow sections: follow the priority signs; without them the downhill vehicle stops first.",
+                "Animals and carts: slow right down and pass with at least 1 m.",
+            }),
+
+        new("weather", 12, "Night, weather & visibility", "See and be seen", "🌧️",
+            "Headlights, rain, fog, sand wind and darkness: how each one changes what you can see, how well the car grips and how far it needs to stop.",
+            new List<LessonSection>
+            {
+                new("Headlights", """
+                    <p>Switch on your <strong>dipped headlights</strong> from dusk to dawn and whenever visibility is poor: rain, fog, falling
+                    snow, blowing sand (art. 50). Lights are as much for others to see you as for you to see.</p>
+                    <p>Outside towns, main beam helps on dark roads, but dip your lights as soon as you meet or follow another vehicle so you
+                    do not dazzle its driver (art. 51).</p>
+                    """),
+                new("Adapt your speed to what you can see", """
+                    <p>Art. 11 sums up bad-weather driving: you must always be able to <strong>stop within the distance you can see to be
+                    clear</strong>. In fog that may be 50 m; at night it is the reach of your headlights. If you cannot see far, you cannot go
+                    fast, whatever the speed limit.</p>
+                    """),
+                new("Rain", """
+                    <ul>
+                      <li>A wet road has much less grip: braking distances can be <strong>half as long again or double</strong>.</li>
+                      <li>The first rain after a dry spell is the most slippery: dust and oil float on the water.</li>
+                      <li>At speed in standing water the tyres can ride up on a film of water (<em>aquaplaning</em>): the steering goes light.
+                      Ease off the accelerator, hold the wheel straight and do not brake hard.</li>
+                      <li>Leave at least <strong>three seconds</strong> to the vehicle in front.</li>
+                    </ul>
+                    """),
+                new("Fog and sand wind", """
+                    <p>In <strong>fog</strong>, dipped headlights (and fog lamps if fitted); main beam bounces back off the fog and blinds you.
+                    Slow down, keep a long gap and do not hang on to the tail lights in front.</p>
+                    <p>The <strong>chergui</strong>, the hot wind from the desert, carries sand that cuts visibility and pushes the car sideways
+                    on open roads and bridges. Slow down, hold the wheel firmly and expect gusts when you pass a lorry or leave a sheltered
+                    stretch.</p>
+                    """),
+                new("Night", """
+                    <ul>
+                      <li>Pedestrians, cyclists and carts without lights are very hard to see: slow down where they may be.</li>
+                      <li>When an oncoming car dazzles you, look towards the right-hand edge of the road and slow down.</li>
+                      <li>Do not drive faster than your headlights reach.</li>
+                      <li>Tiredness comes sooner at night: stop and rest at the first signs.</li>
+                    </ul>
+                    <p>In town at night, use the lights rather than the horn to warn other drivers (art. 44).</p>
+                    """),
+            },
+            new List<string>
+            {
+                "Dipped headlights from dusk to dawn and in rain, fog or sand.",
+                "Dip your main beam when meeting or following someone.",
+                "Always be able to stop within the distance you can see.",
+                "Wet road: braking distances up to double; three-second gap.",
+                "Fog: no main beam, slow down, long gap.",
+            }),
+
+        new("parking", 13, "Stopping, parking & manoeuvres", "Where, how and when to stop", "🅿️",
+            "Where stopping and parking are allowed, the places where they never are, and how to park in a bay and parallel to the kerb.",
+            new List<LessonSection>
+            {
+                new("Where to stop", """
+                    <p>Stop or park on the <strong>right-hand side</strong> in your direction of travel, close and parallel to the kerb, on the
+                    shoulder where there is one (art. 45). Before you pull in: mirror, signal right, slow down progressively.</p>
+                    """, new[] { "parking" }),
+                new("Places where you must never stop", """
+                    <ul>
+                      <li>on the pavement, a cycle track or the left-hand side of a two-way road; double parking (art. 46);</li>
+                      <li>on or just before a pedestrian crossing (art. 87);</li>
+                      <li>near a junction: keep at least <strong>5 m</strong> away, and more where the decree or the signs require (art. 48);</li>
+                      <li>where you would hide signs or block the view: bends, the top of a hill, bridges (art. 47);</li>
+                      <li>on the motorway, except in an emergency (art. 152).</li>
+                    </ul>
+                    <p>The red-ringed blue sign with one bar forbids parking; with a cross it forbids stopping as well.</p>
+                    """, new[] { "no-parking", "no-stopping" }),
+                new("Parking in a bay (rangement en bataille)", """
+                    <ol>
+                      <li>In a car park drive at walking pace (art. 129): people walk between the cars.</li>
+                      <li>Signal, and position the car so it has room to swing: about a car's width away from the bays.</li>
+                      <li>Turn in when your mirror is level with the near line of the bay, watching both sides.</li>
+                      <li>Straighten up inside the lines and stop before the end of the bay; handbrake.</li>
+                    </ol>
+                    """),
+                new("Parallel parking (créneau)", """
+                    <ol>
+                      <li>Signal right and stop alongside the car in front of the space, about a metre away from it.</li>
+                      <li>Look all round, then reverse slowly in a straight line.</li>
+                      <li>When the back of your car passes the other car's rear bumper, steer fully towards the kerb.</li>
+                      <li>When the car is at about 45°, steer the other way to bring the front in.</li>
+                      <li>Finish parallel to the kerb, close to it but not touching, with room left in front and behind.</li>
+                    </ol>
+                    <p>Go slowly: the examiner accepts small corrections, not touching the kerb or other cars.</p>
+                    """),
+                new("Moving off again", """
+                    <p>Moving off from the kerb is rejoining the traffic: mirrors, a look over your left shoulder, signal left (art. 42) and
+                    give way to everyone already on the road.</p>
+                    """),
+            },
+            new List<string>
+            {
+                "Stop on the right, parallel and close to the kerb.",
+                "Never on pavements, crossings, the left side or double-parked.",
+                "Keep at least 5 m from junctions.",
+                "Walking pace in car parks.",
+                "Moving off: mirror, shoulder check, signal, give way.",
+            }),
     };
 
     public static Lesson? Get(string id) => All.FirstOrDefault(l => l.Id == id);

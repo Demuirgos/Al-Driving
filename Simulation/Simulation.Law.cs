@@ -104,6 +104,22 @@ public sealed partial class Simulation
         return null;
     }
 
+    /// <summary>
+    /// The lesson that teaches a remark. Most remarks name it where they are made; the remarks that belong to the later
+    /// lessons (observation, motorway, country roads, weather, parking) are routed here.
+    /// </summary>
+    private static string LessonFor(string code, string given) => code switch
+    {
+        "observation" or "moving-off" or "blind-spot" => "observation",
+        "motorway-stop" or "emergency-lane" or "motorway-uturn" or "merge-speed" or "merge-yield" or "exit-lane"
+            or "undertake" => "motorway",
+        "bend-speed" or "animals" or "animal-near" or "narrow" => "country",
+        "weather-speed" or "wet-speed" or "weather" or "lights" or "no-lights" or "skid" => "weather",
+        "parked" or "lot-speed" or "park-left" or "park-junction" or "stop-lane" or "rejoin-signal" => "parking",
+        _ when code.StartsWith("park-", StringComparison.Ordinal) => "parking",
+        _ => given,
+    };
+
     /// <summary>Does the planned route turn left at the next junction?</summary>
     private bool NextTurnIsLeft()
     {

@@ -786,6 +786,7 @@ public sealed partial class Simulation
 
     private void AddEvent(DriveEvent e)
     {
+        e = e with { LessonId = LessonFor(e.Code, e.LessonId) };
         Events.Add(e);
         NewEvents.Add(e);
     }
