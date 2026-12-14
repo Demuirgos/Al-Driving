@@ -1,7 +1,7 @@
 # ElDriving — Moroccan Highway Code trainer
 
-A Blazor WebAssembly app with **no server side**: lessons, quizzes, a mock theory exam and a
-**live driving evaluation** in a procedurally generated city. Everything runs in the browser,
+A Blazor WebAssembly app with **no server side**: lessons, quizzes, a mock theory exam, **practice drills**
+(short drives that each teach one skill) and a **live driving evaluation** in a procedurally generated city. Everything runs in the browser,
 and progress is saved in `localStorage`.
 
 ## Run
@@ -36,15 +36,30 @@ under a sub-path, change `<base href="/">` in `wwwroot/index.html`.
 
 | Area | Where |
 |---|---|
-| Lessons (8 modules), sign catalogue, question bank | `Data/` |
+| Lessons (13 modules), sign catalogue, question bank | `Data/` |
 | Sign artwork (SVG, shared by lessons and the map) | `Data/SignSvg.cs` |
 | Progress (localStorage) | `Services/ProgressService.cs` |
-| Pages: home, lessons, quiz, mock exam (40 Q, 32 to pass), signs, live drive | `Pages/` |
+| Pages: home, lessons, quiz, mock exam (40 Q, 32 to pass), signs, practice drills, live drive (which also runs the drills: `drive?drill=ID`) | `Pages/` |
+| Practice drills: the catalogue, and drill mode in the simulation (route, staged situations, end, stars) | `Simulation/Simulation.Drills.cs` |
 | Driving simulation, AI traffic, examiner, scenario director | `Simulation/` (namespace `ElDriving.Sim`) |
 | 3D renderer (three.js, WebGL): main loop, camera, cockpit, input (keyboard, touch, gamepad) | `wwwroot/js/drive.js` |
 | Renderer modules: streamed world data (shared with the 2D renderer), region streamer, shared helpers, vehicle and pedestrian models, moving actors, buildings (facade texture atlas), town streets (markings, kerbs, boulevards, parks, signs, lights, street lamps), parked cars and reflections, terrain tiles and country roads, sound, sky through the day, crash damage and headlights, car parks and the parking target | `wwwroot/js/drive/` (`worlddata`, `stream`, `core`, `models`, `actors`, `buildings`, `streets`, `world`, `terrain`, `audio`, `daylight`, `damage`, `parking`) |
 | 2D fallback renderer, used when WebGL is unavailable | `wwwroot/js/drive2d.js` |
 | three.js r187, vendored (MIT, see its `LICENSE`) | `wwwroot/lib/three/` |
+
+### Practice drills
+
+Each drill (`Drills.All`) teaches one concept from one lesson: priority to the right, STOP and give way, traffic lights,
+roundabouts, pedestrians, jaywalkers, following distance, obstacles, emergency vehicles, observation, night, rain, fog,
+the motorway, herds and tractors, narrow mountain roads, bay parking and parallel parking.
+
+* The drill fixes the conditions (hour, weather, disciplined traffic) and plans a short route past the right places:
+  unmarked junctions, the city's roundabouts, the motorway, the farmland or a single-lane mountain section.
+* The director stages only the drill's kinds of situation, a set number of times (`Reps`), with short gaps between them.
+  If the destination gets close before they have all come up, the examiner gives a new one.
+* The drill ends after the last situation, at the destination or parking space (`Reps = 0`), or when time runs out.
+* The debrief looks only at the drill's event codes (`Focus`): ★★★ no fault on them, ★★ a minor one or an unfinished
+  drill, ★ a serious or eliminatory one. The best stars for each drill are kept in `localStorage`.
 
 ### Live drive architecture
 

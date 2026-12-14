@@ -33,6 +33,10 @@ public sealed class ProgressData
     public List<DriveRecord> Drives { get; set; } = new();
     /// <summary>Per-lesson tally of live-drive outcomes: lesson -> [passes, faults].</summary>
     public Dictionary<string, int[]> DriveByLesson { get; set; } = new();
+    /// <summary>Best stars (0–3) earned in each practice drill.</summary>
+    public Dictionary<string, int> DrillBest { get; set; } = new();
+    /// <summary>How many times each practice drill was driven.</summary>
+    public Dictionary<string, int> DrillRuns { get; set; } = new();
 }
 
 [JsonSerializable(typeof(ProgressData))]
@@ -99,6 +103,16 @@ public sealed class ProgressService(IJSRuntime js)
         }
         await SaveAsync();
     }
+
+    public async Task RecordDrillAsync(string drillId, int stars)
+    {
+        Data.DrillRuns[drillId] = Data.DrillRuns.GetValueOrDefault(drillId) + 1;
+        if (stars > Data.DrillBest.GetValueOrDefault(drillId, -1)) Data.DrillBest[drillId] = stars;
+        await SaveAsync();
+    }
+
+    /// <summary>Best stars in a drill, or -1 when it was never driven.</summary>
+    public int DrillBest(string drillId) => Data.DrillBest.GetValueOrDefault(drillId, -1);
 
     public async Task ResetAsync()
     {

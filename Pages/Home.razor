@@ -34,7 +34,14 @@
             <span class="status @(Progress.IsStudied(Current.Id) ? "status-done" : "")">@(Progress.IsStudied(Current.Id) ? "Studied" : "Ready")</span>
             <a class="btn btn-accent" href="lessons/@Current.Id">@(Progress.Data.LessonsRead.Contains(Current.Id) ? "Review" : "Start lesson")</a>
             <a class="btn btn-outline" href="quiz/@Current.Id">Take the quiz</a>
-            <a class="link-accent" href="drive">Drive it <Icon Name="arrow-down" Size="16" Class="rot-270" /></a>
+            @if (ElDriving.Sim.Drills.ForLesson(Current.Id).FirstOrDefault() is { } drill)
+            {
+                <a class="link-accent" href="drive?drill=@drill.Id">Practise it <Icon Name="arrow-down" Size="16" Class="rot-270" /></a>
+            }
+            else
+            {
+                <a class="link-accent" href="drive">Drive it <Icon Name="arrow-down" Size="16" Class="rot-270" /></a>
+            }
         </div>
     </div>
 </section>
@@ -51,8 +58,8 @@
 <div class="steps">
     <a class="step" href="lessons"><div class="step-n">01</div><h3>Study</h3><p>@Total focused lessons, from signs and priorities to motorways, mountain roads, bad weather and parking.</p></a>
     <a class="step" href="lessons"><div class="step-n">02</div><h3>Quiz</h3><p>Each lesson ends with a quiz that explains every answer. The mock exam draws 40 questions; 32 are needed to pass.</p></a>
-    <a class="step" href="drive"><div class="step-n">03</div><h3>Drive</h3><p>Drive from A to B in a new city every time. The examiner hides tests along your route: a car from the right, a pedestrian, a blocked lane…</p></a>
-    <a class="step" href="drive"><div class="step-n">04</div><h3>Debrief</h3><p>Get a timeline of everything you did right and wrong, each linked to the rule and the lesson that explains it.</p></a>
+    <a class="step" href="practice"><div class="step-n">03</div><h3>Practise</h3><p>@ElDriving.Sim.Drills.All.Count short drills, each on one skill: priority to the right, roundabouts, fog, the motorway, parallel parking… Earn three stars in each.</p></a>
+    <a class="step" href="drive"><div class="step-n">04</div><h3>Drive</h3><p>Drive from A to B in a new city. The examiner hides tests along your route, and the debrief links every remark to its rule and lesson.</p></a>
 </div>
 
 @if (Progress.Data.Drives.Count > 0)

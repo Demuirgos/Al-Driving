@@ -48,6 +48,20 @@ else
                 <ul class="keypoints">
                     @foreach (var k in _lesson.KeyPoints) { <li>@k</li> }
                 </ul>
+                @if (ElDriving.Sim.Drills.ForLesson(_lesson.Id).ToList() is { Count: > 0 } drills)
+                {
+                    <h3 class="practise-head">Practise it</h3>
+                    <div class="practise-list">
+                        @foreach (var d in drills)
+                        {
+                            <a class="practise-item" href="drive?drill=@d.Id">
+                                <span class="practise-emoji">@d.Emoji</span>
+                                <span class="practise-text"><strong>@d.Title</strong><span class="muted small">~@d.Minutes min · @DrillCard.PlaceLabel(d)</span></span>
+                                <Stars Value="Progress.DrillBest(d.Id)" />
+                            </a>
+                        }
+                    </div>
+                }
                 <button class="btn btn-primary block" @onclick="TakeQuiz">Take the quiz (@Questions.ForLesson(_lesson.Id).Count() questions)</button>
                 @if (Next is not null)
                 {

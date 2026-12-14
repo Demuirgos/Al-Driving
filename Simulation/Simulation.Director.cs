@@ -60,7 +60,7 @@ public sealed partial class Simulation
     private Vec2 _meetPoint;
 
     private bool Enabled(ScenarioType t)
-        => Config.Lessons.Count == 0 || ScenarioLessons[t].Any(Config.Lessons.Contains);
+        => Drill != null ? DrillAllows(t) : Config.Lessons.Count == 0 || ScenarioLessons[t].Any(Config.Lessons.Contains);
 
     private void Direct(double dt)
     {
@@ -738,6 +738,7 @@ public sealed partial class Simulation
         {
             _scenario = null;
             _cooldownUntil = Time + 4;
+            OnScenarioDone(sc);
             if (sc.Main != null) { sc.Main.RendezvousNode = -1; sc.Main.RendezvousS = double.NaN; sc.Main.ForceRunRedNode = -1; }
         }
     }

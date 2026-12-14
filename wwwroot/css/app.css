@@ -762,3 +762,87 @@ body:has(.drive-wrap) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* ------------------------------------------------------------------ practice drills */
+.stars { display: inline-flex; gap: .08rem; font-size: 1rem; line-height: 1; letter-spacing: 0; }
+.star { color: var(--surface-3); text-shadow: 0 0 0 transparent; -webkit-text-stroke: 1px var(--line-strong); }
+.star.on { color: var(--amber); -webkit-text-stroke: 0; text-shadow: 0 0 10px rgba(251, 191, 36, .55); }
+.stars-none .star { opacity: .55; }
+
+.practice-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1.2rem 0 1.8rem; }
+.practice-group { margin-bottom: 2rem; }
+.practice-group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: .8rem; }
+.practice-group-head h2 { margin: 0; font-size: 1.2rem; }
+.drill-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+.drill-card {
+    display: flex; flex-direction: column; color: var(--ink); text-decoration: none; padding: 1.15rem 1.2rem;
+    background: linear-gradient(180deg, var(--surface-2), var(--surface)); border: 1px solid var(--line); border-radius: var(--radius);
+    transition: border-color .15s, transform .15s, box-shadow .15s;
+}
+.drill-card:hover { border-color: var(--accent-line); transform: translateY(-2px); box-shadow: 0 14px 34px rgba(0, 0, 0, .3); }
+.drill-card.done { border-color: rgba(251, 191, 36, .35); }
+.drill-card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: .6rem; }
+.drill-card-top .lesson-emoji {
+    width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; font-size: 1.35rem;
+    background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.drill-card h3 { margin: 0 0 .25rem; font-size: 1.05rem; }
+.drill-card p { color: var(--ink-2); font-size: .9rem; margin: 0 0 .9rem; }
+.drill-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .9rem; margin-top: auto; font-family: var(--mono); font-size: .72rem; color: var(--muted); letter-spacing: .04em; }
+
+.drill-brief .back { display: inline-block; margin-bottom: .6rem; }
+.drill-title { display: flex; align-items: center; gap: 1rem; margin-bottom: .4rem; }
+.drill-title h1 { margin: 0 0 .3rem; }
+.drill-title .lesson-emoji.big { flex: none; }
+.drill-concept { font-size: 1.08rem; color: var(--ink); border-left: 3px solid var(--accent); padding-left: .9rem; }
+.drill-steps { padding-left: 1.2rem; color: var(--ink-2); }
+.drill-steps li { margin: .3rem 0; }
+.drill-steps li::marker { color: var(--accent); font-family: var(--mono); font-weight: 700; }
+.start-bar .btn .icon { margin-right: .35rem; vertical-align: -3px; }
+
+.hud-drill {
+    font-family: var(--mono); font-size: .72rem; font-weight: 700; letter-spacing: .06em; color: var(--accent);
+    text-transform: uppercase; margin-bottom: .1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.overlay-card .drill-steps { text-align: left; font-size: .92rem; }
+
+.drill-head { align-items: center; }
+.drill-stars-big .stars { font-size: 2.8rem; gap: .2rem; }
+.drill-other { margin-top: 1.6rem; }
+.drill-other summary { cursor: pointer; list-style: none; }
+.drill-other summary::-webkit-details-marker { display: none; }
+.drill-other summary h2 { display: inline; }
+.drill-other summary::after { content: " ▾"; color: var(--muted); }
+.drill-other[open] summary::after { content: " ▴"; }
+
+.practise-head { margin-top: 1.2rem; }
+.practise-list { display: grid; gap: .45rem; margin-bottom: 1rem; }
+.practise-item {
+    display: flex; align-items: center; gap: .65rem; padding: .55rem .7rem; border-radius: 12px; text-decoration: none; color: var(--ink);
+    border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .02); transition: border-color .15s, background .15s;
+}
+.practise-item:hover { border-color: var(--accent-line); background: rgba(94, 230, 184, .05); }
+.practise-emoji { font-size: 1.2rem; flex: none; }
+.practise-text { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.25; }
+.practise-text strong { font-size: .92rem; }
+.practise-item .stars { font-size: .85rem; flex: none; }
+
+@media (max-width: 720px) {
+    .practice-summary { gap: .5rem; }
+    .practice-summary .stat { padding: .8rem; }
+    .drill-grid { grid-template-columns: 1fr; gap: .6rem; }
+    .drill-title { gap: .7rem; }
+    .drill-title h1 { font-size: 1.5rem; }
+    .drill-stars-big .stars { font-size: 2.2rem; }
+    .hud-drill { font-size: .62rem; }
+}
+.drill-controls summary { cursor: pointer; list-style: none; }
+.drill-controls summary::-webkit-details-marker { display: none; }
+.drill-controls summary h3 { display: inline; margin: 0; }
+.drill-controls summary::after { content: " ▾  show"; color: var(--muted); font-size: .8rem; font-family: var(--mono); }
+.drill-controls[open] summary::after { content: " ▴  hide"; }
+.drill-controls[open] summary { display: block; margin-bottom: .8rem; }
+@media (max-width: 720px) {
+    .drill-start { gap: .5rem; }
+    .drill-start .btn { flex: 1 1 0; min-width: 0; padding-inline: .6rem; font-size: .95rem; white-space: nowrap; }
+}

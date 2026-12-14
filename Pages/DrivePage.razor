@@ -4,10 +4,55 @@
 @inject IJSRuntime JS
 @inject ProgressService Progress
 
-<PageTitle>Live drive — ElDriving</PageTitle>
+<PageTitle>@(_drill is null ? "Live drive" : _drill.Title + " drill") — ElDriving</PageTitle>
 
 @switch (_phase)
 {
+    case Phase.Setup when _drill is not null:
+        var dl = Lessons.Get(_drill.Lesson);
+        <div class="drive-setup drill-brief">
+            <a class="back" href="practice">← All drills</a>
+            <div class="eyebrow">Practice drill · @dl?.Title</div>
+            <div class="drill-title">
+                <span class="lesson-emoji big">@_drill.Emoji</span>
+                <div>
+                    <h1>@_drill.Title</h1>
+                    <div class="drill-meta">
+                        <span>@DrillCard.PlaceLabel(_drill)</span>
+                        <span>~@_drill.Minutes min</span>
+                        @if (_drill.Reps > 0) { <span>@_drill.Reps situation@(_drill.Reps == 1 ? "" : "s")</span> }
+                        <Stars Value="Progress.DrillBest(_drill.Id)" />
+                    </div>
+                </div>
+            </div>
+            <p class="lead drill-concept">@_drill.Concept</p>
+
+            <div class="setup-grid">
+                <div class="card">
+                    <h3>Your task</h3>
+                    <p>@_drill.Goal</p>
+                    <h3>How to do it</h3>
+                    <ol class="drill-steps">
+                        @foreach (var st in _drill.Steps) { <li>@st</li> }
+                    </ol>
+                    <p class="muted small">
+                        The examiner only marks what this drill is about: three stars for no fault on it.
+                        Basic rules (speed, lanes, belt, collisions) still show up as remarks.
+                    </p>
+                </div>
+                <details class="card drill-controls">
+                    <summary><h3>Controls</h3></summary>
+                    <p class="touch-note muted small">On a phone or tablet: the on-screen pedals and steering buttons appear while you drive. Hold your phone sideways for the widest view.</p>
+                    @ControlsTable
+                </details>
+            </div>
+            <div class="start-bar drill-start">
+                <button class="btn btn-primary btn-lg" @onclick="StartDrive"><Icon Name="target" Size="18" /> Start the drill</button>
+                <a class="btn btn-ghost btn-lg" href="lessons/@_drill.Lesson">Read the lesson</a>
+            </div>
+        </div>
+        break;
+
     case Phase.Setup:
         <div class="drive-setup">
             <div class="eyebrow">Practical test · live drive</div>
@@ -132,22 +177,7 @@
 
                     <h3>Controls</h3>
                     <p class="touch-note muted small">On a phone or tablet: the on-screen pedals and steering buttons appear while you drive. Hold your phone sideways for the widest view.</p>
-                    <table class="controls">
-                        <tr><td><kbd>↑</kbd> / <kbd>W</kbd></td><td>Accelerate</td></tr>
-                        <tr><td><kbd>↓</kbd> / <kbd>S</kbd></td><td>Brake · reverse when stopped</td></tr>
-                        <tr><td><kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd></td><td>Steer</td></tr>
-                        <tr><td><kbd>Space</kbd></td><td>Hard brake</td></tr>
-                        <tr><td><kbd>Q</kbd> / <kbd>E</kbd></td><td>Left / right indicator</td></tr>
-                        <tr><td><kbd>B</kbd></td><td>Seat belt</td></tr>
-                        <tr><td><kbd>H</kbd></td><td>Horn</td></tr>
-                        <tr><td><kbd>F</kbd></td><td>Headlights (dipped) on / off: needed from dusk to dawn</td></tr>
-                        <tr><td><kbd>Space</kbd> held, stopped</td><td>Handbrake: finishes the parking manoeuvre</td></tr>
-                        <tr><td>Mouse</td><td>Click the view, then look around. In the driver's seat the examiner watches your head: look left and right before junctions, over your shoulder before moving off and changing lanes</td></tr>
-                        <tr><td><kbd>J</kbd> / <kbd>L</kbd></td><td>Glance left / right</td></tr>
-                        <tr><td><kbd>C</kbd> · <kbd>M</kbd> · <kbd>Esc</kbd></td><td>Camera (driver's seat / chase / overhead) · minimap · pause</td></tr>
-                        <tr><td><kbd>N</kbd></td><td>Sound on / off</td></tr>
-                        <tr><td>Gamepad</td><td>Left stick steers · RT / LT accelerate / brake · LB / RB indicators · A hard brake (handbrake when stopped) · B horn · Y seat belt · X headlights · right stick looks around</td></tr>
-                    </table>
+                    @ControlsTable
                 </div>
             </div>
             <div class="start-bar">
@@ -179,6 +209,10 @@
                 <div class="hud-street">
                     <SignIcon Code="@($"speed-{_sim.CurrentLimit}")" Size="58" />
                     <div>
+                        @if (_sim.Drill is { } hd)
+                        {
+                            <div class="hud-drill">🎯 @hd.Title@(hd.Reps > 0 ? $" · {Math.Min(_sim.DrillDone, hd.Reps)}/{hd.Reps}" : "")</div>
+                        }
                         <div class="street-name">@_sim.CurrentStreet</div>
                         <div class="muted small">@(FormatTime(_sim.Time)) · 🕘 @Simulation.DayNames[_sim.Weekday][..3] @ClockText(_sim.Hour)
                             <div class="hud-traffic">🚦 @Simulation.TrafficLevelNames[_sim.TrafficLevel]@(_sim.TrafficReason is { Length: > 0 } why ? $" · {why}" : "")</div>
@@ -187,7 +221,7 @@
                                 <span class="hud-weather"> · @Simulation.WeatherLabel(_sim.Weather)@(_sim.Visibility < 400 ? $" · 👁 {_sim.Visibility:0} m" : "")@(_sim.Wetness > 0.3 ? " · wet road" : "")</span>
                             }
                         </div>
-                        @if (_live)
+                        @if (Live)
                         {
                             <div class="live-judge small" title="The examiner's running score">
                                 📋 <strong>@_sim.Score</strong>
@@ -216,7 +250,7 @@
                     </div>
                 </div>
 
-                @if (_live)
+                @if (Live)
                 {
                     <div class="hud-toasts">
                         @foreach (var t in _toasts)
@@ -260,6 +294,11 @@
                     <div class="overlay">
                         <div class="overlay-card">
                             <h2>Paused</h2>
+                            @if (_sim.Drill is { } pd)
+                            {
+                                <p><strong>@pd.Emoji @pd.Title:</strong> @pd.Goal</p>
+                                <ol class="drill-steps">@foreach (var st in pd.Steps) { <li>@st</li> }</ol>
+                            }
                             <p>Destination: follow the blue line to <strong>B</strong>. Remember: belt (B), indicators (Q/E), headlights after dark (F), and the rules you studied. If a parking space is marked in green, park in it and hold Space to finish.</p>
                             <div class="row gap">
                                 <button class="btn btn-primary" @onclick="TogglePauseClick">Resume</button>
@@ -270,6 +309,10 @@
                 }
             }
         </div>
+        break;
+
+    case Phase.Report when _sim?.Drill is not null:
+        @DrillReport
         break;
 
     case Phase.Report:
@@ -388,6 +431,13 @@
 
     private static readonly HashSet<string> Testable = new() { "signs", "priorities", "speed", "sharing", "vulnerable", "emergency", "country" };
 
+    /// <summary>Practice mode: drive?drill=ID.</summary>
+    [SupplyParameterFromQuery(Name = "drill")] public string? DrillId { get; set; }
+    private Drill? _drill;
+    private string? _shownDrill;
+    private bool _paramsSeen;
+    private bool Live => _drill is not null || _live;
+
     private Phase _phase = Phase.Setup;
     private readonly HashSet<string> _selected = new();
     private int _traffic = 1;
@@ -414,6 +464,17 @@
 
     private double SpeedKmh => Math.Abs(_sim?.Player.Speed ?? 0) * 3.6;
 
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_paramsSeen && DrillId == _shownDrill) return;
+        _paramsSeen = true;
+        _shownDrill = DrillId;
+        _drill = Drills.Get(DrillId);
+        if (_phase == Phase.Driving) await StopLoop();
+        _sim = null;
+        _phase = Phase.Setup;
+    }
+
     protected override void OnInitialized()
     {
         foreach (var id in Testable.Where(Progress.IsStudied)) _selected.Add(id);
@@ -437,7 +498,7 @@
         await StopLoop();
         var config = new DriveConfig
         {
-            Seed = seed, Traffic = _traffic, LiveFeedback = _live, Tour = _tour, TimeOfDay = _tod, Behaviour = _behaviour, Probationary = _probationary,
+            Seed = seed, Drill = _drill?.Id, Traffic = _traffic, LiveFeedback = Live, Tour = _tour, TimeOfDay = _tod, Behaviour = _behaviour, Probationary = _probationary,
             DayNight = _dayNight, Parking = _parking, Weather = _weather, Day = _day, Season = _season,
             Lessons = new HashSet<string>(_selected)
         };
@@ -509,6 +570,12 @@
         if (_phase != Phase.Driving || _sim is null) return;
         await StopLoop();
         _phase = Phase.Report;
+        if (_sim.Drill is { } drill)
+        {
+            await Progress.RecordDrillAsync(drill.Id, _sim.DrillStars);
+            StateHasChanged();
+            return;
+        }
         var record = new DriveRecord
         {
             Date = DateTime.Now, Score = _sim.Score, Passed = _sim.Finished && _sim.PassedExam, Seconds = _sim.Time,
@@ -537,6 +604,120 @@
         int seed = newCity || _sim is null ? Random.Shared.Next(1, 99999) : _sim.Config.Seed;
         await Launch(seed);
     }
+
+    private RenderFragment ControlsTable =>
+        @<table class="controls">
+            <tr><td><kbd>↑</kbd> / <kbd>W</kbd></td><td>Accelerate</td></tr>
+            <tr><td><kbd>↓</kbd> / <kbd>S</kbd></td><td>Brake · reverse when stopped</td></tr>
+            <tr><td><kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd></td><td>Steer</td></tr>
+            <tr><td><kbd>Space</kbd></td><td>Hard brake</td></tr>
+            <tr><td><kbd>Q</kbd> / <kbd>E</kbd></td><td>Left / right indicator</td></tr>
+            <tr><td><kbd>B</kbd></td><td>Seat belt</td></tr>
+            <tr><td><kbd>H</kbd></td><td>Horn</td></tr>
+            <tr><td><kbd>F</kbd></td><td>Headlights (dipped) on / off: needed from dusk to dawn</td></tr>
+            <tr><td><kbd>Space</kbd> held, stopped</td><td>Handbrake: finishes the parking manoeuvre</td></tr>
+            <tr><td>Mouse</td><td>Click the view, then look around. In the driver's seat the examiner watches your head: look left and right before junctions, over your shoulder before moving off and changing lanes</td></tr>
+            <tr><td><kbd>J</kbd> / <kbd>L</kbd></td><td>Glance left / right</td></tr>
+            <tr><td><kbd>C</kbd> · <kbd>M</kbd> · <kbd>Esc</kbd></td><td>Camera (driver's seat / chase / overhead) · minimap · pause</td></tr>
+            <tr><td><kbd>N</kbd></td><td>Sound on / off</td></tr>
+            <tr><td>Gamepad</td><td>Left stick steers · RT / LT accelerate / brake · LB / RB indicators · A hard brake (handbrake when stopped) · B horn · Y seat belt · X headlights · right stick looks around</td></tr>
+        </table>;
+
+    private Drill? NextDrill => _sim?.Drill is { } d
+        ? Drills.All.SkipWhile(x => x.Id != d.Id).Skip(1).FirstOrDefault() ?? Drills.All[0]
+        : null;
+
+    private static string StarsHeadline(int stars, bool completed) => stars switch
+    {
+        3 => "Spot on",
+        2 when completed => "Nearly there",
+        2 => "Good so far",
+        1 => "Not yet",
+        _ => "Drill stopped",
+    };
+
+    private RenderFragment<DriveEvent> TimelineItem => e =>
+        @<div class="tl-item sev-@e.Severity.ToString().ToLowerInvariant()">
+            <div class="tl-time">@FormatTime(e.Time)</div>
+            <div class="tl-body">
+                <div class="tl-title">@SeverityIcon(e.Severity) @e.Title <span class="pill small">@SeverityLabel(e.Severity)</span></div>
+                <div class="tl-detail">@e.Detail</div>
+                @if (Simulation.ArticleOf(e.Code) is { } la)
+                {
+                    <div class="tl-law small muted">📖 Décret 2-10-420, @la</div>
+                }
+                @if (e.Severity >= Severity.Minor && Lessons.Get(e.LessonId) is { } l)
+                {
+                    <a class="small" href="lessons/@l.Id">📘 @l.Title</a>
+                }
+            </div>
+        </div>;
+
+    /// <summary>The debrief of a practice drill: stars, then what happened on the concept, then everything else.</summary>
+    private RenderFragment DrillReport => __builder =>
+    {
+        var d = _sim!.Drill!;
+        int stars = _sim.DrillStars;
+        bool done = _sim.DrillCompleted;
+        var focus = _sim.Events.Where(e => e.Severity != Severity.Info && e.Code != "arrived" && d.IsFocus(e.Code)).ToList();
+        int focusFaults = focus.Count(e => e.Severity >= Severity.Minor);
+        var other = _sim.Events.Where(e => e.Severity >= Severity.Minor && !d.IsFocus(e.Code)).ToList();
+        var lesson = Lessons.Get(d.Lesson);
+        <div class="report drill-report">
+            <div class="report-head drill-head @(stars == 3 ? "pass" : "fail")">
+                <div class="drill-stars-big"><Stars Value="stars" /></div>
+                <div>
+                    <div class="eyebrow">Drill debrief · @d.Emoji @d.Title</div>
+                    <h1>@StarsHeadline(stars, done)</h1>
+                    <p class="lead">
+                        @if (!_sim.Finished) { <text>You stopped before the end of the drill. </text> }
+                        else if (!done) { <text>Time ran out before the end of the drill. </text> }
+                        @if (d.Reps > 0) { <text>@Math.Min(_sim.DrillDone, d.Reps) of @d.Reps situations · </text> }
+                        @(focusFaults == 0 ? "no fault" : focusFaults == 1 ? "1 fault" : $"{focusFaults} faults") on the concept · @FormatTime(_sim.Time)
+                    </p>
+                    <p class="muted small">
+                        ★★★ no fault on the concept · ★★ a minor fault, or the drill wasn’t finished · ★ a serious or eliminatory fault.
+                    </p>
+                </div>
+            </div>
+
+            <h2>On the concept</h2>
+            <div class="timeline">
+                @foreach (var e in focus) { @TimelineItem(e) }
+                @if (focus.Count == 0)
+                {
+                    <p class="muted">Nothing was recorded on this concept@(_sim.Finished ? "" : ": the situations hadn’t come up yet").</p>
+                }
+            </div>
+
+            <h2>Remember</h2>
+            <div class="card">
+                <p class="drill-concept">@d.Concept</p>
+                <ol class="drill-steps">@foreach (var st in d.Steps) { <li>@st</li> }</ol>
+            </div>
+
+            @if (other.Count > 0)
+            {
+                <details class="drill-other">
+                    <summary><h2>Other remarks (@other.Count)</h2></summary>
+                    <p class="muted small">Not counted for the stars, but the examiner would note them on a real test.</p>
+                    <div class="timeline">
+                        @foreach (var e in other) { @TimelineItem(e) }
+                    </div>
+                </details>
+            }
+
+            <div class="row gap report-actions">
+                <button class="btn btn-primary btn-lg" @onclick="() => Restart(newCity: true)">Try again</button>
+                @if (NextDrill is { } nd)
+                {
+                    <a class="btn btn-ghost btn-lg" href="drive?drill=@nd.Id">Next: @nd.Emoji @nd.Title</a>
+                }
+                <a class="btn btn-ghost btn-lg" href="practice">All drills</a>
+                <a class="btn btn-ghost btn-lg" href="lessons/@d.Lesson">📘 @lesson?.Title</a>
+            </div>
+        </div>
+    };
 
     private int Count(Severity s) => _sim?.Events.Count(e => e.Severity == s && e.Code != "arrived") ?? 0;
 

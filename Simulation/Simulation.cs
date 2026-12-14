@@ -26,6 +26,8 @@ public sealed class DriveConfig
     public bool Probationary { get; set; }
     /// <summary>0 clear, 1 rain, 2 thunderstorm, 3 fog, 4 sand wind (chergui), 5 changing during the drive.</summary>
     public int Weather { get; set; }
+    /// <summary>A practice drill (see <see cref="Drills"/>): a short drive about one concept. Overrides most options.</summary>
+    public string? Drill { get; set; }
 }
 
 /// <summary>What the player is doing relative to the road network.</summary>
@@ -84,6 +86,7 @@ public sealed partial class Simulation
     public Simulation(DriveConfig config)
     {
         Config = config;
+        ApplyDrillConfig();
         City = new City(config.Seed);
         _rng = new Random(config.Seed * 7919 + 13);
         InitWeather();
@@ -107,6 +110,7 @@ public sealed partial class Simulation
 
     private void SetupTrip()
     {
+        if (Drill != null) { SetupDrillTrip(); return; }
         // Start on a two-way street in the big city (Dar Lbida, the super-cell at the origin).
         bool Usable(Edge e) => e.Zone == Zone.City && e.OneWay == 0 && !e.School && !e.Boulevard
                                && !City.Nodes[e.A].Roundabout && !City.Nodes[e.B].Roundabout;
@@ -157,6 +161,7 @@ public sealed partial class Simulation
         var n = City.Nodes[node];
         if (n.Zone == Zone.Motorway) return "Motorway";
         if (n.Roundabout && n.Zone != Zone.City) return "Country roundabout";
+        if (n.Roundabout && Drill != null) return "Roundabout";
         string name = City.SettlementName(n.I, n.J);
         return n.Settlement switch
         {
@@ -205,6 +210,7 @@ public sealed partial class Simulation
         MaintainTraffic();
         UpdateGuidance();
         if (ParkTask != ParkKind.None) CheckParking(dt); else CheckArrival();
+        CheckDrill();
     }
 
     // ------------------------------------------------------------------ player

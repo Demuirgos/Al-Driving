@@ -18,13 +18,14 @@
                     </a>
                 }
                 <a class="btn btn-outline hide-phone" href="signs"><Icon Name="sign" /> Signs</a>
-                <a class="btn btn-outline hide-phone" href="exam">Mock exam</a>
+                <a class="btn btn-outline hide-phone" href="practice"><Icon Name="target" /> Drills</a>
                 <a class="btn btn-accent" href="drive"><Icon Name="plus" /> <span>Live drive</span></a>
             </div>
         </div>
         <nav class="main-tabs" aria-label="Sections">
             <a class="@(Section == "home" ? "active" : "")" href="">Home</a>
             <a class="@(Section == "learn" ? "active" : "")" href="lessons">Learn</a>
+            <a class="@(Section == "practice" ? "active" : "")" href="practice">Practice</a>
             <a class="@(Section == "drive" ? "active" : "")" href="drive">Drive</a>
         </nav>
     </header>
@@ -54,8 +55,8 @@
 
     <nav class="tabbar" aria-label="Sections">
         <a class="@(Section == "home" ? "active" : "")" href=""><Icon Name="home" Size="22" /><span>Home</span></a>
-        <a class="@(Path.StartsWith("lessons") || Path.StartsWith("quiz") ? "active" : "")" href="lessons"><Icon Name="book" Size="22" /><span>Lessons</span></a>
-        <a class="@(Path.StartsWith("signs") ? "active" : "")" href="signs"><Icon Name="sign" Size="22" /><span>Signs</span></a>
+        <a class="@(Section == "learn" && !Path.StartsWith("exam") ? "active" : "")" href="lessons"><Icon Name="book" Size="22" /><span>Learn</span></a>
+        <a class="@(Section == "practice" ? "active" : "")" href="practice"><Icon Name="target" Size="22" /><span>Practice</span></a>
         <a class="@(Path.StartsWith("exam") ? "active" : "")" href="exam"><Icon Name="exam" Size="22" /><span>Exam</span></a>
         <a class="@(Section == "drive" ? "active" : "")" href="drive"><Icon Name="drive" Size="22" /><span>Drive</span></a>
     </nav>
@@ -67,7 +68,9 @@
     private string Section => Path switch
     {
         "" => "home",
+        var p when p.StartsWith("drive") && Nav.Uri.Contains("drill=") => "practice",
         var p when p.StartsWith("drive") => "drive",
+        var p when p.StartsWith("practice") => "practice",
         var p when p.StartsWith("lessons") || p.StartsWith("quiz") || p.StartsWith("signs") || p.StartsWith("exam") => "learn",
         _ => "",
     };
