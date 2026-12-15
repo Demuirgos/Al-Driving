@@ -39,6 +39,15 @@
                     <ol class="drill-steps">
                         @foreach (var st in _drill.Steps) { <li>@st</li> }
                     </ol>
+                    <label class="field">
+                        <span>Training car</span>
+                        <select @bind="_carModel">
+                            <option value="@CarModel.Hatchback">Hatchback · compact and easy to manoeuvre</option>
+                            <option value="@CarModel.Sedan">Sedan · balanced everyday car</option>
+                            <option value="@CarModel.Suv">SUV · larger body and higher centre of gravity</option>
+                            <option value="@CarModel.Pickup">Pickup · long wheelbase and wider body</option>
+                        </select>
+                    </label>
                     <p class="muted small">
                         The examiner only marks what this drill is about: three stars for no fault on it.
                         Basic rules (speed, lanes, belt, collisions) still show up as remarks.
@@ -107,6 +116,15 @@
                             <option value="1">As the city lives: busy centre and souk, quiet back streets, rush hours, Friday prayer, weekends</option>
                             <option value="0">Quieter than usual</option>
                             <option value="2">Busier than usual</option>
+                        </select>
+                    </label>
+                    <label class="field">
+                        <span>Your car</span>
+                        <select @bind="_carModel">
+                            <option value="@CarModel.Hatchback">Hatchback · compact and easy to manoeuvre</option>
+                            <option value="@CarModel.Sedan">Sedan · balanced everyday car</option>
+                            <option value="@CarModel.Suv">SUV · larger body and higher centre of gravity</option>
+                            <option value="@CarModel.Pickup">Pickup · long wheelbase and wider body</option>
                         </select>
                     </label>
                     <label class="field">
@@ -486,6 +504,7 @@
     private Phase _phase = Phase.Setup;
     private readonly HashSet<string> _selected = new();
     private int _traffic = 1;
+    private CarModel _carModel = CarModel.Sedan;
     private bool _tour = true;
     private string TourChoice { get => _tour ? "tour" : "city"; set => _tour = value == "tour"; }
     private int _tod = 5;
@@ -543,7 +562,7 @@
         await StopLoop();
         var config = new DriveConfig
         {
-            Seed = seed, Drill = _drill?.Id, Traffic = _traffic, LiveFeedback = Live, Tour = _tour, TimeOfDay = _tod, Behaviour = _behaviour, Probationary = _probationary,
+            Seed = seed, Drill = _drill?.Id, CarModel = _carModel, Traffic = _traffic, LiveFeedback = Live, Tour = _tour, TimeOfDay = _tod, Behaviour = _behaviour, Probationary = _probationary,
             DayNight = _dayNight, Parking = _parking, Weather = _weather, Day = _day, Season = _season,
             Lessons = new HashSet<string>(_selected)
         };

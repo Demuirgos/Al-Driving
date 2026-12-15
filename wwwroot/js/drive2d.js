@@ -198,14 +198,14 @@ function draw(f, t) {
         drawPedestrian(ctx, x, y, f.ped[i + 4], PED_COLORS[f.ped[i + 2] % PED_COLORS.length], f.ped[i + 3] === 1, f.ped[i + 5] === 1, t);
     }
     // Vehicles
-    for (let i = 0; i < f.v.length; i += 14) {
+    for (let i = 0; i < f.v.length; i += 15) {
         const x = f.v[i], y = f.v[i + 1];
         if (!near(x, y, 10)) continue;
-        drawVehicle(ctx, x, y, f.v[i + 2], f.v[i + 3], f.v[i + 4], f.v[i + 5], f.v[i + 6], f.v[i + 7], t, false);
+        drawVehicle(ctx, x, y, f.v[i + 2], f.v[i + 3], f.v[i + 4], f.v[i + 5], f.v[i + 6], f.v[i + 7], t, false, f.v[i + 14] ?? 0);
     }
     // Player
     const pflags = (f.p[4] < 0 ? 8 : 0) | (f.p[4] > 0 ? 16 : 0) | (f.p[5] ? 4 : 0);
-    drawVehicle(ctx, px, py, pa, 0, -1, 4.4, 1.8, pflags, t, true);
+    drawVehicle(ctx, px, py, pa, 0, -1, G.playerLength, G.playerWidth, pflags, t, true, G.playerCarModel);
 
     // Night: darken the map, then let the learner's headlights cut a cone through it.
     const night = darkness(f.h ?? 13);
@@ -605,8 +605,9 @@ function drawPedestrian(ctx, x, y, ang, color, child, walking, t) {
 }
 
 // kind: 0 car, 1 truck, 2 ambulance, 3 parked (broken-down truck), 4 bus
-function drawVehicle(ctx, x, y, ang, kind, color, len, wid, flags, t, isPlayer) {
+function drawVehicle(ctx, x, y, ang, kind, color, len, wid, flags, t, isPlayer, model = 0) {
     const blink = Math.floor(t * 2.5) % 2 === 0;
+    const carModel = isPlayer || kind === 0 ? model : 0;
     const hl = len / 2, hw = wid / 2;
     ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
 
@@ -623,16 +624,25 @@ function drawVehicle(ctx, x, y, ang, kind, color, len, wid, flags, t, isPlayer) 
     if (kind === 7) body = '#eeeeec';
 
     ctx.fillStyle = body;
-    roundRect(ctx, -hl, -hw, len, wid, kind === 0 ? 0.55 : 0.3); ctx.fill();
+    roundRect(ctx, -hl, -hw, len, wid, kind === 0 ? (carModel === 2 ? 0.7 : 0.55) : 0.3); ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 0.08; ctx.stroke();
 
     if (kind === 0 || kind === 2 || kind === 5 || kind === 6 || kind === 7) {
         // windshield + rear window + roof
         ctx.fillStyle = '#26323d';
-        roundRect(ctx, hl * 0.18, -hw * 0.78, hl * 0.42, wid * 0.78, 0.2); ctx.fill();
-        roundRect(ctx, -hl * 0.78, -hw * 0.72, hl * 0.3, wid * 0.72, 0.2); ctx.fill();
-        ctx.fillStyle = shade(body, isPlayer ? -0.06 : -0.12);
-        roundRect(ctx, -hl * 0.46, -hw * 0.74, hl * 0.62, wid * 0.74, 0.2); ctx.fill();
+        const roofLength = carModel === 1 ? hl * 0.48 : carModel === 2 ? hl * 0.7 : hl * 0.62;
+        roundRect(ctx, hl * 0.18, -hw * 0.78, hl * (carModel === 2 ? 0.4 : 0.42), wid * 0.78, 0.2); ctx.fill();
+        if (carModel === 3) {
+            roundRect(ctx, -hl * 0.8, -hw * 0.72, hl * 0.16, wid * 0.72, 0.1); ctx.fill();
+            ctx.fillStyle = shade(body, -0.18);
+            ctx.fillRect(-hl * 0.72, -hw * 0.83, hl * 0.48, wid * 0.83);
+            ctx.strokeStyle = '#303236'; ctx.lineWidth = 0.08; ctx.strokeRect(-hl * 0.72, -hw * 0.83, hl * 0.48, wid * 0.83);
+        } else {
+            roundRect(ctx, -hl * (carModel === 1 ? 0.88 : 0.78), -hw * 0.72,
+                hl * (carModel === 1 ? 0.36 : 0.3), wid * 0.72, 0.2); ctx.fill();
+            ctx.fillStyle = shade(body, isPlayer ? -0.06 : -0.12);
+            roundRect(ctx, -hl * 0.46, -hw * 0.74, roofLength, wid * 0.74, 0.2); ctx.fill();
+        }
     } else if (kind === 1 || kind === 3) {
         // cab + cargo box
         ctx.fillStyle = kind === 3 ? '#9aa1a8' : '#d9dde0';

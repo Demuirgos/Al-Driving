@@ -28,19 +28,19 @@ export function initActors() {
 
 // ---------------------------------------------------------------- vehicles
 
-function variantKey(kind, id) {
+function variantKey(kind, id, model) {
     switch (kind) {
-        case 0: return Math.floor(hash(id, 3) * 3);
+        case 0: return model;
         case 1: case 4: case 7: return id % 12;
         case 6: return id % 20;
         default: return 0;
     }
 }
 
-function getParts(kind, color, L, W, id) {
-    const key = `${kind}|${color}|${L}|${W}|${variantKey(kind, id)}`;
+function getParts(kind, color, L, W, id, model) {
+    const key = `${kind}|${color}|${L}|${W}|${variantKey(kind, id, model)}`;
     let p = partsCache.get(key);
-    if (!p) { p = vehicleParts(kind, color, L, W, id); partsCache.set(key, p); }
+    if (!p) { p = vehicleParts(kind, color, L, W, id, model); partsCache.set(key, p); }
     return p;
 }
 
@@ -48,9 +48,9 @@ function getParts(kind, color, L, W, id) {
  * A vehicle is four meshes at most (paint, glass, trim, lamps) inside a body that leans on its springs,
  * inside a group placed on the road. Wheels live in the shared instanced mesh.
  */
-export function makeVehicle(kind, color, L, W, id = 0, isPlayer = false) {
+export function makeVehicle(kind, color, L, W, id = 0, isPlayer = false, model = 0) {
     let { M } = S.actors;
-    const P = getParts(isPlayer ? -1 : kind, color, L, W, id);
+    const P = getParts(isPlayer ? -1 : kind, color, L, W, id, model);
     // The player's own body gets private materials so its cabin can be clipped away in first person.
     if (isPlayer) M = { ...M, paint: M.paint.clone(), trim: M.trim.clone() };
     const group = new THREE.Group();
@@ -70,7 +70,7 @@ export function makeVehicle(kind, color, L, W, id = 0, isPlayer = false) {
     const lamp = add(P.geos.lamp, lampMaterial(false, false, false, false, false), false);
     const roof = add(P.geos.roof, M.paint);
     const v = {
-        group, body, kind, color, L, W, roof, lamp, roofSign: null, paintMat: M.paint, wheels: P.wheels, spin: 0, seen: 0,
+        group, body, kind, color, model, L, W, roof, lamp, roofSign: null, paintMat: M.paint, wheels: P.wheels, spin: 0, seen: 0,
         // body motion on the springs: pitch and roll (rad) and their rates
         bp: 0, bpv: 0, br: 0, brv: 0, lastSpeed: undefined
     };
@@ -166,16 +166,16 @@ function removeVehicle(v) {
     if (v.dentClones) for (const m of v.body.children) if (m.userData.orig) m.geometry.dispose();
 }
 
-/** Vehicles in the frame: stride 14 (x, y, angle, kind, color, len, wid, flags, id, speed, z, pitch, accel, lateral accel). */
-export const VEH_STRIDE = 14, PED_STRIDE = 10;
+/** Vehicles in the frame: stride 15 (x, y, angle, kind, color, len, wid, flags, id, speed, z, pitch, accel, lateral accel, model). */
+export const VEH_STRIDE = 15, PED_STRIDE = 10;
 export function updateVehicles(arr, t, dt, frameNo) {
     const map = S.actors.vehicles;
     for (let i = 0; i < arr.length; i += VEH_STRIDE) {
         const x = arr[i], y = arr[i + 1], ang = arr[i + 2], kind = arr[i + 3], color = arr[i + 4];
-        const len = arr[i + 5], wid = arr[i + 6], flags = arr[i + 7], id = arr[i + 8], speed = arr[i + 9];
+        const len = arr[i + 5], wid = arr[i + 6], flags = arr[i + 7], id = arr[i + 8], speed = arr[i + 9], model = arr[i + 14] ?? 0;
         let v = map.get(id);
-        if (v && (v.kind !== kind || v.color !== color || v.L !== len)) { removeVehicle(v); v = null; }
-        if (!v) { v = makeVehicle(kind, color, len, wid, id); map.set(id, v); }
+        if (v && (v.kind !== kind || v.color !== color || v.L !== len || v.model !== model)) { removeVehicle(v); v = null; }
+        if (!v) { v = makeVehicle(kind, color, len, wid, id, false, model); map.set(id, v); }
         v.seen = frameNo;
         v.speed = speed; v.x = x; v.y = y; v.flags = flags;
         // Wheels turn with the path's curvature (yaw rate = speed / wheelbase * tan(steer)).

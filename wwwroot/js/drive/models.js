@@ -257,6 +257,45 @@ function addCar(P, L, W, paint, variant, { taxiSign = false } = {}) {
     P.wheel(G.xr, -wz, 0.33, 0.22); P.wheel(G.xr, wz, 0.33, 0.22);
 }
 
+function addPickup(P, L, W, paint) {
+    const side = new THREE.Shape();
+    const rearCab = -L / 2 + 1.72, frontCab = L / 2 - 1.48;
+    side.moveTo(-L / 2, 0.34);
+    side.lineTo(L / 2, 0.34);
+    side.lineTo(L / 2, 0.82);
+    side.lineTo(L / 2 - 0.5, 0.98);
+    side.lineTo(frontCab + 0.25, 0.98);
+    side.lineTo(rearCab, 0.98);
+    side.lineTo(-L / 2 + 0.15, 0.96);
+    side.lineTo(-L / 2, 0.72);
+    side.closePath();
+    P.add('paint', extrude(`pickup|${L}|${W}`, () => side, W, 0.06), I, paint);
+
+    P.box('roof', (rearCab + frontCab) / 2, 1.55, 0, frontCab - rearCab, 0.08, W * 0.78, paint);
+    for (const s of [-1, 1]) {
+        P.box('glass', (rearCab + frontCab) / 2, 1.27, s * (W / 2 + 0.01),
+            frontCab - rearCab - 0.25, 0.38, 0.025, '#26323d');
+        P.beam('roof', [rearCab, 0.96, s * (W / 2 - 0.08)], [rearCab, 1.54, s * W * 0.39], 0.08, paint);
+        P.beam('roof', [frontCab, 0.98, s * (W / 2 - 0.08)], [frontCab + 0.3, 1.52, s * W * 0.39], 0.08, paint);
+    }
+
+    for (const s of [-1, 1]) {
+        P.box('trim', -L * 0.27, 0.98, s * (W * 0.31), L * 0.37, 0.035, W * 0.28, '#202225');
+        P.box('paint', -L * 0.27, 1.12, s * (W / 2 - 0.12), L * 0.4, 0.27, 0.11, paint);
+        P.box('roof', frontCab + 0.08, 1.0, s * (W / 2 + 0.12), 0.18, 0.08, 0.22, paint);
+        P.beam('roof', [frontCab + 0.58, 1.0, s * (W / 2 - 0.08)], [frontCab + 0.3, 1.5, s * W * 0.39], 0.07, paint);
+        P.lamp(0, L / 2 - 0.08, 0.75, s * (W / 2 - 0.18), 0.1, 0.12, 0.18, '#fff3d6');
+        P.lamp(1, -L / 2 + 0.05, 0.78, s * (W / 2 - 0.16), 0.05, 0.15, 0.18, '#ff2a2a');
+        P.lamps.indL.push([L / 2 - 0.05, 0.77, -s * (W / 2 - 0.16)]);
+        P.lamps.indR.push([L / 2 - 0.05, 0.77, s * (W / 2 - 0.16)]);
+    }
+    P.beam('roof', [frontCab + 0.3, 1.5, -W * 0.39], [frontCab + 0.3, 1.5, W * 0.39], 0.06, paint);
+    P.box('trim', L / 2 + 0.01, 0.48, 0, 0.03, 0.13, W * 0.6, '#232528');
+    const wz = W / 2 - 0.17, xf = L * 0.3, xr = -L * 0.31;
+    P.wheel(xf, -wz, 0.39, 0.25, true); P.wheel(xf, wz, 0.39, 0.25, true);
+    P.wheel(xr, -wz, 0.39, 0.25); P.wheel(xr, wz, 0.39, 0.25);
+}
+
 // ---------------------------------------------------------------- vans, trucks, buses
 
 function vanBody(L, H) {
@@ -472,12 +511,18 @@ function addCart(P, L, W, id) {
  * Builds the merged geometries for a vehicle. kind: 0 car, 1 truck, 2 ambulance, 3 broken-down truck,
  * 4 bus, 5 taxi, 6 scooter, 7 van, 8 tractor, 9 donkey cart, -1 the player's driving-school car.
  */
-export function vehicleParts(kind, color, L, W, id = 0) {
+export function vehicleParts(kind, color, L, W, id = 0, model = 0) {
     const P = new Parts();
     const carColor = CAR_COLORS[((color % CAR_COLORS.length) + CAR_COLORS.length) % CAR_COLORS.length];
     switch (kind) {
-        case -1: addCar(P, L, W, '#f4f4f1', 0); break;
-        case 0: addCar(P, L, W, carColor, Math.floor(hash(id, 3) * 3)); break;
+        case -1:
+            if (model === 3) addPickup(P, L, W, '#f4f4f1');
+            else addCar(P, L, W, '#f4f4f1', model);
+            break;
+        case 0:
+            if (model === 3) addPickup(P, L, W, carColor);
+            else addCar(P, L, W, carColor, model);
+            break;
         case 5: addCar(P, L, W, TAXI_COLORS[color % TAXI_COLORS.length], 1, { taxiSign: true }); break;
         case 7: addVan(P, L, W, ['#f2f2f0', '#d9dadc', '#3d5f8f', '#e9e4d6'][id % 4]); break;
         case 2: addVan(P, L, W, '#fbfbfb', { ambulance: true }); break;

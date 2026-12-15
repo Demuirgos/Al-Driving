@@ -21,6 +21,9 @@ public sealed class WorldDto
     public int Tod { get; set; }
     public double StartX { get; set; }
     public double StartY { get; set; }
+    public double PlayerLength { get; set; }
+    public double PlayerWidth { get; set; }
+    public int PlayerCarModel { get; set; }
     /// <summary>Hour on the clock at the start, and whether it runs (day–night cycle, ClockRate times real time).</summary>
     public double Hour { get; set; }
     public bool Cycle { get; set; }
@@ -101,6 +104,7 @@ public sealed partial class Simulation
             RoadHalf = City.RoadHalf, BoxHalf = City.BoxHalf, Sidewalk = City.Sidewalk, CwHalf = City.CrosswalkHalf,
             Block = City.Block, RegionSize = City.RS, RingIn = City.RingIn, RingOut = City.RingOut, NarrowHalf = City.NarrowHalf,
             TaxiColor = TaxiColor, Seed = City.Seed, Tod = Config.TimeOfDay, StartX = Player.Pos.X, StartY = Player.Pos.Y,
+            PlayerLength = Player.Length, PlayerWidth = Player.Width, PlayerCarModel = (int)Player.Model,
             Hour = SolarHour, Cycle = Config.DayNight, ClockRate = ClockRate, Weather = Config.Weather
         };
         if (signSvg != null)
@@ -185,6 +189,7 @@ public sealed partial class Simulation
             _buf.Add(v.Id); _buf.Add(Math.Round(v.Speed, 2));
             _buf.Add(Math.Round(City.HeightAt(v.Pos), 2)); _buf.Add(Math.Round(Math.Atan(City.GradeAt(v.Pos, v.Heading)), 3));
             _buf.Add(Math.Round(v.Acc, 2)); _buf.Add(Math.Round(v.LatAccel, 2));
+            _buf.Add((int)v.Model);
         }
         f.V = _buf.ToArray();
 

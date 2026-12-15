@@ -1278,9 +1278,12 @@ public sealed partial class Simulation
 
     private Vehicle AddVehicle(Path path, double s, VehicleKind kind, int color, double cruise, bool scenario = false)
     {
+        var model = kind is VehicleKind.Car or VehicleKind.Taxi
+            ? kind == VehicleKind.Taxi ? CarModel.Sedan : (CarModel)_rng.Next(4)
+            : CarModel.Sedan;
         var v = new Vehicle
         {
-            Id = NewId(), Kind = kind, Color = color, Path = path, S = s, Cruise = cruise, IsScenario = scenario,
+            Id = NewId(), Kind = kind, Model = model, Color = color, Path = path, S = s, Cruise = cruise, IsScenario = scenario,
             Speed = s > 0 ? Math.Min(cruise, 8) : 4, CruiseFactor = scenario ? 1 : 0.85 + _rng.NextDouble() * 0.3
         };
         // Personality: calm drivers keep longer gaps and react later; assertive ones accelerate harder and
@@ -1297,6 +1300,13 @@ public sealed partial class Simulation
         if (!scenario && kind is not (VehicleKind.Ambulance or VehicleKind.Parked)) AssignHabits(v);
         switch (kind)
         {
+            case VehicleKind.Car:
+            case VehicleKind.Taxi:
+                var profile = CarModels.Get(model);
+                v.Length = profile.Length;
+                v.Width = profile.Width;
+                v.Accel *= profile.PowerFactor;
+                break;
             case VehicleKind.Truck: v.Length = 7.5; v.Width = 2.4; v.Cruise = Math.Min(cruise, 24); v.SpeedFactor = Math.Min(v.SpeedFactor, 0.8); v.Accel = 1.0; v.Headway = Math.Max(v.Headway, 1.4); break;
             case VehicleKind.Bus: v.Length = 10; v.Width = 2.5; v.Cruise = Math.Min(cruise, 25); v.SpeedFactor = Math.Min(v.SpeedFactor, 0.85); v.Accel = 1.0; v.Headway = Math.Max(v.Headway, 1.4); break;
             case VehicleKind.Tractor: v.Length = 4.6; v.Width = 2.1; v.Cruise = Math.Min(cruise, 7); v.Accel = 0.9; v.Headway = 1.6; break;

@@ -3,6 +3,7 @@ namespace ElDriving.Sim;
 public sealed class DriveConfig
 {
     public int Seed { get; set; } = Environment.TickCount & 0xFFFF;
+    public CarModel CarModel { get; set; } = CarModel.Sedan;
     /// <summary>Lesson ids whose rules the hidden scenarios should test.</summary>
     public HashSet<string> Lessons { get; set; } = new();
     /// <summary>On top of the city's own rhythm (busy and quiet places and hours): 0 quieter, 1 as it is, 2 busier.</summary>
@@ -86,6 +87,7 @@ public sealed partial class Simulation
     public Simulation(DriveConfig config)
     {
         Config = config;
+        Player.SetModel(config.CarModel);
         ApplyDrillConfig();
         City = new City(config.Seed);
         _rng = new Random(config.Seed * 7919 + 13);
@@ -250,7 +252,7 @@ public sealed partial class Simulation
         // Steering: full lock shrinks with speed so a tap at motorway speed is a lane change, not a spin.
         int steerInput = (keys.HasFlag(InputKeys.Left) ? -1 : 0) + (keys.HasFlag(InputKeys.Right) ? 1 : 0);
         double spd = Math.Abs(p.U), v2 = p.U * p.U;
-        double maxSteer = Math.Min(0.6 / (1 + spd / 14), Math.Atan(8.5 * PlayerCar.Wheelbase / Math.Max(v2, 0.01)));
+        double maxSteer = Math.Min(0.6 / (1 + spd / 14), Math.Atan(8.5 * p.Wheelbase / Math.Max(v2, 0.01)));
         double target = steerInput * maxSteer;
         double rate = (steerInput == 0 ? 3.2 : 2.0) / (1 + spd / 15);
         // A knocked wheel pulls the car to the side that was hit.
@@ -288,7 +290,7 @@ public sealed partial class Simulation
     {
         const double g = 9.81, cornering = 62000;   // N/rad per axle
         double mu = GripAt(Math.Abs(p.U));                    // 1 on dry asphalt; less when wet, sandy or flooded
-        double m = PlayerCar.Mass, a = PlayerCar.CgToFront, b = PlayerCar.CgToRear, L = PlayerCar.Wheelbase;
+        double m = p.Mass, a = p.CgToFront, b = p.CgToRear, L = p.Wheelbase;
         double u = p.U, v = p.V, r = p.R, delta = p.Steer;
         int dirU = Math.Sign(u);
 
@@ -302,7 +304,7 @@ public sealed partial class Simulation
                 double rpmFrac = p.Rpm / 6000;
                 double torque = rpmFrac < 0.95 ? 0.72 + 0.28 * Math.Sin(Math.PI * Math.Min(1, rpmFrac / 0.85)) : 0;   // limiter at 5700
                 // A crumpled front (radiator, engine mounts) costs power.
-                drive = p.Throttle * m * GearPull[Math.Clamp(p.Gear, 1, 5)] * torque * (1 - 0.55 * p.Damage.Front);
+                drive = p.Throttle * m * GearPull[Math.Clamp(p.Gear, 1, 5)] * torque * p.PowerFactor * (1 - 0.55 * p.Damage.Front);
             }
         }
         double resist = 0.012 * m * g + 0.40 * u * u;                                       // rolling + air
@@ -323,7 +325,7 @@ public sealed partial class Simulation
 
         // Normal loads, with weight shifting forward under braking.
         double ax = p.LongAcc;
-        double fzF = m * (g * b - ax * PlayerCar.CgHeight) / L, fzR = m * g - fzF;
+        double fzF = m * (g * b - ax * p.CgHeight) / L, fzR = m * g - fzF;
         fzF = Math.Max(fzF, 0.2 * m * g); fzR = Math.Max(fzR, 0.2 * m * g);
 
         double fxF = 0, fxR = 0;
@@ -343,8 +345,8 @@ public sealed partial class Simulation
             double capF = Math.Sqrt(Math.Max(0, Math.Pow(mu * fzF, 2) - Math.Pow(fxF - resistF, 2)));
             double capR = Math.Sqrt(Math.Max(0, Math.Pow(rearMu * fzR, 2) - Math.Pow(resistR, 2)));
             capF = Math.Max(capF, 0.15 * mu * fzF); capR = Math.Max(capR, 0.1 * mu * fzR);
-            fyF = capF * Math.Tanh(cornering * alphaF / capF);
-            fyR = capR * Math.Tanh(cornering * alphaR / capR);
+            fyF = capF * Math.Tanh(cornering * p.HandlingFactor * alphaF / capF);
+            fyR = capR * Math.Tanh(cornering * p.HandlingFactor * alphaR / capR);
             slide = Math.Max(Math.Abs(fyF) / capF, Math.Abs(fyR) / capR);
             slide = MathUtil.Clamp((slide - 0.75) * 4, 0, 1) * wDyn;
         }
@@ -365,7 +367,7 @@ public sealed partial class Simulation
         if (wDyn > 0)
         {
             double dv = (fyF * cos + fyR) / m - u * r;
-            double dr = (a * fyF * cos - b * fyR) / PlayerCar.Inertia;
+            double dr = (a * fyF * cos - b * fyR) / p.Inertia;
             double vDyn = v + dv * h, rDyn = r + dr * h;
             p.R = rLow + (rDyn - rLow) * wDyn;
             p.V = vLow + (vDyn - vLow) * wDyn;
@@ -413,7 +415,7 @@ public sealed partial class Simulation
     private (Vec2 impulse, double relSpeed) ApplyContact(Vec2 pt, Vec2 nrm, Vec2 otherVel, double invMo, double restitution, double friction)
     {
         var p = Player;
-        double invM = 1 / PlayerCar.Mass, invI = 1 / PlayerCar.Inertia;
+        double invM = 1 / Player.Mass, invI = 1 / Player.Inertia;
         var hd = p.Heading;
         var vel = hd * p.U + hd.Right * p.V;
         var rp = pt - p.Pos;

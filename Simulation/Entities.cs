@@ -1,6 +1,23 @@
 namespace ElDriving.Sim;
 
 public enum VehicleKind { Car = 0, Truck = 1, Ambulance = 2, Parked = 3, Bus = 4, Taxi = 5, Scooter = 6, Van = 7, Tractor = 8, Cart = 9 }
+public enum CarModel { Sedan, Hatchback, Suv, Pickup }
+
+public sealed record CarModelProfile(
+    string Name, double Length, double Width, double Wheelbase, double Mass, double Inertia,
+    double CgToFront, double CgToRear, double CgHeight, double PowerFactor, double HandlingFactor);
+
+public static class CarModels
+{
+    public static CarModelProfile Get(CarModel model) => model switch
+    {
+        CarModel.Sedan => new("Sedan", 4.55, 1.80, 2.70, 1420, 2350, 1.18, 1.52, 0.55, 1.0, 1.0),
+        CarModel.Hatchback => new("Hatchback", 4.05, 1.75, 2.55, 1120, 1650, 1.05, 1.50, 0.52, 1.05, 1.0),
+        CarModel.Suv => new("SUV", 4.68, 1.92, 2.80, 1880, 3800, 1.22, 1.58, 0.72, 0.92, 0.87),
+        CarModel.Pickup => new("Pickup", 5.25, 1.95, 3.10, 2120, 4900, 1.35, 1.75, 0.78, 0.82, 0.83),
+        _ => throw new ArgumentOutOfRangeException(nameof(model))
+    };
+}
 
 public enum BrakeTestState { None, Following, Braking, Holding, Done }
 
@@ -83,6 +100,7 @@ public sealed class Vehicle : IRoadUser
 {
     public int Id;
     public VehicleKind Kind;
+    public CarModel Model;
     public int Color;
     public Path Path = null!;
     public double S;
@@ -224,10 +242,36 @@ public sealed class Pedestrian : IRoadUser
 public sealed class PlayerCar : IRoadUser
 {
     public const double MaxForward = 26;   // ~94 km/h (a reference speed, not a hard limit)
-    public const double Wheelbase = 2.6;
-    public const double Mass = 1180;       // a small saloon with driver and examiner aboard, kg
-    public const double Inertia = 1750;    // yaw moment of inertia, kg m²
-    public const double CgToFront = 1.12, CgToRear = 1.48, CgHeight = 0.55;
+    public CarModel Model { get; private set; } = CarModel.Sedan;
+    public double Wheelbase { get; private set; }
+    public double Mass { get; private set; }
+    public double Inertia { get; private set; }
+    public double CgToFront { get; private set; }
+    public double CgToRear { get; private set; }
+    public double CgHeight { get; private set; }
+    public double PowerFactor { get; private set; }
+    public double HandlingFactor { get; private set; }
+    public double Length { get; private set; }
+    public double Width { get; private set; }
+
+    public PlayerCar() => SetModel(CarModel.Sedan);
+
+    public void SetModel(CarModel model)
+    {
+        var profile = CarModels.Get(model);
+        Model = model;
+        Length = profile.Length;
+        Width = profile.Width;
+        Wheelbase = profile.Wheelbase;
+        Mass = profile.Mass;
+        Inertia = profile.Inertia;
+        CgToFront = profile.CgToFront;
+        CgToRear = profile.CgToRear;
+        CgHeight = profile.CgHeight;
+        PowerFactor = profile.PowerFactor;
+        HandlingFactor = profile.HandlingFactor;
+    }
+
     public Vec2 Pos { get; set; }
     public double Angle;
     /// <summary>Forward speed (body frame). Setting it removes any sideways slide and spin.</summary>
@@ -248,8 +292,6 @@ public sealed class PlayerCar : IRoadUser
     /// <summary>Too badly damaged to drive on.</summary>
     public bool Disabled => Damage.Total >= 1;
     public Vec2 Heading => Vec2.FromAngle(Angle);
-    public double Length => 4.4;
-    public double Width => 1.8;
 }
 
 [Flags]

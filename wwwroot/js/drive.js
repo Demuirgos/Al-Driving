@@ -369,8 +369,8 @@ function buildWorld() {
     S.scene.add(dest);
     S.dest = { group: dest, beam, ring, label };
 
-    S.player = makeVehicle(0, 0, 4.4, 1.8, 0, true);
-    S.cockpit = makeCockpit(4.4, 1.8);
+    S.player = makeVehicle(0, 0, G.playerLength, G.playerWidth, 0, true, G.playerCarModel);
+    S.cockpit = makeCockpit(G.playerLength, G.playerWidth);
     S.player.group.add(S.cockpit.group);
     initBeams();
     initParkingTarget();
