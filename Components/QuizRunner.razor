@@ -30,6 +30,7 @@
                         @onclick="() => ToggleQuestion(q.Id)">
                     @(Progress.IsQuestionBookmarked(q.Id) ? "★ Saved question" : "☆ Save question")
                 </button>
+                <ContentFeedback ContentType="question" ContentTitle="@q.Text" />
             </div>
             <div class="options">
                 @for (int i = 0; i < q.Options.Count; i++)

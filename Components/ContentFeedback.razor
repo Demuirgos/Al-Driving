@@ -1,0 +1,32 @@
+<a class="btn btn-ghost btn-small content-feedback" href="@IssueUrl" target="_blank" rel="noopener noreferrer">
+    Report a content correction
+</a>
+
+@code {
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+
+    [Parameter, EditorRequired] public string ContentType { get; set; } = "";
+    [Parameter, EditorRequired] public string ContentTitle { get; set; } = "";
+    [Parameter] public string? Quote { get; set; }
+
+    private string IssueUrl
+    {
+        get
+        {
+            var title = $"Content correction: {ContentType} — {ContentTitle}";
+            var body = $"""
+                I noticed a possible correction or outdated detail in ElDriving content.
+
+                **Content:** {ContentType} — {ContentTitle}
+                **Page:** {Navigation.Uri}
+                {(string.IsNullOrWhiteSpace(Quote) ? "" : $"**Relevant text:** {Quote}")}
+
+                **Suggested correction:**
+
+                Please verify road-rule details against the current official Highway Code. Do not include personal information.
+                """;
+            return "https://github.com/Demuirgos/Al-Driving/issues/new"
+                + $"?labels=content&title={Uri.EscapeDataString(title)}&body={Uri.EscapeDataString(body)}";
+        }
+    }
+}
