@@ -1228,3 +1228,34 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
         animation: none !important;
     }
 }
+
+.first-use-guide {
+    display: grid;
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+    gap: clamp(1rem, 3vw, 2rem);
+    margin-bottom: 1.5rem;
+    padding: clamp(1.1rem, 3vw, 1.6rem);
+    border-color: var(--accent-line);
+    background:
+        radial-gradient(ellipse at 92% 10%, var(--accent-soft), transparent 38%),
+        linear-gradient(135deg, var(--surface-2), var(--surface));
+}
+.first-use-guide h2 { margin: .35rem 0 .6rem; font-size: clamp(1.3rem, 2.8vw, 1.8rem); }
+.first-use-guide > div:first-child { align-self: center; }
+.first-use-steps { display: grid; gap: .65rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+.first-use-steps li { display: flex; align-items: center; gap: .75rem; }
+.first-use-steps li > span { color: var(--accent); font-family: var(--mono); font-size: .78rem; font-weight: 800; }
+.first-use-steps li div { display: grid; gap: .12rem; }
+.first-use-steps small { color: var(--muted); font-size: .8rem; }
+.first-use-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.first-use-dismiss { margin-left: auto; }
+.first-use-warning { margin: 0 0 1rem; color: var(--warning); font-size: .8rem; }
+
+@media (max-width: 760px) {
+    .first-use-guide { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+    .first-use-dismiss { margin-left: 0; }
+}
+@media (max-width: 480px) {
+    .first-use-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .first-use-actions .btn { width: 100%; }
+}
