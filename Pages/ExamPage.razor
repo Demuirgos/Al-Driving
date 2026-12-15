@@ -34,7 +34,34 @@
 }
 else
 {
-    <QuizRunner Items="_items" ExamMode="true" PassPercent="80" SecondsPerQuestion="30" OnFinished="Finished" OnRestart="Draw" />
+    <QuizRunner Items="_items" ExamMode="true" PassPercent="80" SecondsPerQuestion="30"
+                OnFinished="Finished" OnRestart="Draw" OnTopicResults="CaptureTopicResults">
+        @if (_topicResults.Count > 0)
+        {
+            var missedTopics = _topicResults.Where(topic => topic.Correct < topic.Total).Take(3).ToList();
+            <section class="card exam-coaching">
+                <h2>@T("Exam coaching")</h2>
+                @if (missedTopics.Count == 0)
+                {
+                    <p>@T("You answered every question in this attempt correctly. Keep practising to check retention.")</p>
+                }
+                else
+                {
+                    <p>@T("Start with topics that had the most missed answers in this attempt.")</p>
+                    <ul>
+                        @foreach (var topic in missedTopics)
+                        {
+                            <li>
+                                <span><strong>@T(topic.Lesson.Title)</strong> — @topic.Correct / @topic.Total</span>
+                                <a href="quiz/@topic.Lesson.Id">@T("Practise this topic")</a>
+                            </li>
+                        }
+                    </ul>
+                }
+                <a class="btn btn-ghost" href="adaptive">@T("Start smart practice")</a>
+            </section>
+        }
+    </QuizRunner>
 }
 
 @code {
@@ -43,10 +70,27 @@ else
     private int PassMark => (int)Math.Ceiling(Count * 0.8);
     private bool _started;
     private List<Question> _items = new();
+    private List<ExamTopicResult> _topicResults = new();
 
     private void Start() { Draw(); _started = true; }
 
     private void Draw() => _items = Questions.All.OrderBy(_ => Random.Shared.Next()).Take(Count).ToList();
 
     private async Task Finished((int correct, int total) r) => await Progress.RecordExamAsync(r.correct, r.total);
+
+    private void CaptureTopicResults(Dictionary<string, (int Correct, int Total)> results)
+    {
+        _topicResults = Lessons.All
+            .Where(lesson => results.ContainsKey(lesson.Id))
+            .Select(lesson =>
+            {
+                var result = results[lesson.Id];
+                return new ExamTopicResult(lesson, result.Correct, result.Total);
+            })
+            .OrderBy(topic => (double)topic.Correct / topic.Total)
+            .ThenByDescending(topic => topic.Total)
+            .ToList();
+    }
+
+    private sealed record ExamTopicResult(Lesson Lesson, int Correct, int Total);
 }

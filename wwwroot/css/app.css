@@ -1397,6 +1397,10 @@ html[dir="rtl"] .scene { direction: ltr; }
 }
 .debrief-next-step h2 { margin: 0; }
 .debrief-next-step p { margin: .2rem 0 .55rem; }
+.exam-coaching { margin: 1rem 0; padding: 1.2rem; }
+.exam-coaching h2 { margin-top: 0; }
+.exam-coaching ul { display: grid; gap: .65rem; padding-inline-start: 1.2rem; }
+.exam-coaching li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; }
 @media (max-width: 480px) {
     .review-prompt { align-items: stretch; flex-direction: column; }
     .adaptive-summary, .adaptive-prompt { align-items: stretch; flex-direction: column; }

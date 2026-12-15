@@ -106,6 +106,7 @@ else
     [Parameter] public bool AllowRestart { get; set; } = true;
     [Parameter] public EventCallback<(int correct, int total)> OnFinished { get; set; }
     [Parameter] public EventCallback OnRestart { get; set; }
+    [Parameter] public EventCallback<Dictionary<string, (int Correct, int Total)>> OnTopicResults { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     private int _index, _correct, _choice = -1, _timeLeft;
@@ -176,6 +177,13 @@ else
             {
                 _finished = true;
                 _timer?.Dispose();
+                var topicResults = Items
+                    .Select((item, index) => (item.LessonId, Correct: _answers[index] == item.Answer))
+                    .GroupBy(result => result.LessonId)
+                    .ToDictionary(
+                        group => group.Key,
+                        group => (Correct: group.Count(result => result.Correct), Total: group.Count()));
+                await OnTopicResults.InvokeAsync(topicResults);
                 await OnFinished.InvokeAsync((_correct, Items.Count));
             }
         }
