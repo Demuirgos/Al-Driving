@@ -9,6 +9,10 @@
     <title>ElDriving — Moroccan Highway Code</title><meta name="description" content="Learn the Moroccan Highway Code (Law 52-05) with lessons, quizzes and a live driving evaluation." />
     <base href="/" />
     <script src="js/accessibility.js"></script>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="preload" id="webassembly" />
     <link rel="stylesheet" href="css/app.css" />
     <!-- If you add any scoped CSS files, uncomment the following to load them
@@ -31,6 +35,14 @@
         <span class="dismiss">🗙</span>
     </div>
     <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+    <script>
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", () => {
+                navigator.serviceWorker.register(new URL("service-worker.js", document.baseURI))
+                    .catch((error) => console.error("ElDriving offline support could not be enabled.", error));
+            });
+        }
+    </script>
 </body>
 
 </html>

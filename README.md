@@ -31,6 +31,8 @@ dotnet publish -c Release -o publish
 Upload `publish/wwwroot` to any static host (GitHub Pages, Netlify, Azure Static Web Apps, S3…).
 Configure the host to serve `index.html` for unknown paths (SPA fallback). If the app is hosted
 under a sub-path, change `<base href="/">` in `wwwroot/index.html`.
+The service worker caches the published app shell and Blazor assets for offline study; its cache
+version is derived from the generated asset manifest.
 
 ## What's inside
 
@@ -48,6 +50,7 @@ under a sub-path, change `<base href="/">` in `wwwroot/index.html`.
 | Live-drive quick-start guide and personalized debrief recommendation | `Components/DriveTutorial.razor`, `Pages/DrivePage.razor` |
 | Contextual content-correction links for lessons and quiz questions | `Components/ContentFeedback.razor`, `Pages/LessonPage.razor`, `Components/QuizRunner.razor` |
 | Original animated 2.5D-style road-scene illustrations with reduced-motion support | `Components/LessonIllustration.razor`, `Pages/LessonPage.razor`, `Pages/ExamPage.razor` |
+| Installable PWA with an offline app shell and cached study/driving assets | `wwwroot/manifest.webmanifest`, `wwwroot/service-worker.js`, `wwwroot/index.html` |
 | Pages: home, lessons, quiz, mock exam (40 Q, 32 to pass), signs, practice drills, live drive (which also runs the drills: `drive?drill=ID`) | `Pages/` |
 | Practice drills: the catalogue, and drill mode in the simulation (route, staged situations, end, stars) | `Simulation/Simulation.Drills.cs` |
 | Driving simulation, AI traffic, examiner, scenario director | `Simulation/` (namespace `ElDriving.Sim`) |
