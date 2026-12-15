@@ -26,6 +26,34 @@
     <div class="stat"><div class="stat-value">@Progress.Data.DrillRuns.Values.Sum()</div><div class="stat-label">@T("drills driven")</div></div>
 </div>
 
+<section class="practice-group">
+    <div class="practice-group-head">
+        <div>
+            <h2>@T("Short Moroccan-inspired drives")</h2>
+            <p class="muted small">@T("Pick a familiar road setting and practise one skill in a few minutes.")</p>
+        </div>
+    </div>
+    <div class="drill-grid">
+        @foreach (var experience in LocalExperiences)
+        {
+            var drill = Drills.All.First(drill => drill.Id == experience.DrillId);
+            <a class="drill-card" href="drive?drill=@drill.Id">
+                <div class="drill-card-top">
+                    <span class="lesson-emoji">@experience.Emoji</span>
+                    <Stars Value="@Progress.DrillBest(drill.Id)" />
+                </div>
+                <h3>@T(experience.Title)</h3>
+                <p>@T(experience.Description)</p>
+                <div class="drill-meta">
+                    <span>@T("Moroccan-inspired")</span>
+                    <span>@Localization.Format("~{0} min", drill.Minutes)</span>
+                </div>
+            </a>
+        }
+    </div>
+    <p class="muted small">@T("These are generated practice scenarios inspired by Moroccan driving, not exact maps of real streets.")</p>
+</section>
+
 @foreach (var g in Drills.All.GroupBy(d => d.Lesson).OrderBy(g => Lessons.Get(g.Key)?.Order ?? 99))
 {
     var lesson = Lessons.Get(g.Key);
@@ -41,6 +69,17 @@
 }
 
 @code {
+    private sealed record LocalExperience(string Title, string Description, string Emoji, string DrillId);
+
+    private static readonly LocalExperience[] LocalExperiences =
+    {
+        new("Casablanca junctions", "A short city run to practise priority at unmarked junctions.", "🏙️", "priority-right"),
+        new("Crossing the medina", "Expect pedestrians at busy crossings and leave room to stop.", "🚶", "pedestrians"),
+        new("Rain on the city streets", "Leave a longer gap and brake gently on wet roads.", "🌧️", "rain"),
+        new("An Atlas mountain pass", "Take a narrow mountain section carefully when traffic approaches.", "⛰️", "mountain"),
+        new("Road to the weekly souk", "Share a country road with animals and slow farm vehicles.", "🐑", "country")
+    };
+
     private string T(string source) => Localization.Translate(source);
     private int Stars3 => Drills.All.Count(d => Progress.DrillBest(d.Id) == 3);
     private int TotalStars => Drills.All.Sum(d => Math.Max(0, Progress.DrillBest(d.Id)));
