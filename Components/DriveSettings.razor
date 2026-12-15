@@ -1,0 +1,166 @@
+@using Microsoft.AspNetCore.Components.Web
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<details class="card drive-settings">
+    <summary class="drive-settings-summary">
+        <span>
+            <span class="eyebrow">Personalize</span>
+            <strong>Driving controls</strong>
+            <small>Rebind keyboard keys · saved on this device</small>
+        </span>
+        <span class="settings-toggle">@(_ready ? "Customize" : "Loading…")</span>
+    </summary>
+
+    @if (_ready)
+    {
+        <p class="muted small drive-settings-hint">Select a key, then press the key you want. Duplicate assignments are blocked. Touch and gamepad controls are unchanged.</p>
+        <div class="binding-groups">
+            @foreach (var group in Groups)
+            {
+                <section class="binding-group">
+                    <h3>@group.Title</h3>
+                    <div class="binding-list">
+                        @foreach (var binding in group.Bindings)
+                        {
+                            var keys = _bindings.GetValueOrDefault(binding.Id) ?? Array.Empty<string>();
+                            <div class="binding-row">
+                                <span>@binding.Label</span>
+                                <button type="button"
+                                        class="key-binding @(_capturing == binding.Id ? "capturing" : "")"
+                                        aria-label="@(_capturing == binding.Id ? $"Press a key for {binding.Label}" : $"Rebind {binding.Label}, currently {DisplayKeys(keys)}")"
+                                        @onclick="() => BeginCapture(binding.Id)"
+                                        @onkeydown="e => Capture(binding.Id, e)"
+                                        @onkeydown:preventDefault="@(_capturing == binding.Id)"
+                                        @onkeydown:stopPropagation="true">
+                                    @(_capturing == binding.Id ? "Press a key…" : DisplayKeys(keys))
+                                </button>
+                            </div>
+                        }
+                    </div>
+                </section>
+            }
+        </div>
+        <div class="drive-input-hints">
+            <span>Touchscreen: on-screen steering and pedals appear during the drive.</span>
+            <span>Gamepad: standard left-stick and trigger controls are supported.</span>
+        </div>
+        <div class="binding-footer">
+            <span class="binding-message" role="status" aria-live="polite">@_message</span>
+            <div class="row gap">
+                @if (_capturing is not null)
+                {
+                    <button class="btn btn-ghost btn-small" @onclick="CancelCapture">Cancel</button>
+                }
+                <button class="btn btn-ghost btn-small" @onclick="Reset">Reset defaults</button>
+            </div>
+        </div>
+    }
+</details>
+
+@code {
+    private sealed record Binding(string Id, string Label);
+    private sealed record BindingGroup(string Title, Binding[] Bindings);
+
+    private static readonly BindingGroup[] Groups =
+    {
+        new("Drive", new[]
+        {
+            new Binding("up", "Accelerate"), new Binding("down", "Brake / reverse"),
+            new Binding("left", "Steer left"), new Binding("right", "Steer right"),
+            new Binding("brake", "Handbrake"), new Binding("sigL", "Left indicator"),
+            new Binding("sigR", "Right indicator"), new Binding("belt", "Seat belt"),
+            new Binding("horn", "Horn"), new Binding("lights", "Headlights")
+        }),
+        new("View & game", new[]
+        {
+            new Binding("pause", "Pause"), new Binding("camera", "Change camera"),
+            new Binding("map", "Toggle minimap"), new Binding("lookL", "Look left"),
+            new Binding("lookR", "Look right"), new Binding("mute", "Mute sound")
+        })
+    };
+
+    private static readonly Binding[] AllBindings = Groups.SelectMany(group => group.Bindings).ToArray();
+    private IJSObjectReference? _module;
+    private IJSObjectReference SettingsModule => _module ?? throw new InvalidOperationException("Drive settings have not loaded.");
+    private Dictionary<string, string[]> _bindings = new();
+    private string? _capturing;
+    private string _message = "";
+    private bool _ready;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/drive/keybindings.js");
+        _bindings = await _module.InvokeAsync<Dictionary<string, string[]>>("getBindings");
+        _ready = true;
+        StateHasChanged();
+    }
+
+    private void BeginCapture(string action)
+    {
+        _capturing = action;
+        _message = $"Press a key for {AllBindings.First(binding => binding.Id == action).Label}.";
+    }
+
+    private async Task Capture(string action, KeyboardEventArgs e)
+    {
+        if (_capturing != action || string.IsNullOrWhiteSpace(e.Code)) return;
+        var binding = AllBindings.First(item => item.Id == action);
+        var conflict = AllBindings.FirstOrDefault(item =>
+            item.Id != action && _bindings.GetValueOrDefault(item.Id)?.Contains(e.Code) == true);
+        if (conflict is not null)
+        {
+            _message = $"{DisplayKey(e.Code)} is already assigned to {conflict.Label}. Choose another key.";
+            _capturing = null;
+            return;
+        }
+
+        await SettingsModule.InvokeAsync<string?>("setBinding", action, e.Code);
+        _bindings = await SettingsModule.InvokeAsync<Dictionary<string, string[]>>("getBindings");
+        _capturing = null;
+        _message = $"{binding.Label} set to {DisplayKey(e.Code)}.";
+    }
+
+    private async Task Reset()
+    {
+        _bindings = await SettingsModule.InvokeAsync<Dictionary<string, string[]>>("resetBindings");
+        _capturing = null;
+        _message = "Default keyboard controls restored.";
+    }
+
+    private void CancelCapture()
+    {
+        _capturing = null;
+        _message = "Key assignment cancelled.";
+    }
+
+    private string DisplayKeys(string[] keys) => keys.Length == 0 ? "Unassigned" : string.Join(" / ", keys.Select(DisplayKey));
+
+    private static string DisplayKey(string code) => code switch
+    {
+        "ArrowUp" => "↑",
+        "ArrowDown" => "↓",
+        "ArrowLeft" => "←",
+        "ArrowRight" => "→",
+        "Space" => "Space",
+        "Escape" => "Esc",
+        "Backspace" => "Backspace",
+        "PageUp" => "Page Up",
+        "PageDown" => "Page Down",
+        "NumpadAdd" => "Num +",
+        "NumpadSubtract" => "Num −",
+        _ when code.StartsWith("Key", StringComparison.Ordinal) => code[3..],
+        _ when code.StartsWith("Digit", StringComparison.Ordinal) => code[5..],
+        _ when code.StartsWith("Numpad", StringComparison.Ordinal) => $"Num {code[6..]}",
+        _ => code
+    };
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is not null)
+        {
+            try { await _module.DisposeAsync(); } catch (JSDisconnectedException) { }
+        }
+    }
+}

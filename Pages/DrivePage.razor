@@ -11,25 +11,29 @@
     case Phase.Setup when _drill is not null:
         var dl = Lessons.Get(_drill.Lesson);
         <div class="drive-setup drill-brief">
-            <a class="back" href="practice">← All drills</a>
-            <div class="eyebrow">Practice drill · @dl?.Title</div>
-            <div class="drill-title">
-                <span class="lesson-emoji big">@_drill.Emoji</span>
+            <div class="drive-hero drive-hero-drill">
                 <div>
-                    <h1>@_drill.Title</h1>
-                    <div class="drill-meta">
-                        <span>@DrillCard.PlaceLabel(_drill)</span>
-                        <span>~@_drill.Minutes min</span>
-                        @if (_drill.Reps > 0) { <span>@_drill.Reps situation@(_drill.Reps == 1 ? "" : "s")</span> }
-                        <Stars Value="Progress.DrillBest(_drill.Id)" />
+                    <a class="back" href="practice">← All drills</a>
+                    <div class="eyebrow">Practice drill · @dl?.Title</div>
+                    <div class="drill-title">
+                        <span class="lesson-emoji big">@_drill.Emoji</span>
+                        <div>
+                            <h1>@_drill.Title</h1>
+                            <div class="drill-meta">
+                                <span>@DrillCard.PlaceLabel(_drill)</span>
+                                <span>~@_drill.Minutes min</span>
+                                @if (_drill.Reps > 0) { <span>@_drill.Reps situation@(_drill.Reps == 1 ? "" : "s")</span> }
+                                <Stars Value="Progress.DrillBest(_drill.Id)" />
+                            </div>
+                        </div>
                     </div>
                 </div>
+                <p class="drive-hero-aside">@_drill.Concept</p>
             </div>
-            <p class="lead drill-concept">@_drill.Concept</p>
 
             <div class="setup-grid">
-                <div class="card">
-                    <h3>Your task</h3>
+                <div class="card drive-card drive-task">
+                    <div class="drive-card-heading"><span class="drive-step">01</span><div><div class="eyebrow">Your objective</div><h2>Your task</h2></div></div>
                     <p>@_drill.Goal</p>
                     <h3>How to do it</h3>
                     <ol class="drill-steps">
@@ -40,11 +44,7 @@
                         Basic rules (speed, lanes, belt, collisions) still show up as remarks.
                     </p>
                 </div>
-                <details class="card drill-controls">
-                    <summary><h3>Controls</h3></summary>
-                    <p class="touch-note muted small">On a phone or tablet: the on-screen pedals and steering buttons appear while you drive. Hold your phone sideways for the widest view.</p>
-                    @ControlsTable
-                </details>
+                <DriveSettings />
             </div>
             <div class="start-bar drill-start">
                 <button class="btn btn-primary btn-lg" @onclick="StartDrive"><Icon Name="target" Size="18" /> Start the drill</button>
@@ -54,18 +54,32 @@
         break;
 
     case Phase.Setup:
-        <div class="drive-setup">
-            <div class="eyebrow">Practical test · live drive</div>
-            <h1>Live drive</h1>
-            <p class="lead">
-                You'll get a brand-new city, a learner car and a destination. Drive from <strong>A</strong> to <strong>B</strong> as you would
-                on your practical test. Along the way the examiner will quietly set up situations from the lessons you choose below —
-                <em>you won't be told when</em>. Every decision is evaluated on the fly.
-            </p>
+        <div class="drive-setup drive-setup-page">
+            <section class="drive-hero">
+                <div class="drive-hero-copy">
+                    <div class="eyebrow"><span class="status-pulse"></span> Practical test · live drive</div>
+                    <h1>Take the wheel.</h1>
+                    <p class="lead">Build a city drive around the road rules you want to practise. The examiner adds situations along the route, then scores every decision.</p>
+                    <div class="drive-hero-tags">
+                        <span><Icon Name="drive" Size="16" /> 3D city</span>
+                        <span><Icon Name="target" Size="16" /> Live evaluation</span>
+                        <span>@_selected.Count topics selected</span>
+                    </div>
+                </div>
+                <div class="drive-hero-panel">
+                    <div class="drive-hero-panel-icon"><Icon Name="wheel" Size="30" /></div>
+                    <div>
+                        <div class="eyebrow">Your session</div>
+                        <strong>@(_tour ? "Grand tour" : "City route")</strong>
+                        <span>@(_tour ? "City · motorway · country · mountains" : "A shorter route through the city")</span>
+                    </div>
+                    <div class="drive-session-stat"><strong>@_selected.Count</strong><span>test topics</span></div>
+                </div>
+            </section>
 
             <div class="setup-grid">
-                <div class="card">
-                    <h3>What should the examiner test?</h3>
+                <div class="card drive-card drive-focus">
+                    <div class="drive-card-heading"><span class="drive-step">01</span><div><div class="eyebrow">Build your assessment</div><h2>Choose what to practise</h2></div></div>
                     @if (!Lessons.All.Any(l => Progress.IsStudied(l.Id)))
                     {
                         <p class="note">You haven't studied any lessons yet, so everything is selected. You can still try — the debrief will point you to the right lesson.</p>
@@ -83,8 +97,9 @@
                     <p class="muted small">Basic rules (speed limits, lane position, one-way streets, signals, seat belt, collisions) are always evaluated.</p>
                 </div>
 
-                <div class="card">
-                    <h3>Options</h3>
+                <div class="card drive-card drive-options">
+                    <div class="drive-card-heading"><span class="drive-step">02</span><div><div class="eyebrow">Set the scene</div><h2>Drive settings</h2></div></div>
+                    <div class="drive-options-grid">
                     <label class="field">
                         <span>Traffic</span>
                         <select @bind="_traffic">
@@ -174,14 +189,13 @@
                         <span>City seed <span class="muted">(blank = new random city)</span></span>
                         <input type="text" inputmode="numeric" @bind="_seedText" placeholder="e.g. 4821" />
                     </label>
-
-                    <h3>Controls</h3>
-                    <p class="touch-note muted small">On a phone or tablet: the on-screen pedals and steering buttons appear while you drive. Hold your phone sideways for the widest view.</p>
-                    @ControlsTable
+                    </div>
                 </div>
             </div>
-            <div class="start-bar">
-                <button class="btn btn-primary btn-lg" @onclick="StartDrive" disabled="@(_selected.Count == 0)">Start driving</button>
+            <DriveSettings />
+            <div class="start-bar drive-start-bar">
+                <span class="muted small">Your choices stay on this device. Controls can be changed above.</span>
+                <button class="btn btn-primary btn-lg" @onclick="StartDrive" disabled="@(_selected.Count == 0)"><Icon Name="drive" Size="18" /> Start driving</button>
             </div>
         </div>
         break;
@@ -195,6 +209,7 @@
                 <div class="hud-gps">
                     <div class="gps-icon gps-@_sim.InstructionIcon">@GpsGlyph(_sim.InstructionIcon)</div>
                     <div>
+                        <div class="gps-kicker">Next manoeuvre</div>
                         <div class="gps-text">@_sim.Instruction</div>
                         <div class="gps-sub">
                             @if (_sim.LegsTotal > 1)
@@ -239,8 +254,8 @@
                     </div>
                     <div class="tells">
                         <span class="tell @(_sim.Player.Signal == -1 ? "blink" : "")">◀</span>
-                        <span class="tell belt @(_sim.Player.Belt ? "ok" : "warn")" title="Seat belt (B)">🔒</span>
-                        <span class="tell lights @(_sim.Player.Lights ? "on" : _sim.Darkness > 0.5 ? "warn" : "")" title="Headlights (F)">💡</span>
+                        <span class="tell belt @(_sim.Player.Belt ? "ok" : "warn")" title="Seat belt">🔒</span>
+                        <span class="tell lights @(_sim.Player.Lights ? "on" : _sim.Darkness > 0.5 ? "warn" : "")" title="Headlights">💡</span>
                         @if (_sim.Player.Speed < -0.1) { <span class="tell gear">R</span> }
                         @if (_sim.Player.Damage.Total > 0.05)
                         {
@@ -299,7 +314,7 @@
                                 <p><strong>@pd.Emoji @pd.Title:</strong> @pd.Goal</p>
                                 <ol class="drill-steps">@foreach (var st in pd.Steps) { <li>@st</li> }</ol>
                             }
-                            <p>Destination: follow the blue line to <strong>B</strong>. Remember: belt (B), indicators (Q/E), headlights after dark (F), and the rules you studied. If a parking space is marked in green, park in it and hold Space to finish.</p>
+                            <p>Follow the route to <strong>B</strong>. Wear your belt, signal before turning, and use headlights after dark. If a parking space is marked in green, park in it and hold the handbrake to finish.</p>
                             <div class="row gap">
                                 <button class="btn btn-primary" @onclick="TogglePauseClick">Resume</button>
                                 <button class="btn btn-danger" @onclick="EndDrive">End drive &amp; see report</button>
@@ -604,24 +619,6 @@
         int seed = newCity || _sim is null ? Random.Shared.Next(1, 99999) : _sim.Config.Seed;
         await Launch(seed);
     }
-
-    private RenderFragment ControlsTable =>
-        @<table class="controls">
-            <tr><td><kbd>↑</kbd> / <kbd>W</kbd></td><td>Accelerate</td></tr>
-            <tr><td><kbd>↓</kbd> / <kbd>S</kbd></td><td>Brake · reverse when stopped</td></tr>
-            <tr><td><kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd></td><td>Steer</td></tr>
-            <tr><td><kbd>Space</kbd></td><td>Hard brake</td></tr>
-            <tr><td><kbd>Q</kbd> / <kbd>E</kbd></td><td>Left / right indicator</td></tr>
-            <tr><td><kbd>B</kbd></td><td>Seat belt</td></tr>
-            <tr><td><kbd>H</kbd></td><td>Horn</td></tr>
-            <tr><td><kbd>F</kbd></td><td>Headlights (dipped) on / off: needed from dusk to dawn</td></tr>
-            <tr><td><kbd>Space</kbd> held, stopped</td><td>Handbrake: finishes the parking manoeuvre</td></tr>
-            <tr><td>Mouse</td><td>Click the view, then look around. In the driver's seat the examiner watches your head: look left and right before junctions, over your shoulder before moving off and changing lanes</td></tr>
-            <tr><td><kbd>J</kbd> / <kbd>L</kbd></td><td>Glance left / right</td></tr>
-            <tr><td><kbd>C</kbd> · <kbd>M</kbd> · <kbd>Esc</kbd></td><td>Camera (driver's seat / chase / overhead) · minimap · pause</td></tr>
-            <tr><td><kbd>N</kbd></td><td>Sound on / off</td></tr>
-            <tr><td>Gamepad</td><td>Left stick steers · RT / LT accelerate / brake · LB / RB indicators · A hard brake (handbrake when stopped) · B horn · Y seat belt · X headlights · right stick looks around</td></tr>
-        </table>;
 
     private Drill? NextDrill => _sim?.Drill is { } d
         ? Drills.All.SkipWhile(x => x.Id != d.Id).Skip(1).FirstOrDefault() ?? Drills.All[0]

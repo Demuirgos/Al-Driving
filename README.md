@@ -42,9 +42,9 @@ under a sub-path, change `<base href="/">` in `wwwroot/index.html`.
 | Pages: home, lessons, quiz, mock exam (40 Q, 32 to pass), signs, practice drills, live drive (which also runs the drills: `drive?drill=ID`) | `Pages/` |
 | Practice drills: the catalogue, and drill mode in the simulation (route, staged situations, end, stars) | `Simulation/Simulation.Drills.cs` |
 | Driving simulation, AI traffic, examiner, scenario director | `Simulation/` (namespace `ElDriving.Sim`) |
-| 3D renderer (three.js, WebGL): main loop, camera, cockpit, input (keyboard, touch, gamepad) | `wwwroot/js/drive.js` |
+| 3D renderer (three.js, WebGL 2): main loop, camera, cockpit, input (keyboard, touch, gamepad) | `wwwroot/js/drive.js` |
 | Renderer modules: streamed world data (shared with the 2D renderer), region streamer, shared helpers, vehicle and pedestrian models, moving actors, buildings (facade texture atlas), town streets (markings, kerbs, boulevards, parks, signs, lights, street lamps), parked cars and reflections, terrain tiles and country roads, sound, sky through the day, crash damage and headlights, car parks and the parking target | `wwwroot/js/drive/` (`worlddata`, `stream`, `core`, `models`, `actors`, `buildings`, `streets`, `world`, `terrain`, `audio`, `daylight`, `damage`, `parking`) |
-| 2D fallback renderer, used when WebGL is unavailable | `wwwroot/js/drive2d.js` |
+| 2D fallback renderer, used when WebGL 2 is unavailable | `wwwroot/js/drive2d.js` |
 | three.js r187, vendored (MIT, see its `LICENSE`) | `wwwroot/lib/three/` |
 
 ### Practice drills
@@ -110,6 +110,9 @@ the motorway, herds and tractors, narrow mountain roads, bay parking and paralle
   gearbox with a torque curve, engine braking, rolling and air resistance and gravity on slopes set the pace; brakes
   shift weight forward; the handbrake locks the rear wheels. Steering lock shrinks with speed. The renderer shows the
   body pitching and rolling on its springs, and the engine note follows the gearbox's revs; tyres squeal when sliding.
+* **Keyboard settings** (`Components/DriveSettings.razor`, `wwwroot/js/drive/keybindings.js`): driving and view keys can be
+  rebound before a drive. Bindings are saved in `localStorage`, conflicts are blocked, and defaults can be restored; touch
+  controls and standard gamepad mappings are unchanged.
 * **Collisions** are rigid-body contacts: the car is pushed out of walls, rocks, islands and medians and slides or bounces
   off them (an impulse with restitution and friction, which can also spin it). Parked cars are immovable; moving traffic
   takes part of the blow, then stops with its hazard lights on for a while. Every collision is still eliminatory.

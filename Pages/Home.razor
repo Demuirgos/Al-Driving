@@ -3,14 +3,17 @@
 
 <PageTitle>ElDriving — Learn the Moroccan Highway Code</PageTitle>
 
-<div class="page-head">
+<div class="page-head home-head">
     <div>
-        <div class="eyebrow">The driver's journey</div>
-        <h1 class="display">Everything a Moroccan driver needs, from the first sign to the practical test.</h1>
+        <div class="eyebrow"><span class="status-pulse"></span> Your driver's journey</div>
+        <h1 class="display">Know the code.<br />Own the road.</h1>
+        <p class="lead home-intro">Learn Morocco's road rules, practise real situations, and build confidence for the road.</p>
     </div>
-    <div class="journey-progress">
+    <div class="journey-progress home-progress">
+        <div class="progress-caption"><span>Learning progress</span><strong>@Studied <span>/ @Total</span></strong></div>
         <div class="meter"><div style="width:@(Studied * 100 / Total)%"></div></div>
-        <div class="muted">@Studied of @Total lessons studied</div>
+        <div class="muted">@if (Studied == Total) { <span>All lessons complete — ready for the road.</span> } else { <span>@Remaining @(Remaining == 1 ? "lesson" : "lessons") left in your learning path.</span> }</div>
+        <a class="btn btn-accent" href="lessons/@Current.Id">@(Studied == Total ? $"Review lesson {Current.Order}" : $"Continue with lesson {Current.Order}") <Icon Name="chevron-right" Size="16" /></a>
     </div>
 </div>
 
@@ -87,6 +90,7 @@
     private int _index = -1;
 
     private int Total => Lessons.All.Count;
+    private int Remaining => Total - Studied;
     private int Studied => Lessons.All.Count(l => Progress.IsStudied(l.Id));
     private int QuizzesPassed => Progress.Data.QuizBest.Count(kv => kv.Value >= 80);
     private int? BestExam => Progress.Data.Exams.Count == 0 ? null : Progress.Data.Exams.Max(e => e.Correct);

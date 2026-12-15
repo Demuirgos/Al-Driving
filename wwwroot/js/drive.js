@@ -20,14 +20,7 @@ import { initStreamer, streamTick, allLights, placeName, disposeRegions } from '
 import { setLight, resetLamps } from './drive/streets.js';
 import { audioStart, audioStop, audioUpdate, toggleMute } from './drive/audio.js';
 import { readWeather, updateWeather, resetWeather, WX } from './drive/weather.js';
-
-const KEYMAP = {
-    ArrowUp: 'up', KeyW: 'up', KeyZ: 'up',
-    ArrowDown: 'down', KeyS: 'down',
-    ArrowLeft: 'left', KeyA: 'left',
-    ArrowRight: 'right', KeyD: 'right',
-    Space: 'brake', KeyQ: 'sigL', KeyE: 'sigR', KeyB: 'belt', KeyH: 'horn', KeyF: 'lights'
-};
+import { actionForCode } from './drive/keybindings.js';
 
 const CAMERA_MODES = ['cockpit', 'chase', 'top']; // first-person by default
 
@@ -42,9 +35,12 @@ export async function start(canvas, dotnet, worldJson) {
     try {
         // ?force2d tries the 2D fallback without turning WebGL off.
         if (new URLSearchParams(location.search).has('force2d')) throw new Error('2D renderer requested');
-        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+        const context = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' })
+            ?? canvas.getContext('webgl2');
+        if (!context) throw new Error('WebGL 2 is unavailable');
+        renderer = new THREE.WebGLRenderer({ canvas, context });
     } catch (err) {
-        console.warn('WebGL unavailable, using the 2D renderer.', err);
+        console.warn('WebGL 2 unavailable, using the 2D renderer.', err);
         fallback = await import('./drive2d.js');
         showFallbackNotice(canvas);
         return fallback.start(canvas, dotnet, worldJson);
@@ -136,8 +132,8 @@ function showFallbackNotice(canvas) {
     n.className = 'drive-3d-notice';
     n.style.cssText = 'position:absolute;left:50%;bottom:18px;transform:translateX(-50%);max-width:min(640px,90vw);' +
         'background:rgba(10,14,18,.9);color:#e8eef0;padding:.6rem 1rem;border-radius:14px;border:1px solid rgba(94,230,184,.35);font-size:.9rem;line-height:1.35;z-index:5;';
-    n.innerHTML = '<b>3D view unavailable — showing the 2D map.</b> Your browser has WebGL (3D graphics) turned off. ' +
-        'Turn on <i>Use graphics acceleration when available</i> in your browser settings (System), restart the browser, and start a new drive.';
+    n.innerHTML = '<b>3D view unavailable — showing the 2D map.</b> This browser could not start WebGL 2. ' +
+        'If graphics acceleration is disabled, turn on <i>Use graphics acceleration when available</i> in your browser settings, restart the browser, and start a new drive.';
     n.addEventListener('click', () => n.remove());
     canvas.insertAdjacentElement('afterend', n);
 }
@@ -147,13 +143,13 @@ function showFallbackNotice(canvas) {
 function onKeyDown(e) {
     if (!S) return;
     audioStart();
-    if (e.code === 'Escape' || e.code === 'KeyP') { S.dotnet.invokeMethodAsync('TogglePause'); e.preventDefault(); return; }
-    if (e.code === 'KeyM') { toggleMap(); return; }
-    if (e.code === 'KeyN') { if (!e.repeat) S.muteNote = { muted: toggleMute(), until: performance.now() + 1500 }; return; }
-    if (e.code === 'KeyC') { toggleCamera(); return; }
-    if (e.code === 'KeyJ') { S.lookKeys |= 1; return; }
-    if (e.code === 'KeyL') { S.lookKeys |= 2; return; }
-    const k = KEYMAP[e.code];
+    const k = actionForCode(e.code);
+    if (k === 'pause') { if (!e.repeat) S.dotnet.invokeMethodAsync('TogglePause'); e.preventDefault(); return; }
+    if (k === 'map') { if (!e.repeat) toggleMap(); e.preventDefault(); return; }
+    if (k === 'mute') { if (!e.repeat) S.muteNote = { muted: toggleMute(), until: performance.now() + 1500 }; e.preventDefault(); return; }
+    if (k === 'camera') { if (!e.repeat) toggleCamera(); e.preventDefault(); return; }
+    if (k === 'lookL') { S.lookKeys |= 1; e.preventDefault(); return; }
+    if (k === 'lookR') { S.lookKeys |= 2; e.preventDefault(); return; }
     if (!k) return;
     S.keys |= KEY[k];
     S.tap = (S.tap ?? 0) | KEY[k]; // a tap shorter than a frame still reaches the simulation
@@ -161,9 +157,9 @@ function onKeyDown(e) {
 }
 function onKeyUp(e) {
     if (!S) return;
-    if (e.code === 'KeyJ') S.lookKeys &= ~1;
-    if (e.code === 'KeyL') S.lookKeys &= ~2;
-    const k = KEYMAP[e.code];
+    const k = actionForCode(e.code);
+    if (k === 'lookL') S.lookKeys &= ~1;
+    if (k === 'lookR') S.lookKeys &= ~2;
     if (k) { S.keys &= ~KEY[k]; e.preventDefault(); }
 }
 function onBlur() { if (S) { S.keys = 0; S.touch = 0; S.lookKeys = 0; } }

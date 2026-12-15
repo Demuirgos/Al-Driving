@@ -3,15 +3,9 @@
 // collects keys, asks .NET for the next frame and draws it.
 
 import { G, initWorld, RegionFetcher, regionOf, cellInfo, approachControl } from './drive/worlddata.js';
+import { actionForCode } from './drive/keybindings.js';
 
 const KEY = { up: 1, down: 2, left: 4, right: 8, brake: 16, sigL: 32, sigR: 64, horn: 128, belt: 256, lights: 512 };
-const KEYMAP = {
-    ArrowUp: 'up', KeyW: 'up', KeyZ: 'up',
-    ArrowDown: 'down', KeyS: 'down',
-    ArrowLeft: 'left', KeyA: 'left',
-    ArrowRight: 'right', KeyD: 'right',
-    Space: 'brake', KeyQ: 'sigL', KeyE: 'sigR', KeyB: 'belt', KeyH: 'horn', KeyF: 'lights'
-};
 
 const BUILDING_COLORS = ['#e9dcc4', '#dcc5a6', '#f2ebdf', '#d2b996', '#e6d2b6', '#c9a98a'];
 const TAXI_COLORS = ['#c0272d', '#1f5fae', '#d8c08a', '#1f7a73'];
@@ -27,7 +21,7 @@ export function start(canvas, dotnet, worldJson) {
         canvas, ctx: canvas.getContext('2d'), dotnet, fetcher: new RegionFetcher(dotnet),
         keys: 0, touch: 0, paused: false, last: performance.now(), frame: null,
         cam: { x: 0, y: 0, a: 0, init: false }, headingUp: true, showMap: true,
-        images: {}, raf: 0, horn: 0, audio: null, at: null
+        images: {}, raf: 0, horn: 0, audio: null, muted: false, at: null
     };
     // Sign artwork from .NET (same SVG as the lessons).
     for (const [code, inner] of Object.entries(G.signSvgs || {})) {
@@ -65,20 +59,23 @@ export function toggleCamera() { if (S) S.headingUp = !S.headingUp; }
 
 function onKeyDown(e) {
     if (!S) return;
-    if (e.code === 'Escape' || e.code === 'KeyP') { S.dotnet.invokeMethodAsync('TogglePause'); e.preventDefault(); return; }
-    if (e.code === 'KeyM') { S.showMap = !S.showMap; return; }
-    if (e.code === 'KeyC') { S.headingUp = !S.headingUp; return; }
-    const k = KEYMAP[e.code];
+    const k = actionForCode(e.code);
+    if (k === 'pause') { if (!e.repeat) S.dotnet.invokeMethodAsync('TogglePause'); e.preventDefault(); return; }
+    if (k === 'map') { if (!e.repeat) S.showMap = !S.showMap; e.preventDefault(); return; }
+    if (k === 'camera') { if (!e.repeat) S.headingUp = !S.headingUp; e.preventDefault(); return; }
+    if (k === 'mute') { if (!e.repeat) S.muted = !S.muted; e.preventDefault(); return; }
     if (!k) return;
-    S.keys |= KEY[k];
-    S.tap = (S.tap ?? 0) | KEY[k]; // a tap shorter than a frame still reaches the simulation
+    const bit = KEY[k];
+    if (!bit) return;
+    S.keys |= bit;
+    S.tap = (S.tap ?? 0) | bit; // a tap shorter than a frame still reaches the simulation
     if (k === 'horn') beep();
     e.preventDefault();
 }
 function onKeyUp(e) {
     if (!S) return;
-    const k = KEYMAP[e.code];
-    if (k) { S.keys &= ~KEY[k]; e.preventDefault(); }
+    const bit = KEY[actionForCode(e.code)];
+    if (bit) { S.keys &= ~bit; e.preventDefault(); }
 }
 function onBlur() { if (S) { S.keys = 0; S.touch = 0; } }
 
@@ -95,6 +92,7 @@ function bindTouch() {
 }
 
 function beep() {
+    if (!S || S.muted) return;
     try {
         S.audio ??= new AudioContext();
         const o = S.audio.createOscillator(), g = S.audio.createGain();

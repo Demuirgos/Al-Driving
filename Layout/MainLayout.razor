@@ -23,10 +23,10 @@
             </div>
         </div>
         <nav class="main-tabs" aria-label="Sections">
-            <a class="@(Section == "home" ? "active" : "")" href="">Home</a>
-            <a class="@(Section == "learn" ? "active" : "")" href="lessons">Learn</a>
-            <a class="@(Section == "practice" ? "active" : "")" href="practice">Practice</a>
-            <a class="@(Section == "drive" ? "active" : "")" href="drive">Drive</a>
+            <a class="@(Section == "home" ? "active" : "")" href="" aria-current="@(Section == "home" ? "page" : null)">Home</a>
+            <a class="@(Section == "learn" ? "active" : "")" href="lessons" aria-current="@(Section == "learn" ? "page" : null)">Learn</a>
+            <a class="@(Section == "practice" ? "active" : "")" href="practice" aria-current="@(Section == "practice" ? "page" : null)">Practice</a>
+            <a class="@(Section == "drive" ? "active" : "")" href="drive" aria-current="@(Section == "drive" ? "page" : null)">Drive</a>
         </nav>
     </header>
 
@@ -54,11 +54,11 @@
     }
 
     <nav class="tabbar" aria-label="Sections">
-        <a class="@(Section == "home" ? "active" : "")" href=""><Icon Name="home" Size="22" /><span>Home</span></a>
-        <a class="@(Section == "learn" && !Path.StartsWith("exam") ? "active" : "")" href="lessons"><Icon Name="book" Size="22" /><span>Learn</span></a>
-        <a class="@(Section == "practice" ? "active" : "")" href="practice"><Icon Name="target" Size="22" /><span>Practice</span></a>
-        <a class="@(Path.StartsWith("exam") ? "active" : "")" href="exam"><Icon Name="exam" Size="22" /><span>Exam</span></a>
-        <a class="@(Section == "drive" ? "active" : "")" href="drive"><Icon Name="drive" Size="22" /><span>Drive</span></a>
+        <a class="@(Section == "home" ? "active" : "")" href="" aria-current="@(Section == "home" ? "page" : null)"><Icon Name="home" Size="22" /><span>Home</span></a>
+        <a class="@(Section == "learn" && !Path.StartsWith("exam") ? "active" : "")" href="lessons" aria-current="@(Section == "learn" && !Path.StartsWith("exam") ? "page" : null)"><Icon Name="book" Size="22" /><span>Learn</span></a>
+        <a class="@(Section == "practice" ? "active" : "")" href="practice" aria-current="@(Section == "practice" ? "page" : null)"><Icon Name="target" Size="22" /><span>Practice</span></a>
+        <a class="@(Path.StartsWith("exam") ? "active" : "")" href="exam" aria-current="@(Path.StartsWith("exam") ? "page" : null)"><Icon Name="exam" Size="22" /><span>Exam</span></a>
+        <a class="@(Section == "drive" ? "active" : "")" href="drive" aria-current="@(Section == "drive" ? "page" : null)"><Icon Name="drive" Size="22" /><span>Drive</span></a>
     </nav>
 </div>
 
