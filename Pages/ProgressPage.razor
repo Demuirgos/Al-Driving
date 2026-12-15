@@ -11,7 +11,7 @@
 <section class="card readiness-card">
     <div>
         <div class="eyebrow">@T("App readiness check")</div>
-        <h2>@(IsReady ? T("Your study checklist is complete.") : T("Keep building your readiness."))</h2>
+        <h2>@(IsReady ? T("Your road-readiness path is complete.") : T("Keep building your readiness."))</h2>
         <p class="muted small">@T("A learning milestone, not a guarantee of passing the official exam.")</p>
     </div>
     <a class="btn btn-primary" href="@NextStepLink">@NextStepText</a>
@@ -29,6 +29,14 @@
     <div class="readiness-check @(Progress.Data.QuestionReview.Count == 0 ? "complete" : "")">
         <strong>@(Progress.Data.QuestionReview.Count == 0 ? "✓" : "3")</strong>
         <span><b>@T("Clear missed questions")</b><small>@(Progress.Data.QuestionReview.Count == 0 ? T("Nothing waiting for review") : Localization.Format("{0} to review", Progress.Data.QuestionReview.Count))</small></span>
+    </div>
+    <div class="readiness-check @(CoreDrillsMastered >= 3 ? "complete" : "")">
+        <strong>@(CoreDrillsMastered >= 3 ? "✓" : "4")</strong>
+        <span><b>@T("Master 3 of 5 core drives")</b><small>@Localization.Format("{0} of 5 at three stars", CoreDrillsMastered)</small></span>
+    </div>
+    <div class="readiness-check @(PassedLiveDrive ? "complete" : "")">
+        <strong>@(PassedLiveDrive ? "✓" : "5")</strong>
+        <span><b>@T("Pass a full live drive")</b><small>@(PassedLiveDrive ? T("A passing drive is recorded") : T("No passing drive recorded yet"))</small></span>
     </div>
 </div>
 
@@ -51,7 +59,7 @@
                 @foreach (var topic in TopicScores)
                 {
                     <tr>
-                        <td><a href="quiz/@topic.Lesson.Id">@topic.Lesson.Title</a></td>
+                        <td><a href="quiz/@topic.Lesson.Id">@T(topic.Lesson.Title)</a></td>
                         <td>@topic.Attempts</td>
                         <td>@(topic.Attempts == 0 ? T("Not tested") : $"{topic.Accuracy}%")</td>
                         <td>
@@ -140,7 +148,12 @@
     private ExamRecord? LatestExam => Progress.Data.Exams.OrderByDescending(item => item.Date).FirstOrDefault();
     private bool AllLessonsStudied => StudiedLessons == Lessons.All.Count;
     private bool LatestExamPassed => LatestExam is not null && LatestExam.Correct >= PassMark(LatestExam.Total);
-    private bool IsReady => AllLessonsStudied && LatestExamPassed && Progress.Data.QuestionReview.Count == 0;
+    private static readonly string[] CoreDrillIds = new[] { "priority-right", "pedestrians", "rain", "motorway", "park-parallel" };
+    private IEnumerable<ElDriving.Sim.Drill> CoreDrills => ElDriving.Sim.Drills.All.Where(drill => CoreDrillIds.Contains(drill.Id));
+    private int CoreDrillsMastered => CoreDrills.Count(drill => Progress.DrillBest(drill.Id) == 3);
+    private bool PassedLiveDrive => Progress.Data.Drives.Any(drive => drive.Passed);
+    private bool IsReady => AllLessonsStudied && LatestExamPassed && Progress.Data.QuestionReview.Count == 0
+        && CoreDrillsMastered >= 3 && PassedLiveDrive;
     private string LatestExamSummary => LatestExam is null
         ? T("No mock exam completed yet")
         : Localization.Format("{0}/{1} correct · pass mark {2}", LatestExam.Correct, LatestExam.Total, PassMark(LatestExam.Total));
@@ -149,6 +162,8 @@
         Progress.Data.QuestionReview.Count > 0 ? T("Review missed questions") :
         Lessons.All.FirstOrDefault(lesson => !Progress.IsStudied(lesson.Id)) is { } next ? Localization.Format("Study: {0}", T(next.Title)) :
         !LatestExamPassed ? T("Take a mock exam") :
+        CoreDrillsMastered < 3 ? T("Practise a core drive") :
+        !PassedLiveDrive ? T("Try a full live drive") :
         IsReady ? T("Start a live drive") :
         TotalQuestionAttempts > 0 ? T("Practise weak topics") : T("Start a live drive");
 
@@ -156,8 +171,14 @@
         Progress.Data.QuestionReview.Count > 0 ? "review" :
         Lessons.All.FirstOrDefault(lesson => !Progress.IsStudied(lesson.Id)) is { } next ? $"lessons/{next.Id}" :
         !LatestExamPassed ? "exam" :
+        CoreDrillsMastered < 3 ? NextCoreDrillLink :
+        !PassedLiveDrive ? "drive" :
         IsReady ? "drive" :
         TotalQuestionAttempts > 0 ? "adaptive" : "drive";
+
+    private string NextCoreDrillLink => CoreDrills.FirstOrDefault(drill => Progress.DrillBest(drill.Id) < 3) is { } drill
+        ? $"drive?drill={drill.Id}"
+        : "practice";
 
     private IEnumerable<TopicScore> TopicScores =>
         Lessons.All.Select(lesson =>

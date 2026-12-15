@@ -1370,7 +1370,7 @@ html[dir="rtl"] .scene { direction: ltr; }
 }
 .readiness-card h2 { margin: .25rem 0; }
 .readiness-card p { margin: .25rem 0 0; }
-.readiness-checklist { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: 1rem 0; }
+.readiness-checklist { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: .75rem; margin: 1rem 0; }
 .readiness-check { display: flex; align-items: center; gap: .7rem; min-width: 0; padding: .8rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
 .readiness-check > strong { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; flex: none; border: 1px solid var(--line-strong); border-radius: 50%; color: var(--muted); font-family: var(--mono); }
 .readiness-check span { display: grid; gap: .15rem; min-width: 0; }
