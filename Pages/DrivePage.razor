@@ -46,6 +46,7 @@
                 </div>
                 <DriveSettings />
             </div>
+            <DriveTutorial />
             <div class="start-bar drill-start">
                 <button class="btn btn-primary btn-lg" @onclick="StartDrive"><Icon Name="target" Size="18" /> Start the drill</button>
                 <a class="btn btn-ghost btn-lg" href="lessons/@_drill.Lesson">Read the lesson</a>
@@ -193,6 +194,7 @@
                 </div>
             </div>
             <DriveSettings />
+            <DriveTutorial />
             <div class="start-bar drive-start-bar">
                 <span class="muted small">Your choices stay on this device. Controls can be changed above.</span>
                 <button class="btn btn-primary btn-lg" @onclick="StartDrive" disabled="@(_selected.Count == 0)"><Icon Name="drive" Size="18" /> Start driving</button>
@@ -353,6 +355,34 @@
                         </p>
                     </div>
                 </div>
+
+                <section class="debrief-next-step" aria-label="Recommended next step">
+                    <div class="eyebrow">Next best step</div>
+                    @if (RecommendedFaultLesson is { } recommended)
+                    {
+                        <h2>Review @recommended.Title</h2>
+                        <p class="muted">This topic had the most significant driving faults in your report. Review the rule, then practise applying it.</p>
+                        <div class="row gap wrap">
+                            <a class="btn btn-primary" href="lessons/@recommended.Id">Review lesson</a>
+                            @if (Drills.ForLesson(recommended.Id).FirstOrDefault() is { } recommendedDrill)
+                            {
+                                <a class="btn btn-ghost" href="drive?drill=@recommendedDrill.Id">Try the related drill</a>
+                            }
+                        </div>
+                    }
+                    else if (Progress.Data.QuestionReview.Count > 0)
+                    {
+                        <h2>Consolidate the theory</h2>
+                        <p class="muted">You have missed questions waiting for review. Clear them before your next assessment.</p>
+                        <a class="btn btn-primary" href="review">Review missed questions</a>
+                    }
+                    else
+                    {
+                        <h2>@(finished ? "Keep building on this drive." : "Try the route again when you're ready.")</h2>
+                        <p class="muted">Use your progress dashboard to choose a focused next step or review your recent results.</p>
+                        <a class="btn btn-primary" href="progress">View learning progress</a>
+                    }
+                </section>
 
                 <h2>Examiner's grid</h2>
                 <div class="grid-competence">
@@ -760,6 +790,25 @@
         .GroupBy(e => e.LessonId)
         .Select(g => new LessonTally(g.Key, g.Count(e => e.Severity == Severity.Pass), g.Count(e => e.Severity >= Severity.Minor)))
         .OrderByDescending(t => t.Faults).ThenBy(t => Lessons.Get(t.Lesson)?.Order ?? 99);
+
+    private Lesson? RecommendedFaultLesson => _sim?.Events
+        .Where(e => e.Code != "arrived" && e.Severity >= Severity.Minor)
+        .GroupBy(e => e.LessonId)
+        .Select(group => new
+        {
+            LessonId = group.Key,
+            Weight = group.Sum(e => e.Severity switch
+            {
+                Severity.Eliminatory => 8,
+                Severity.Serious => 4,
+                _ => 1
+            }),
+            Faults = group.Count()
+        })
+        .OrderByDescending(group => group.Weight)
+        .ThenByDescending(group => group.Faults)
+        .Select(group => Lessons.Get(group.LessonId))
+        .FirstOrDefault(lesson => lesson is not null);
 
     private static string FormatTime(double s) => TimeSpan.FromSeconds(s).ToString(@"m\:ss");
 
