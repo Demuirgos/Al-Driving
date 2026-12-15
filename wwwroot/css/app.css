@@ -595,6 +595,7 @@ kbd {
     .hide-phone, .main-tabs { display: none !important; }
     .learn-tabs { width: 100%; overflow-x: auto; margin: 0 0 1rem; }
     .learn-tabs a { flex: 1; text-align: center; padding-inline: .55rem; }
+    .accessibility-link span { display: none; }
     .top-actions { gap: .4rem; }
     .top-actions .btn { padding: .5rem .75rem; }
 
@@ -1286,3 +1287,41 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
     .saved-item { align-items: flex-start; }
     .saved-item > .btn { padding-inline: .5rem; }
 }
+
+html[data-text-scale="large"] { font-size: 112.5%; }
+html[data-text-scale="largest"] { font-size: 125%; }
+html[data-high-contrast="true"] {
+    --bg: #000;
+    --bg-deep: #000;
+    --surface: #111;
+    --surface-2: #1c1c1c;
+    --surface-3: #333;
+    --line: #777;
+    --line-strong: #bbb;
+    --ink: #fff;
+    --ink-2: #f2f2f2;
+    --muted: #e0e0e0;
+    --accent: #73ffd2;
+    --accent-2: #00dfa2;
+    --accent-soft: rgba(0, 255, 190, .2);
+    --accent-line: rgba(0, 255, 190, .85);
+    --accent-fill: #00392f;
+}
+html[data-reduced-motion="true"],
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+}
+.accessibility-settings { display: grid; gap: 1rem; max-width: 720px; padding: clamp(1rem, 3vw, 1.5rem); }
+.accessibility-settings .field { max-width: 420px; margin: 0; }
+.accessibility-toggle { display: flex; align-items: flex-start; gap: .75rem; cursor: pointer; }
+.accessibility-toggle input { width: 20px; height: 20px; flex: none; margin: .1rem 0 0; accent-color: var(--accent-2); }
+.accessibility-toggle span { display: grid; gap: .2rem; }
+.accessibility-toggle small { color: var(--muted); line-height: 1.45; }
+.accessibility-actions { padding-top: .8rem; border-top: 1px solid var(--line); }
+.accessibility-link { gap: .4rem; }
+.accessibility-link strong { color: var(--accent); }

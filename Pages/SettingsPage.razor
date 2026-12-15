@@ -1,0 +1,132 @@
+@page "/settings"
+@using System.Text.Json.Serialization
+@inject IJSRuntime JS
+
+<PageTitle>Accessibility settings — ElDriving</PageTitle>
+
+<div class="eyebrow">Personalize · Display and motion</div>
+<h1>Accessibility settings</h1>
+<p class="lead">Adjust how the app looks and moves. These preferences are saved in this browser.</p>
+
+@if (!_ready)
+{
+    <p class="muted">Loading accessibility preferences…</p>
+}
+else
+{
+    <section class="card accessibility-settings" aria-label="Accessibility preferences">
+        <label class="field" for="text-scale">
+            <span>Text size</span>
+            <select id="text-scale" value="@_preferences.TextScale" @onchange="SetTextScale">
+                <option value="normal">Default</option>
+                <option value="large">Larger</option>
+                <option value="largest">Largest</option>
+            </select>
+            <small class="muted">Larger text also increases spacing where the layout allows.</small>
+        </label>
+
+        <label class="accessibility-toggle">
+            <input type="checkbox" checked="@_preferences.HighContrast" @onchange="SetHighContrast" />
+            <span><strong>High contrast</strong><small>Increase contrast between text, surfaces, and borders.</small></span>
+        </label>
+
+        <label class="accessibility-toggle">
+            <input type="checkbox" checked="@_preferences.ReducedMotion" @onchange="SetReducedMotion" />
+            <span><strong>Reduce motion</strong><small>Limit decorative transitions and animations.</small></span>
+        </label>
+
+        <div class="row gap wrap accessibility-actions">
+            <button class="btn btn-ghost" @onclick="ResetDefaults">Reset display settings</button>
+        </div>
+        @if (!string.IsNullOrEmpty(_message))
+        {
+            <p class="muted small" role="status">@_message</p>
+        }
+    </section>
+}
+
+@code {
+    private sealed class AccessibilityPreferences
+    {
+        [JsonPropertyName("textScale")]
+        public string TextScale { get; set; } = "normal";
+
+        [JsonPropertyName("highContrast")]
+        public bool HighContrast { get; set; }
+
+        [JsonPropertyName("reducedMotion")]
+        public bool ReducedMotion { get; set; }
+
+        [JsonPropertyName("storageAvailable")]
+        public bool StorageAvailable { get; set; } = true;
+    }
+
+    private AccessibilityPreferences _preferences = new();
+    private string _message = "";
+    private bool _ready;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        try
+        {
+            _preferences = await JS.InvokeAsync<AccessibilityPreferences>("elDrivingAccessibility.getPreferences");
+            if (!_preferences.StorageAvailable)
+                _message = "Browser storage is unavailable; changes will apply only until you leave or reload.";
+        }
+        catch (JSException)
+        {
+            _message = "Accessibility preferences could not be loaded. Defaults are active for this visit.";
+        }
+
+        _ready = true;
+        StateHasChanged();
+    }
+
+    private async Task SetTextScale(ChangeEventArgs args)
+    {
+        _preferences.TextScale = args.Value?.ToString() switch
+        {
+            "large" => "large",
+            "largest" => "largest",
+            _ => "normal"
+        };
+        await Save();
+    }
+
+    private async Task SetHighContrast(ChangeEventArgs args)
+    {
+        _preferences.HighContrast = args.Value is bool value && value;
+        await Save();
+    }
+
+    private async Task SetReducedMotion(ChangeEventArgs args)
+    {
+        _preferences.ReducedMotion = args.Value is bool value && value;
+        await Save();
+    }
+
+    private async Task ResetDefaults()
+    {
+        _preferences = new AccessibilityPreferences();
+        await Save();
+    }
+
+    private async Task Save()
+    {
+        try
+        {
+            _preferences = await JS.InvokeAsync<AccessibilityPreferences>(
+                "elDrivingAccessibility.setPreferences", _preferences);
+            _message = _preferences.StorageAvailable
+                ? "Preferences saved on this device."
+                : "Preferences apply for this visit, but could not be saved in browser storage.";
+        }
+        catch (JSException)
+        {
+            _preferences.StorageAvailable = false;
+            _message = "Preferences apply for this visit, but could not be saved in browser storage.";
+        }
+    }
+}
