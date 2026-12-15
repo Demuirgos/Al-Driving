@@ -20,6 +20,10 @@
         <div class="progress-bar"><div style="width:@((_index * 100) / Items.Count)%"></div></div>
 
         <div class="quiz-card">
+            @if (ExamMode)
+            {
+                <LessonIllustration LessonId="@q.LessonId" Title="@(Lessons.Get(q.LessonId)?.Title ?? "Road rules")" />
+            }
             @if (q.Sign is not null)
             {
                 <div class="quiz-sign"><SignIcon Code="@q.Sign" Size="120" /></div>

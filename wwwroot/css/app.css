@@ -327,6 +327,21 @@ kbd {
 .lesson-header { display: flex; gap: 1.3rem; align-items: center; margin-bottom: 1.2rem; }
 .lesson-header h1 { margin-bottom: .2rem; }
 .lesson-header .lead { margin: 0; }
+.learning-illustration {
+    width: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: 18px;
+    background: linear-gradient(140deg, #d6edf0, #9dc8b3); box-shadow: var(--shadow);
+}
+.lesson-header > .learning-illustration { width: min(34%, 300px); min-width: 220px; margin-left: auto; flex: none; }
+.learning-illustration-art { display: block; width: 100%; height: auto; }
+.learning-road-marks { animation: learning-road-flow 5s linear infinite; }
+.learning-car { transform-box: fill-box; transform-origin: center; animation: learning-car-bob 3.2s ease-in-out infinite; }
+.learning-cloud { animation: learning-cloud-drift 6s ease-in-out infinite alternate; }
+@keyframes learning-road-flow { to { stroke-dashoffset: -40; } }
+@keyframes learning-car-bob { 50% { transform: translateY(-2px); } }
+@keyframes learning-cloud-drift { to { transform: translateX(5px); } }
+.exam-intro { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(230px, .75fr); gap: 1.2rem; align-items: center; margin-bottom: 1.2rem; }
+.exam-intro .lead { margin-top: 0; }
+.quiz-card > .learning-illustration { max-width: 360px; margin: 0 auto 1rem; }
 .lesson-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 1.5rem; align-items: start; }
 .lesson-section {
     background: linear-gradient(180deg, var(--surface-2), var(--surface)); border: 1px solid var(--line);
@@ -652,6 +667,10 @@ kbd {
     .flash-toggle { margin-left: .4rem; white-space: nowrap; }
 
     .lesson-header { gap: .9rem; align-items: flex-start; }
+    .lesson-header { flex-wrap: wrap; }
+    .lesson-header > .learning-illustration { width: 100%; min-width: 0; max-width: 360px; margin: .2rem 0 0; }
+    .exam-intro { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+    .exam-intro > .learning-illustration { max-width: 360px; }
     .lesson-emoji.big { width: 60px; height: 60px; font-size: 1.9rem; border-radius: 16px; }
     .lesson-section { padding: 1.05rem 1.1rem; }
     .sign-row { gap: .6rem; }

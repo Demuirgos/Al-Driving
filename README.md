@@ -47,6 +47,7 @@ under a sub-path, change `<base href="/">` in `wwwroot/index.html`.
 | Readiness checklist, topic accuracy, and attempt history | `Pages/ProgressPage.razor`, `Services/ProgressService.cs` |
 | Live-drive quick-start guide and personalized debrief recommendation | `Components/DriveTutorial.razor`, `Pages/DrivePage.razor` |
 | Contextual content-correction links for lessons and quiz questions | `Components/ContentFeedback.razor`, `Pages/LessonPage.razor`, `Components/QuizRunner.razor` |
+| Original animated 2.5D-style road-scene illustrations with reduced-motion support | `Components/LessonIllustration.razor`, `Pages/LessonPage.razor`, `Pages/ExamPage.razor` |
 | Pages: home, lessons, quiz, mock exam (40 Q, 32 to pass), signs, practice drills, live drive (which also runs the drills: `drive?drill=ID`) | `Pages/` |
 | Practice drills: the catalogue, and drill mode in the simulation (route, staged situations, end, stars) | `Simulation/Simulation.Drills.cs` |
 | Driving simulation, AI traffic, examiner, scenario director | `Simulation/` (namespace `ElDriving.Sim`) |

@@ -7,11 +7,16 @@
 <h1>Mock theory exam</h1>
 @if (!_started)
 {
-    <p class="lead">
-        Modelled on the Moroccan theory test: <strong>@Count questions</strong> drawn from every lesson, about
-        <strong>30 seconds</strong> each, and you need <strong>@PassMark correct answers</strong> to pass. Answers are revealed at the end.
-    </p>
-    <button class="btn btn-primary btn-lg" @onclick="Start">Start the exam</button>
+    <div class="exam-intro">
+        <div>
+            <p class="lead">
+                Modelled on the Moroccan theory test: <strong>@Count questions</strong> drawn from every lesson, about
+                <strong>30 seconds</strong> each, and you need <strong>@PassMark correct answers</strong> to pass. Answers are revealed at the end.
+            </p>
+            <button class="btn btn-primary btn-lg" @onclick="Start">Start the exam</button>
+        </div>
+        <LessonIllustration LessonId="priorities" Title="Mock theory exam" />
+    </div>
 
     @if (Progress.Data.Exams.Count > 0)
     {
