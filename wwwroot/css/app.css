@@ -1339,7 +1339,28 @@ html[data-reduced-motion="true"] *::after {
 }
 .adaptive-summary p, .adaptive-prompt p { margin: .25rem 0 0; }
 .adaptive-prompt { border-color: var(--accent-line); background: linear-gradient(120deg, var(--accent-soft), var(--surface)); }
+.readiness-card {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 1rem 0;
+    padding: 1.2rem; border-color: var(--accent-line);
+    background: linear-gradient(120deg, var(--accent-soft), var(--surface));
+}
+.readiness-card h2 { margin: .25rem 0; }
+.readiness-card p { margin: .25rem 0 0; }
+.readiness-checklist { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: 1rem 0; }
+.readiness-check { display: flex; align-items: center; gap: .7rem; min-width: 0; padding: .8rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+.readiness-check > strong { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; flex: none; border: 1px solid var(--line-strong); border-radius: 50%; color: var(--muted); font-family: var(--mono); }
+.readiness-check span { display: grid; gap: .15rem; min-width: 0; }
+.readiness-check small { color: var(--muted); line-height: 1.35; }
+.readiness-check.complete > strong { border-color: var(--accent-line); color: var(--accent); }
+.progress-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; margin: 1.5rem 0; }
+.progress-section { margin: 2rem 0; }
+.progress-section-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: .8rem; }
+.progress-section-heading h2 { margin: .15rem 0 0; }
+.topic-progress-table { min-width: 600px; }
 @media (max-width: 480px) {
     .review-prompt { align-items: stretch; flex-direction: column; }
     .adaptive-summary, .adaptive-prompt { align-items: stretch; flex-direction: column; }
+    .readiness-card, .progress-section-heading { align-items: stretch; flex-direction: column; }
+    .readiness-checklist { grid-template-columns: minmax(0, 1fr); }
+    .progress-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
