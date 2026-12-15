@@ -21,6 +21,7 @@ import { setLight, resetLamps } from './drive/streets.js';
 import { audioStart, audioStop, audioUpdate, toggleMute } from './drive/audio.js';
 import { readWeather, updateWeather, resetWeather, WX } from './drive/weather.js';
 import { actionForCode } from './drive/keybindings.js';
+import { drawRouteOverview } from './drive/overview.js';
 
 const CAMERA_MODES = ['cockpit', 'chase', 'top']; // first-person by default
 
@@ -49,7 +50,7 @@ export async function start(canvas, dotnet, worldJson) {
     const world = initWorld(JSON.parse(worldJson));
     S = {
         canvas, dotnet, world, renderer,
-        keys: 0, touch: 0, paused: false, last: performance.now(), frame: null,
+        keys: 0, touch: 0, paused: false, last: performance.now(), frame: null, fullMapCanvas: null,
         raf: 0, showMap: true, camMode: 0, pad: 0, padPrev: 0, frameNo: 0,
         cam: { yaw: 0, init: false, pos: new THREE.Vector3(), lean: 0 },
         textures: [], tod: skyAt(G.hour),
@@ -118,6 +119,11 @@ export function toggleMap() {
     if (S) S.showMap = !S.showMap;
 }
 
+export function setFullMapCanvas(canvas) {
+    if (fallback) return fallback.setFullMapCanvas(canvas);
+    if (S) S.fullMapCanvas = canvas;
+}
+
 export function toggleCamera() {
     if (fallback) return fallback.toggleCamera();
     if (!S) return;
@@ -143,7 +149,14 @@ function showFallbackNotice(canvas) {
 function onKeyDown(e) {
     if (!S) return;
     audioStart();
+    if (S.fullMapCanvas && e.code === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        S.dotnet.invokeMethodAsync('CloseFullMap');
+        return;
+    }
     const k = actionForCode(e.code);
+    if (S.fullMapCanvas && k) { e.preventDefault(); return; }
     if (k === 'pause') { if (!e.repeat) S.dotnet.invokeMethodAsync('TogglePause'); e.preventDefault(); return; }
     if (k === 'map') { if (!e.repeat) toggleMap(); e.preventDefault(); return; }
     if (k === 'mute') { if (!e.repeat) S.muteNote = { muted: toggleMute(), until: performance.now() + 1500 }; e.preventDefault(); return; }
@@ -491,6 +504,7 @@ function render(f, t, dt) {
         rpm: f.p[13], gear: f.p[14], slip: f.p[15], throttle: f.p[16], weather: WX, inside: CAMERA_MODES[S.camMode] === 'cockpit' },
         S.actors.vehicles, pa + (CAMERA_MODES[S.camMode] === 'cockpit' ? S.look.yaw : 0), S.paused);
     drawMinimap(f);
+    drawRouteOverview(S.fullMapCanvas, f);
     drawHint();
     drawMuteNote();
 }

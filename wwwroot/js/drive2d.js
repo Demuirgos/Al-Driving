@@ -4,6 +4,7 @@
 
 import { G, initWorld, RegionFetcher, regionOf, cellInfo, approachControl } from './drive/worlddata.js';
 import { actionForCode } from './drive/keybindings.js';
+import { drawRouteOverview } from './drive/overview.js';
 
 const KEY = { up: 1, down: 2, left: 4, right: 8, brake: 16, sigL: 32, sigR: 64, horn: 128, belt: 256, lights: 512 };
 
@@ -19,7 +20,7 @@ export function start(canvas, dotnet, worldJson) {
     initWorld(JSON.parse(worldJson));
     S = {
         canvas, ctx: canvas.getContext('2d'), dotnet, fetcher: new RegionFetcher(dotnet),
-        keys: 0, touch: 0, paused: false, last: performance.now(), frame: null,
+        keys: 0, touch: 0, paused: false, last: performance.now(), frame: null, fullMapCanvas: null,
         cam: { x: 0, y: 0, a: 0, init: false }, headingUp: true, showMap: true,
         images: {}, raf: 0, horn: 0, audio: null, muted: false, at: null
     };
@@ -55,11 +56,19 @@ export function setPaused(p) {
 }
 
 export function toggleMap() { if (S) S.showMap = !S.showMap; }
+export function setFullMapCanvas(canvas) { if (S) S.fullMapCanvas = canvas; }
 export function toggleCamera() { if (S) S.headingUp = !S.headingUp; }
 
 function onKeyDown(e) {
     if (!S) return;
+    if (S.fullMapCanvas && e.code === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        S.dotnet.invokeMethodAsync('CloseFullMap');
+        return;
+    }
     const k = actionForCode(e.code);
+    if (S.fullMapCanvas && k) { e.preventDefault(); return; }
     if (k === 'pause') { if (!e.repeat) S.dotnet.invokeMethodAsync('TogglePause'); e.preventDefault(); return; }
     if (k === 'map') { if (!e.repeat) S.showMap = !S.showMap; e.preventDefault(); return; }
     if (k === 'camera') { if (!e.repeat) S.headingUp = !S.headingUp; e.preventDefault(); return; }
@@ -237,6 +246,7 @@ function draw(f, t) {
     // Screen-space overlays
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (S.showMap) drawMinimap(ctx, f, W, H, dpr);
+    drawRouteOverview(S.fullMapCanvas, f);
 }
 
 /**

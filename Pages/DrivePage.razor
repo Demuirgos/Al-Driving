@@ -305,6 +305,7 @@
                 }
 
                 <div class="hud-actions">
+                    <button class="btn btn-small" @onclick="OpenFullMap" aria-label="@T("Open full map")"><span aria-hidden="true">🗺️</span><span class="hud-btn-label">@T("Map")</span></button>
                     <button class="btn btn-small" @onclick="TogglePauseClick" aria-label="@T("Pause")"><Icon Name="pause" Size="16" /><span class="hud-btn-label">@T("Pause")</span></button>
                     <button class="btn btn-small btn-danger" @onclick="EndDrive" aria-label="@T("End drive")"><Icon Name="stop" Size="16" /><span class="hud-btn-label">@T("End drive")</span></button>
                 </div>
@@ -342,6 +343,27 @@
                                 <button class="btn btn-danger" @onclick="EndDrive">@T("End drive and see report")</button>
                             </div>
                         </div>
+                    </div>
+                }
+
+                @if (_fullMapOpen)
+                {
+                    <div class="full-map-overlay" role="dialog" aria-modal="true" aria-labelledby="full-map-title">
+                        <section class="full-map-panel">
+                            <header class="full-map-header">
+                                <div>
+                                    <h2 id="full-map-title">@T("Full map")</h2>
+                                    <p class="muted small">@T("Your drive is paused while you view the route.")</p>
+                                </div>
+                                <button @ref="_fullMapCloseButton" class="btn btn-small" @onclick="CloseFullMap" aria-label="@T("Close map")">@T("Close map")</button>
+                            </header>
+                            <canvas @ref="_fullMapCanvas" class="full-map-canvas" aria-label="@T("Full route map")"></canvas>
+                            <div class="full-map-legend">
+                                <span><i class="map-legend-player"></i>@T("You are here")</span>
+                                <span><i class="map-legend-destination"></i>@T("Destination")</span>
+                                <span><i class="map-legend-route"></i>@T("Route")</span>
+                            </div>
+                        </section>
                     </div>
                 }
             }
@@ -526,11 +548,14 @@
 
     private Simulation? _sim;
     private ElementReference _canvas;
+    private ElementReference _fullMapCanvas;
+    private ElementReference _fullMapCloseButton;
     private IJSObjectReference? _module;
     private DotNetObjectReference<DrivePage>? _ref;
     private System.Threading.Timer? _hudTimer;
     private readonly List<Toast> _toasts = new();
     private bool _paused, _finishing;
+    private bool _fullMapOpen, _fullMapWasPaused, _fullMapCanvasPending, _fullMapCanvasClearPending;
 
     private double SpeedKmh => Math.Abs(_sim?.Player.Speed ?? 0) * 3.6;
 
@@ -626,6 +651,48 @@
         if (!_paused) await _canvas.FocusAsync();
     }
 
+    private async Task OpenFullMap()
+    {
+        if (_phase != Phase.Driving || _module is null || _fullMapOpen) return;
+        _fullMapWasPaused = _paused;
+        _fullMapOpen = true;
+        _fullMapCanvasPending = true;
+        _fullMapCanvasClearPending = false;
+        _paused = true;
+        await _module.InvokeVoidAsync("setPaused", true);
+    }
+
+    [JSInvokable]
+    public async Task CloseFullMap()
+    {
+        if (!_fullMapOpen) return;
+        _fullMapOpen = false;
+        _fullMapCanvasPending = false;
+        _fullMapCanvasClearPending = true;
+        _paused = _fullMapWasPaused;
+        if (_module is not null)
+        {
+            await _module.InvokeVoidAsync("setPaused", _paused);
+        }
+        await InvokeAsync(StateHasChanged);
+        if (!_paused && _phase == Phase.Driving) await _canvas.FocusAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_module is null) return;
+        if (_fullMapCanvasClearPending)
+        {
+            _fullMapCanvasClearPending = false;
+            await _module.InvokeVoidAsync("setFullMapCanvas", (object?)null);
+            return;
+        }
+        if (!_fullMapCanvasPending || !_fullMapOpen) return;
+        _fullMapCanvasPending = false;
+        await _module.InvokeVoidAsync("setFullMapCanvas", _fullMapCanvas);
+        await _fullMapCloseButton.FocusAsync();
+    }
+
     private void HudTick()
     {
         if (_sim is null || _phase != Phase.Driving) return;
@@ -661,6 +728,9 @@
 
     private async Task StopLoop()
     {
+        _fullMapOpen = false;
+        _fullMapCanvasPending = false;
+        _fullMapCanvasClearPending = false;
         _hudTimer?.Dispose();
         _hudTimer = null;
         if (_module is not null)
