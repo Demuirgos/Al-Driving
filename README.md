@@ -43,6 +43,7 @@ under a sub-path, change `<base href="/">` in `wwwroot/index.html`.
 | Saved lessons, signs, quiz questions, and lesson notes | `Pages/SavedPage.razor`, `Services/ProgressService.cs` |
 | Accessibility settings (text size, contrast, reduced motion) | `Pages/SettingsPage.razor`, `wwwroot/js/accessibility.js` |
 | Missed-question review | `Pages/ReviewPage.razor`, `Components/QuizRunner.razor` |
+| Adaptive quiz practice | `Pages/AdaptivePracticePage.razor`, `Services/ProgressService.cs` |
 | Pages: home, lessons, quiz, mock exam (40 Q, 32 to pass), signs, practice drills, live drive (which also runs the drills: `drive?drill=ID`) | `Pages/` |
 | Practice drills: the catalogue, and drill mode in the simulation (route, staged situations, end, stars) | `Simulation/Simulation.Drills.cs` |
 | Driving simulation, AI traffic, examiner, scenario director | `Simulation/` (namespace `ElDriving.Sim`) |

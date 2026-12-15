@@ -1333,6 +1333,13 @@ html[data-reduced-motion="true"] *::after {
     background: linear-gradient(120deg, var(--accent-soft), var(--surface));
 }
 .review-prompt p { margin: .2rem 0 0; }
+.adaptive-summary, .adaptive-prompt {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    margin: 1rem 0; padding: 1rem 1.2rem;
+}
+.adaptive-summary p, .adaptive-prompt p { margin: .25rem 0 0; }
+.adaptive-prompt { border-color: var(--accent-line); background: linear-gradient(120deg, var(--accent-soft), var(--surface)); }
 @media (max-width: 480px) {
     .review-prompt { align-items: stretch; flex-direction: column; }
+    .adaptive-summary, .adaptive-prompt { align-items: stretch; flex-direction: column; }
 }
