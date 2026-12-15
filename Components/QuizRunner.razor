@@ -60,7 +60,10 @@ else
         <div class="result-score">@_correct / @Items.Count</div>
         <div class="result-label">@(passed ? "Passed" : "Not yet") — @percent% (pass mark @PassPercent%)</div>
         <div class="row gap">
-            <button class="btn btn-primary" @onclick="Restart">Try again</button>
+            @if (AllowRestart)
+            {
+                <button class="btn btn-primary" @onclick="Restart">Try again</button>
+            }
             @ChildContent
         </div>
     </div>
@@ -94,12 +97,13 @@ else
     [Parameter] public bool ExamMode { get; set; }
     [Parameter] public int PassPercent { get; set; } = 80;
     [Parameter] public int SecondsPerQuestion { get; set; } = 30;
+    [Parameter] public bool AllowRestart { get; set; } = true;
     [Parameter] public EventCallback<(int correct, int total)> OnFinished { get; set; }
     [Parameter] public EventCallback OnRestart { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     private int _index, _correct, _choice = -1, _timeLeft;
-    private bool _answered, _finished;
+    private bool _answered, _finished, _advancing;
     private int[] _answers = Array.Empty<int>();
     private System.Threading.Timer? _timer;
 
@@ -125,7 +129,7 @@ else
 
     private async Task Tick()
     {
-        if (_finished) return;
+        if (_finished || _advancing) return;
         _timeLeft--;
         if (_timeLeft <= 0) await Next();
         StateHasChanged();
@@ -141,6 +145,7 @@ else
 
     private async Task Choose(int idx)
     {
+        if (_finished || _advancing || (_answered && !ExamMode)) return;
         _choice = idx;
         _answers[_index] = idx;
         if (ExamMode) { await Next(); return; }
@@ -150,15 +155,24 @@ else
 
     private async Task Next()
     {
-        if (ExamMode && _answers[_index] == Items[_index].Answer) _correct++;
-        _choice = -1; _answered = false;
-        if (_index + 1 < Items.Count) { _index++; StartTimer(); }
-        else
+        if (_finished || _advancing) return;
+        _advancing = true;
+        try
         {
-            _finished = true;
-            _timer?.Dispose();
-            await OnFinished.InvokeAsync((_correct, Items.Count));
+            var question = Items[_index];
+            var isCorrect = _answers[_index] == question.Answer;
+            await Progress.RecordQuestionAnswerAsync(question.Id, isCorrect);
+            if (ExamMode && isCorrect) _correct++;
+            _choice = -1; _answered = false;
+            if (_index + 1 < Items.Count) { _index++; StartTimer(); }
+            else
+            {
+                _finished = true;
+                _timer?.Dispose();
+                await OnFinished.InvokeAsync((_correct, Items.Count));
+            }
         }
+        finally { _advancing = false; }
     }
 
     private async Task Restart()

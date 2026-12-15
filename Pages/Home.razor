@@ -51,6 +51,17 @@
     </div>
 </section>
 
+@if (Progress.Data.QuestionReview.Count > 0)
+{
+    <section class="review-prompt" aria-label="Missed questions">
+        <div>
+            <strong>@Progress.Data.QuestionReview.Count @((Progress.Data.QuestionReview.Count == 1) ? "question needs" : "questions need") another look</strong>
+            <p class="muted small">Review explanations and clear the queue by answering correctly.</p>
+        </div>
+        <a class="btn btn-primary" href="review">Review now</a>
+    </section>
+}
+
 <section class="stats">
     <div class="stat"><div class="stat-value">@Studied<span class="muted"> / @Total</span></div><div class="stat-label">lessons studied</div></div>
     <div class="stat"><div class="stat-value">@QuizzesPassed</div><div class="stat-label">quizzes passed</div></div>

@@ -40,6 +40,10 @@ public sealed class ProgressData
     public HashSet<string> BookmarkedLessons { get; set; } = new();
     public HashSet<string> BookmarkedSigns { get; set; } = new();
     public HashSet<string> BookmarkedQuestions { get; set; } = new();
+    public HashSet<string> QuestionReview { get; set; } = new();
+    public Dictionary<string, int> QuestionAttempts { get; set; } = new();
+    public Dictionary<string, int> QuestionCorrect { get; set; } = new();
+    public Dictionary<string, int> QuestionMisses { get; set; } = new();
     public Dictionary<string, string> LessonNotes { get; set; } = new();
 }
 
@@ -139,6 +143,22 @@ public sealed class ProgressService(IJSRuntime js)
         return isBookmarked;
     }
 
+    public async Task RecordQuestionAnswerAsync(string questionId, bool correct)
+    {
+        Data.QuestionAttempts[questionId] = Data.QuestionAttempts.GetValueOrDefault(questionId) + 1;
+        if (correct)
+        {
+            Data.QuestionCorrect[questionId] = Data.QuestionCorrect.GetValueOrDefault(questionId) + 1;
+            Data.QuestionReview.Remove(questionId);
+        }
+        else
+        {
+            Data.QuestionMisses[questionId] = Data.QuestionMisses.GetValueOrDefault(questionId) + 1;
+            Data.QuestionReview.Add(questionId);
+        }
+        await SaveAsync();
+    }
+
     public async Task SaveLessonNoteAsync(string lessonId, string note)
     {
         var normalized = note.Trim();
@@ -152,6 +172,8 @@ public sealed class ProgressService(IJSRuntime js)
     public bool IsSignBookmarked(string signCode) => Data.BookmarkedSigns.Contains(signCode);
 
     public bool IsQuestionBookmarked(string questionId) => Data.BookmarkedQuestions.Contains(questionId);
+
+    public int QuestionMissCount(string questionId) => Data.QuestionMisses.GetValueOrDefault(questionId);
 
     public string LessonNote(string lessonId) => Data.LessonNotes.GetValueOrDefault(lessonId, "");
 

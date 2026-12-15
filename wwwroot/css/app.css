@@ -1325,3 +1325,14 @@ html[data-reduced-motion="true"] *::after {
 .accessibility-actions { padding-top: .8rem; border-top: 1px solid var(--line); }
 .accessibility-link { gap: .4rem; }
 .accessibility-link strong { color: var(--accent); }
+.review-empty { max-width: 720px; padding: 1.25rem; }
+.review-empty h2 { margin-top: 0; }
+.review-prompt {
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 1rem 0;
+    padding: 1rem 1.2rem; border: 1px solid var(--accent-line); border-radius: var(--radius);
+    background: linear-gradient(120deg, var(--accent-soft), var(--surface));
+}
+.review-prompt p { margin: .2rem 0 0; }
+@media (max-width: 480px) {
+    .review-prompt { align-items: stretch; flex-direction: column; }
+}
