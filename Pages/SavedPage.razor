@@ -1,0 +1,111 @@
+@page "/saved"
+@inject ProgressService Progress
+
+<PageTitle>Saved study material — ElDriving</PageTitle>
+
+<div class="eyebrow">Learn · Your study list</div>
+<h1>Saved study material</h1>
+<p class="lead">Your saved lessons, road signs, and personal notes stay on this device.</p>
+
+<div class="saved-grid">
+    <section class="card saved-section">
+        <h2>Lessons</h2>
+        @if (!SavedLessons.Any())
+        {
+            <p class="muted">No saved lessons yet. Save one from its lesson page.</p>
+        }
+        else
+        {
+            @foreach (var lesson in SavedLessons)
+            {
+                <article class="saved-item">
+                    <a href="lessons/@lesson.Id"><strong>@lesson.Title</strong><span>@lesson.Summary</span></a>
+                    <button class="btn btn-ghost btn-small" aria-label="Remove @lesson.Title from saved lessons"
+                            @onclick="() => RemoveLesson(lesson.Id)">Remove</button>
+                </article>
+            }
+        }
+    </section>
+
+    <section class="card saved-section">
+        <h2>Road signs</h2>
+        @if (!SavedSigns.Any())
+        {
+            <p class="muted">No saved signs yet. Use the star on any sign card.</p>
+        }
+        else
+        {
+            @foreach (var sign in SavedSigns)
+            {
+                <article class="saved-item saved-sign">
+                    <SignIcon Code="@sign.Code" Size="48" />
+                    <a href="signs"><strong>@sign.Name</strong><span>@sign.Meaning</span></a>
+                    <button class="btn btn-ghost btn-small" aria-label="Remove @sign.Name from saved signs"
+                            @onclick="() => RemoveSign(sign.Code)">Remove</button>
+                </article>
+            }
+        }
+    </section>
+
+    <section class="card saved-section">
+        <h2>Quiz questions</h2>
+        @if (!SavedQuestions.Any())
+        {
+            <p class="muted">No saved questions yet. Save one while taking a quiz or mock exam.</p>
+        }
+        else
+        {
+            @foreach (var question in SavedQuestions)
+            {
+                <article class="saved-note">
+                    <a href="quiz/@question.LessonId"><strong>@question.Text</strong></a>
+                    <p class="muted small">@question.Explanation</p>
+                    <button class="btn btn-ghost btn-small" aria-label="Remove saved question: @question.Text"
+                            @onclick="() => RemoveQuestion(question.Id)">Remove</button>
+                </article>
+            }
+        }
+    </section>
+
+    <section class="card saved-section">
+        <h2>Personal notes</h2>
+        @if (!NotedLessons.Any())
+        {
+            <p class="muted">No notes yet. Add a reminder from any lesson page.</p>
+        }
+        else
+        {
+            @foreach (var item in NotedLessons)
+            {
+                <article class="saved-note">
+                    <a href="lessons/@item.Lesson.Id"><strong>@item.Lesson.Title</strong></a>
+                    <p>@item.Note</p>
+                </article>
+            }
+        }
+    </section>
+</div>
+
+@code {
+    private IEnumerable<Lesson> SavedLessons =>
+        Lessons.All.Where(lesson => Progress.Data.BookmarkedLessons.Contains(lesson.Id));
+
+    private IEnumerable<SignInfo> SavedSigns =>
+        Signs.All.Where(sign => Progress.Data.BookmarkedSigns.Contains(sign.Code));
+
+    private IEnumerable<Question> SavedQuestions =>
+        Questions.All.Where(question => Progress.Data.BookmarkedQuestions.Contains(question.Id));
+
+    private IEnumerable<(Lesson Lesson, string Note)> NotedLessons =>
+        Lessons.All.Where(lesson => Progress.Data.LessonNotes.ContainsKey(lesson.Id))
+            .Select(lesson => (lesson, Progress.Data.LessonNotes[lesson.Id]));
+
+    private async Task RemoveLesson(string lessonId) =>
+        await Progress.ToggleLessonBookmarkAsync(lessonId);
+
+    private async Task RemoveSign(string signCode) =>
+        await Progress.ToggleSignBookmarkAsync(signCode);
+
+    private async Task RemoveQuestion(string questionId) =>
+        await Progress.ToggleQuestionBookmarkAsync(questionId);
+}

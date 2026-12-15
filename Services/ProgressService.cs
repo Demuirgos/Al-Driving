@@ -37,6 +37,10 @@ public sealed class ProgressData
     public Dictionary<string, int> DrillBest { get; set; } = new();
     /// <summary>How many times each practice drill was driven.</summary>
     public Dictionary<string, int> DrillRuns { get; set; } = new();
+    public HashSet<string> BookmarkedLessons { get; set; } = new();
+    public HashSet<string> BookmarkedSigns { get; set; } = new();
+    public HashSet<string> BookmarkedQuestions { get; set; } = new();
+    public Dictionary<string, string> LessonNotes { get; set; } = new();
 }
 
 [JsonSerializable(typeof(ProgressData))]
@@ -110,6 +114,46 @@ public sealed class ProgressService(IJSRuntime js)
         if (stars > Data.DrillBest.GetValueOrDefault(drillId, -1)) Data.DrillBest[drillId] = stars;
         await SaveAsync();
     }
+
+    public async Task<bool> ToggleLessonBookmarkAsync(string lessonId)
+    {
+        var isBookmarked = !Data.BookmarkedLessons.Remove(lessonId);
+        if (isBookmarked) Data.BookmarkedLessons.Add(lessonId);
+        await SaveAsync();
+        return isBookmarked;
+    }
+
+    public async Task<bool> ToggleSignBookmarkAsync(string signCode)
+    {
+        var isBookmarked = !Data.BookmarkedSigns.Remove(signCode);
+        if (isBookmarked) Data.BookmarkedSigns.Add(signCode);
+        await SaveAsync();
+        return isBookmarked;
+    }
+
+    public async Task<bool> ToggleQuestionBookmarkAsync(string questionId)
+    {
+        var isBookmarked = !Data.BookmarkedQuestions.Remove(questionId);
+        if (isBookmarked) Data.BookmarkedQuestions.Add(questionId);
+        await SaveAsync();
+        return isBookmarked;
+    }
+
+    public async Task SaveLessonNoteAsync(string lessonId, string note)
+    {
+        var normalized = note.Trim();
+        if (normalized.Length == 0) Data.LessonNotes.Remove(lessonId);
+        else Data.LessonNotes[lessonId] = normalized;
+        await SaveAsync();
+    }
+
+    public bool IsLessonBookmarked(string lessonId) => Data.BookmarkedLessons.Contains(lessonId);
+
+    public bool IsSignBookmarked(string signCode) => Data.BookmarkedSigns.Contains(signCode);
+
+    public bool IsQuestionBookmarked(string questionId) => Data.BookmarkedQuestions.Contains(questionId);
+
+    public string LessonNote(string lessonId) => Data.LessonNotes.GetValueOrDefault(lessonId, "");
 
     /// <summary>Best stars in a drill, or -1 when it was never driven.</summary>
     public int DrillBest(string drillId) => Data.DrillBest.GetValueOrDefault(drillId, -1);

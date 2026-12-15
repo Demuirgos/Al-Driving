@@ -71,7 +71,7 @@
         var p when p.StartsWith("drive") && Nav.Uri.Contains("drill=") => "practice",
         var p when p.StartsWith("drive") => "drive",
         var p when p.StartsWith("practice") => "practice",
-        var p when p.StartsWith("lessons") || p.StartsWith("quiz") || p.StartsWith("signs") || p.StartsWith("exam") => "learn",
+        var p when p.StartsWith("lessons") || p.StartsWith("quiz") || p.StartsWith("signs") || p.StartsWith("exam") || p.StartsWith("saved") => "learn",
         _ => "",
     };
     private int Studied => Lessons.All.Count(l => Progress.IsStudied(l.Id));

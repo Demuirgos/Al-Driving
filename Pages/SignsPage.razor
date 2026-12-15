@@ -1,4 +1,5 @@
 @page "/signs"
+@inject ProgressService Progress
 
 <PageTitle>Road signs — ElDriving</PageTitle>
 
@@ -20,6 +21,11 @@
     {
         bool revealed = !_flash || _revealed.Contains(s.Code);
         <div class="sign-card @(revealed ? "" : "hidden-meaning")" @onclick="() => Toggle(s.Code)">
+            <button type="button" class="sign-bookmark" aria-pressed="@Progress.IsSignBookmarked(s.Code)"
+                    aria-label="@(Progress.IsSignBookmarked(s.Code) ? $"Remove {s.Name} from saved signs" : $"Save {s.Name}")"
+                    @onclick="() => ToggleBookmark(s.Code)" @onclick:stopPropagation="true">
+                @(Progress.IsSignBookmarked(s.Code) ? "★" : "☆")
+            </button>
             <SignIcon Code="@s.Code" Size="96" />
             @if (revealed)
             {
@@ -45,4 +51,6 @@
         if (!_flash) return;
         if (!_revealed.Add(code)) _revealed.Remove(code);
     }
+
+    private async Task ToggleBookmark(string code) => await Progress.ToggleSignBookmarkAsync(code);
 }

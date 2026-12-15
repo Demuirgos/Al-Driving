@@ -48,6 +48,21 @@ else
                 <ul class="keypoints">
                     @foreach (var k in _lesson.KeyPoints) { <li>@k</li> }
                 </ul>
+                <div class="lesson-personal-tools">
+                    <button class="btn btn-outline block" aria-pressed="@Progress.IsLessonBookmarked(_lesson.Id)" @onclick="ToggleBookmark">
+                        @(Progress.IsLessonBookmarked(_lesson.Id) ? "★ Saved lesson" : "☆ Save lesson")
+                    </button>
+                    <label class="field">
+                        Personal note
+                        <textarea @bind="_note" @bind:event="oninput" maxlength="1000" rows="3"
+                                  placeholder="Add a reminder for your next review"></textarea>
+                    </label>
+                    <button class="btn btn-ghost block" @onclick="SaveNote">Save note</button>
+                    @if (!string.IsNullOrEmpty(_noteMessage))
+                    {
+                        <span class="muted small" role="status">@_noteMessage</span>
+                    }
+                </div>
                 @if (ElDriving.Sim.Drills.ForLesson(_lesson.Id).ToList() is { Count: > 0 } drills)
                 {
                     <h3 class="practise-head">Practise it</h3>
@@ -79,12 +94,32 @@ else
 @code {
     [Parameter] public string Id { get; set; } = "";
     private Lesson? _lesson;
+    private string _note = "";
+    private string _noteMessage = "";
     private Lesson? Next => _lesson is null ? null : Lessons.All.FirstOrDefault(l => l.Order == _lesson.Order + 1);
 
     protected override async Task OnParametersSetAsync()
     {
         _lesson = Lessons.Get(Id);
-        if (_lesson is not null) await Progress.MarkReadAsync(_lesson.Id);
+        if (_lesson is not null)
+        {
+            _note = Progress.LessonNote(_lesson.Id);
+            _noteMessage = "";
+            await Progress.MarkReadAsync(_lesson.Id);
+        }
+    }
+
+    private async Task ToggleBookmark()
+    {
+        var saved = await Progress.ToggleLessonBookmarkAsync(_lesson!.Id);
+        _noteMessage = saved ? "Lesson saved to your study list." : "Lesson removed from your study list.";
+    }
+
+    private async Task SaveNote()
+    {
+        await Progress.SaveLessonNoteAsync(_lesson!.Id, _note);
+        _note = Progress.LessonNote(_lesson.Id);
+        _noteMessage = _note.Length == 0 ? "Note removed." : "Note saved on this device.";
     }
 
     private void TakeQuiz() => Nav.NavigateTo($"quiz/{_lesson!.Id}");
