@@ -22,6 +22,21 @@ The workflow sets `<base href>` to the repository's sub-path (or `/` for a custo
 repository), copies `index.html` to `404.html` so deep links such as `/lessons/3` open the app, and adds `.nojekyll`
 so the `_framework` folder is served. Nothing needs changing in the source.
 
+### Cloudflare Pages
+
+Create a Pages project from this repository and use:
+
+| Setting | Value |
+|---|---|
+| Production branch | `main` |
+| Build command | `./build.sh` |
+| Build output directory | `output/wwwroot` |
+
+`build.sh` installs the .NET 10 SDK and publishes the static WebAssembly app. No server runtime, environment
+variables, API tokens, or secrets are needed. Cloudflare Pages serves the app at the site root and automatically
+routes client-side paths to `index.html`; do not add a `404.html` file to the output, because Pages uses its absence
+to enable SPA fallback. The `wwwroot/_headers` file prevents the app from being embedded in third-party pages.
+
 ### Any other static host
 
 ```bash
