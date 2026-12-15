@@ -1,17 +1,18 @@
 @page "/progress"
 @inject ProgressService Progress
+@inject LocalizationService Localization
 
-<PageTitle>Learning progress — ElDriving</PageTitle>
+<PageTitle>@T("Learning progress — ElDriving")</PageTitle>
 
-<div class="eyebrow">Your learning · Progress and readiness</div>
-<h1>Learning progress</h1>
-<p class="lead">See what you’ve covered, how your quiz accuracy is changing, and what to work on next.</p>
+<div class="eyebrow">@T("Your learning · Progress and readiness")</div>
+<h1>@T("Learning progress")</h1>
+<p class="lead">@T("See what you’ve covered, how your quiz accuracy is changing, and what to work on next.")</p>
 
 <section class="card readiness-card">
     <div>
-        <div class="eyebrow">App readiness check</div>
-        <h2>@(IsReady ? "Your study checklist is complete." : "Keep building your readiness.")</h2>
-        <p class="muted small">A learning milestone, not a guarantee of passing the official exam.</p>
+        <div class="eyebrow">@T("App readiness check")</div>
+        <h2>@(IsReady ? T("Your study checklist is complete.") : T("Keep building your readiness."))</h2>
+        <p class="muted small">@T("A learning milestone, not a guarantee of passing the official exam.")</p>
     </div>
     <a class="btn btn-primary" href="@NextStepLink">@NextStepText</a>
 </section>
@@ -19,40 +20,40 @@
 <div class="readiness-checklist">
     <div class="readiness-check @(AllLessonsStudied ? "complete" : "")">
         <strong>@(AllLessonsStudied ? "✓" : "1")</strong>
-        <span><b>Study every lesson</b><small>@StudiedLessons of @Lessons.All.Count studied</small></span>
+        <span><b>@T("Study every lesson")</b><small>@Localization.Format("{0} of {1} studied", StudiedLessons, Lessons.All.Count)</small></span>
     </div>
     <div class="readiness-check @(LatestExamPassed ? "complete" : "")">
         <strong>@(LatestExamPassed ? "✓" : "2")</strong>
-        <span><b>Pass a mock exam</b><small>@LatestExamSummary</small></span>
+        <span><b>@T("Pass a mock exam")</b><small>@LatestExamSummary</small></span>
     </div>
     <div class="readiness-check @(Progress.Data.QuestionReview.Count == 0 ? "complete" : "")">
         <strong>@(Progress.Data.QuestionReview.Count == 0 ? "✓" : "3")</strong>
-        <span><b>Clear missed questions</b><small>@(Progress.Data.QuestionReview.Count == 0 ? "Nothing waiting for review" : $"{Progress.Data.QuestionReview.Count} to review")</small></span>
+        <span><b>@T("Clear missed questions")</b><small>@(Progress.Data.QuestionReview.Count == 0 ? T("Nothing waiting for review") : Localization.Format("{0} to review", Progress.Data.QuestionReview.Count))</small></span>
     </div>
 </div>
 
-<section class="progress-metrics" aria-label="Progress summary">
-    <div class="stat"><div class="stat-value">@StudyPercent%</div><div class="stat-label">lesson completion</div></div>
-    <div class="stat"><div class="stat-value">@(TotalQuestionAttempts == 0 ? "—" : $"{QuestionAccuracy}%")</div><div class="stat-label">answer accuracy</div></div>
-    <div class="stat"><div class="stat-value">@(LatestExam is null ? "—" : $"{LatestExam.Correct}/{LatestExam.Total}")</div><div class="stat-label">latest mock exam</div></div>
-    <div class="stat"><div class="stat-value">@Progress.Data.Drives.Count</div><div class="stat-label">live drives completed</div></div>
+<section class="progress-metrics" aria-label="@T("Progress summary")">
+    <div class="stat"><div class="stat-value">@StudyPercent%</div><div class="stat-label">@T("lesson completion")</div></div>
+    <div class="stat"><div class="stat-value">@(TotalQuestionAttempts == 0 ? "—" : $"{QuestionAccuracy}%")</div><div class="stat-label">@T("answer accuracy")</div></div>
+    <div class="stat"><div class="stat-value">@(LatestExam is null ? "—" : $"{LatestExam.Correct}/{LatestExam.Total}")</div><div class="stat-label">@T("latest mock exam")</div></div>
+    <div class="stat"><div class="stat-value">@Progress.Data.Drives.Count</div><div class="stat-label">@T("live drives completed")</div></div>
 </section>
 
 <section class="progress-section">
     <div class="progress-section-heading">
-        <div><div class="eyebrow">By topic</div><h2>Question accuracy</h2></div>
-        <a class="link-accent" href="adaptive">Practise weak areas →</a>
+        <div><div class="eyebrow">@T("By topic")</div><h2>@T("Question accuracy")</h2></div>
+        <a class="link-accent" href="adaptive">@T("Practise weak areas →")</a>
     </div>
     <div class="table-wrap">
         <table class="table topic-progress-table">
-            <thead><tr><th>Topic</th><th>Answers</th><th>Accuracy</th><th></th></tr></thead>
+            <thead><tr><th>@T("Topic")</th><th>@T("Answers")</th><th>@T("Accuracy")</th><th></th></tr></thead>
             <tbody>
                 @foreach (var topic in TopicScores)
                 {
                     <tr>
                         <td><a href="quiz/@topic.Lesson.Id">@topic.Lesson.Title</a></td>
                         <td>@topic.Attempts</td>
-                        <td>@(topic.Attempts == 0 ? "Not tested" : $"{topic.Accuracy}%")</td>
+                        <td>@(topic.Attempts == 0 ? T("Not tested") : $"{topic.Accuracy}%")</td>
                         <td>
                             @if (topic.Attempts > 0)
                             {
@@ -68,25 +69,25 @@
 
 <section class="progress-section">
     <div class="progress-section-heading">
-        <div><div class="eyebrow">History</div><h2>Mock exams</h2></div>
-        <a class="link-accent" href="exam">Take an exam →</a>
+        <div><div class="eyebrow">@T("History")</div><h2>@T("Mock exams")</h2></div>
+        <a class="link-accent" href="exam">@T("Take an exam →")</a>
     </div>
     @if (!Progress.Data.Exams.Any())
     {
-        <p class="muted">Your completed mock exams and scores will appear here.</p>
+        <p class="muted">@T("Your completed mock exams and scores will appear here.")</p>
     }
     else
     {
         <div class="table-wrap">
             <table class="table">
-                <thead><tr><th>Date</th><th>Score</th><th>Result</th></tr></thead>
+                <thead><tr><th>@T("Date")</th><th>@T("Score")</th><th>@T("Result")</th></tr></thead>
                 <tbody>
                     @foreach (var exam in Progress.Data.Exams.OrderByDescending(item => item.Date).Take(10))
                     {
                         <tr>
                             <td>@exam.Date.ToString("g")</td>
                             <td>@exam.Correct / @exam.Total</td>
-                            <td><span class="pill @(exam.Correct >= PassMark(exam.Total) ? "pill-ok" : "pill-danger")">@(exam.Correct >= PassMark(exam.Total) ? "Passed" : "Keep practising")</span></td>
+                            <td><span class="pill @(exam.Correct >= PassMark(exam.Total) ? "pill-ok" : "pill-danger")">@(exam.Correct >= PassMark(exam.Total) ? T("Passed") : T("Keep practising"))</span></td>
                         </tr>
                     }
                 </tbody>
@@ -97,25 +98,25 @@
 
 <section class="progress-section">
     <div class="progress-section-heading">
-        <div><div class="eyebrow">History</div><h2>Live drives</h2></div>
-        <a class="link-accent" href="drive">Start a drive →</a>
+        <div><div class="eyebrow">@T("History")</div><h2>@T("Live drives")</h2></div>
+        <a class="link-accent" href="drive">@T("Start a drive →")</a>
     </div>
     @if (!Progress.Data.Drives.Any())
     {
-        <p class="muted">Your completed drives and examiner scores will appear here.</p>
+        <p class="muted">@T("Your completed drives and examiner scores will appear here.")</p>
     }
     else
     {
         <div class="table-wrap">
             <table class="table">
-                <thead><tr><th>Date</th><th>Score</th><th>Result</th><th>Faults (E / S / M)</th></tr></thead>
+                <thead><tr><th>@T("Date")</th><th>@T("Score")</th><th>@T("Result")</th><th>@T("Faults (E / S / M)")</th></tr></thead>
                 <tbody>
                     @foreach (var drive in Progress.Data.Drives.OrderByDescending(item => item.Date).Take(10))
                     {
                         <tr>
                             <td>@drive.Date.ToString("g")</td>
                             <td>@drive.Score</td>
-                            <td><span class="pill @(drive.Passed ? "pill-ok" : "pill-danger")">@(drive.Passed ? "Passed" : "Not yet")</span></td>
+                            <td><span class="pill @(drive.Passed ? "pill-ok" : "pill-danger")">@(drive.Passed ? T("Passed") : T("Not yet"))</span></td>
                             <td>@drive.Eliminatory / @drive.Serious / @drive.Minor</td>
                         </tr>
                     }
@@ -141,15 +142,15 @@
     private bool LatestExamPassed => LatestExam is not null && LatestExam.Correct >= PassMark(LatestExam.Total);
     private bool IsReady => AllLessonsStudied && LatestExamPassed && Progress.Data.QuestionReview.Count == 0;
     private string LatestExamSummary => LatestExam is null
-        ? "No mock exam completed yet"
-        : $"{LatestExam.Correct}/{LatestExam.Total} correct · pass mark {PassMark(LatestExam.Total)}";
+        ? T("No mock exam completed yet")
+        : Localization.Format("{0}/{1} correct · pass mark {2}", LatestExam.Correct, LatestExam.Total, PassMark(LatestExam.Total));
 
     private string NextStepText =>
-        Progress.Data.QuestionReview.Count > 0 ? "Review missed questions" :
-        Lessons.All.FirstOrDefault(lesson => !Progress.IsStudied(lesson.Id)) is { } next ? $"Study: {next.Title}" :
-        !LatestExamPassed ? "Take a mock exam" :
-        IsReady ? "Start a live drive" :
-        TotalQuestionAttempts > 0 ? "Practise weak topics" : "Start a live drive";
+        Progress.Data.QuestionReview.Count > 0 ? T("Review missed questions") :
+        Lessons.All.FirstOrDefault(lesson => !Progress.IsStudied(lesson.Id)) is { } next ? Localization.Format("Study: {0}", T(next.Title)) :
+        !LatestExamPassed ? T("Take a mock exam") :
+        IsReady ? T("Start a live drive") :
+        TotalQuestionAttempts > 0 ? T("Practise weak topics") : T("Start a live drive");
 
     private string NextStepLink =>
         Progress.Data.QuestionReview.Count > 0 ? "review" :
@@ -170,4 +171,5 @@
           .ThenByDescending(topic => topic.Attempts);
 
     private static int PassMark(int total) => (int)Math.Ceiling(total * .8);
+    private string T(string source) => Localization.Translate(source);
 }

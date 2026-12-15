@@ -1,37 +1,38 @@
 @page "/saved"
 @inject ProgressService Progress
+@inject LocalizationService Localization
 
-<PageTitle>Saved study material — ElDriving</PageTitle>
+<PageTitle>@T("Saved study material — ElDriving")</PageTitle>
 
-<div class="eyebrow">Learn · Your study list</div>
-<h1>Saved study material</h1>
-<p class="lead">Your saved lessons, road signs, and personal notes stay on this device.</p>
+<div class="eyebrow">@T("Learn · Your study list")</div>
+<h1>@T("Saved study material")</h1>
+<p class="lead">@T("Your saved lessons, road signs, and personal notes stay on this device.")</p>
 
 <div class="saved-grid">
     <section class="card saved-section">
-        <h2>Lessons</h2>
+        <h2>@T("Lessons")</h2>
         @if (!SavedLessons.Any())
         {
-            <p class="muted">No saved lessons yet. Save one from its lesson page.</p>
+            <p class="muted">@T("No saved lessons yet. Save one from its lesson page.")</p>
         }
         else
         {
             @foreach (var lesson in SavedLessons)
             {
                 <article class="saved-item">
-                    <a href="lessons/@lesson.Id"><strong>@lesson.Title</strong><span>@lesson.Summary</span></a>
-                    <button class="btn btn-ghost btn-small" aria-label="Remove @lesson.Title from saved lessons"
-                            @onclick="() => RemoveLesson(lesson.Id)">Remove</button>
+                    <a href="lessons/@lesson.Id"><strong>@T(lesson.Title)</strong><span>@T(lesson.Summary)</span></a>
+                    <button class="btn btn-ghost btn-small" aria-label="@Localization.Format("Remove {0} from saved lessons", T(lesson.Title))"
+                            @onclick="() => RemoveLesson(lesson.Id)">@T("Remove")</button>
                 </article>
             }
         }
     </section>
 
     <section class="card saved-section">
-        <h2>Road signs</h2>
+        <h2>@T("Road signs")</h2>
         @if (!SavedSigns.Any())
         {
-            <p class="muted">No saved signs yet. Use the star on any sign card.</p>
+            <p class="muted">@T("No saved signs yet. Use the star on any sign card.")</p>
         }
         else
         {
@@ -39,39 +40,39 @@
             {
                 <article class="saved-item saved-sign">
                     <SignIcon Code="@sign.Code" Size="48" />
-                    <a href="signs"><strong>@sign.Name</strong><span>@sign.Meaning</span></a>
-                    <button class="btn btn-ghost btn-small" aria-label="Remove @sign.Name from saved signs"
-                            @onclick="() => RemoveSign(sign.Code)">Remove</button>
+                    <a href="signs"><strong>@Localization.SignName(sign)</strong><span>@T(sign.Meaning)</span></a>
+                    <button class="btn btn-ghost btn-small" aria-label="@Localization.Format("Remove {0} from saved signs", Localization.SignName(sign))"
+                            @onclick="() => RemoveSign(sign.Code)">@T("Remove")</button>
                 </article>
             }
         }
     </section>
 
     <section class="card saved-section">
-        <h2>Quiz questions</h2>
+        <h2>@T("Quiz questions")</h2>
         @if (!SavedQuestions.Any())
         {
-            <p class="muted">No saved questions yet. Save one while taking a quiz or mock exam.</p>
+            <p class="muted">@T("No saved questions yet. Save one while taking a quiz or mock exam.")</p>
         }
         else
         {
             @foreach (var question in SavedQuestions)
             {
                 <article class="saved-note">
-                    <a href="quiz/@question.LessonId"><strong>@question.Text</strong></a>
-                    <p class="muted small">@question.Explanation</p>
-                    <button class="btn btn-ghost btn-small" aria-label="Remove saved question: @question.Text"
-                            @onclick="() => RemoveQuestion(question.Id)">Remove</button>
+                    <a href="quiz/@question.LessonId"><strong>@T(question.Text)</strong></a>
+                    <p class="muted small">@T(question.Explanation)</p>
+                    <button class="btn btn-ghost btn-small" aria-label="@Localization.Format("Remove saved question: {0}", T(question.Text))"
+                            @onclick="() => RemoveQuestion(question.Id)">@T("Remove")</button>
                 </article>
             }
         }
     </section>
 
     <section class="card saved-section">
-        <h2>Personal notes</h2>
+        <h2>@T("Personal notes")</h2>
         @if (!NotedLessons.Any())
         {
-            <p class="muted">No notes yet. Add a reminder from any lesson page.</p>
+            <p class="muted">@T("No notes yet. Add a reminder from any lesson page.")</p>
         }
         else
         {
@@ -87,6 +88,7 @@
 </div>
 
 @code {
+    private string T(string source) => Localization.Translate(source);
     private IEnumerable<Lesson> SavedLessons =>
         Lessons.All.Where(lesson => Progress.Data.BookmarkedLessons.Contains(lesson.Id));
 

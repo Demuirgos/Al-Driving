@@ -1,36 +1,38 @@
 @page "/review"
 @inject ProgressService Progress
+@inject LocalizationService Localization
 
-<PageTitle>Review missed questions — ElDriving</PageTitle>
+<PageTitle>@T("Review missed questions — ElDriving")</PageTitle>
 
-<div class="eyebrow">Practice · Targeted review</div>
-<h1>Review missed questions</h1>
-<p class="lead">Questions you missed or skipped stay here until you answer them correctly. Each answer includes its explanation.</p>
+<div class="eyebrow">@T("Practice · Targeted review")</div>
+<h1>@T("Review missed questions")</h1>
+<p class="lead">@T("Questions you missed or skipped stay here until you answer them correctly. Each answer includes its explanation.")</p>
 
 @if (_items.Count == 0)
 {
     <section class="card review-empty">
-        <h2>You're all caught up.</h2>
-        <p class="muted">Missed questions from quizzes and mock exams will appear here for focused review.</p>
-        <a class="btn btn-primary" href="lessons">Continue learning</a>
+        <h2>@T("You're all caught up.")</h2>
+        <p class="muted">@T("Missed questions from quizzes and mock exams will appear here for focused review.")</p>
+        <a class="btn btn-primary" href="lessons">@T("Continue learning")</a>
     </section>
 }
 else
 {
-    <p class="pill pill-warn">@_items.Count @(_items.Count == 1 ? "question" : "questions") to review</p>
+    <p class="pill pill-warn">@_items.Count @T(_items.Count == 1 ? "question" : "questions") @T("to review")</p>
     <QuizRunner Items="_items" PassPercent="100" AllowRestart="false" OnFinished="Finished">
         @if (_remaining > 0)
         {
-            <button class="btn btn-primary" @onclick="ReviewRemaining">Review remaining (@_remaining)</button>
+            <button class="btn btn-primary" @onclick="ReviewRemaining">@Localization.Format("Review remaining ({0})", _remaining)</button>
         }
         else
         {
-            <span class="muted small" role="status">Great work — all missed questions are cleared.</span>
+            <span class="muted small" role="status">@T("Great work — all missed questions are cleared.")</span>
         }
     </QuizRunner>
 }
 
 @code {
+    private string T(string source) => Localization.Translate(source);
     private List<Question> _items = new();
     private int _remaining;
 

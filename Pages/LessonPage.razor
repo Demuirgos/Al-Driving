@@ -1,24 +1,25 @@
 @page "/lessons/{Id}"
 @inject ProgressService Progress
 @inject NavigationManager Nav
+@inject LocalizationService Localization
 
 @if (_lesson is null)
 {
-    <h1>Lesson not found</h1>
-    <a href="lessons">Back to lessons</a>
+    <h1>@T("Lesson not found")</h1>
+    <a href="lessons">@T("Back to lessons")</a>
 }
 else
 {
-    <PageTitle>@_lesson.Title — ElDriving</PageTitle>
-    <a class="back" href="lessons">← All lessons</a>
+    <PageTitle>@Localization.Format("{0} — ElDriving", T(_lesson.Title))</PageTitle>
+    <a class="back" href="lessons">← @T("All lessons")</a>
     <div class="lesson-header">
         <div class="lesson-emoji big">@_lesson.Emoji</div>
         <div>
-            <div class="lesson-num">Lesson @_lesson.Order of @Lessons.All.Count</div>
-            <h1>@_lesson.Title</h1>
-            <p class="lead">@_lesson.Subtitle</p>
+            <div class="lesson-num">@Localization.Format("Lesson {0} of {1}", _lesson.Order, Lessons.All.Count)</div>
+            <h1>@T(_lesson.Title)</h1>
+            <p class="lead">@T(_lesson.Subtitle)</p>
         </div>
-        <LessonIllustration LessonId="@_lesson.Id" Title="@_lesson.Title" />
+        <LessonIllustration LessonId="@_lesson.Id" Title="@T(_lesson.Title)" />
     </div>
 
     <div class="lesson-layout">
@@ -26,7 +27,7 @@ else
             @foreach (var s in _lesson.Sections)
             {
                 <section class="lesson-section">
-                    <h2>@s.Heading</h2>
+                    <h2>@T(s.Heading)</h2>
                     @if (s.Signs is { Count: > 0 })
                     {
                         <div class="sign-row">
@@ -34,7 +35,7 @@ else
                             {
                                 <figure>
                                     <SignIcon Code="@signCode" Size="72" />
-                                    <figcaption>@(Signs.Get(signCode)?.Name ?? signCode)</figcaption>
+                                    <figcaption>@(Signs.Get(signCode) is { } sign ? Localization.SignName(sign) : T(signCode))</figcaption>
                                 </figure>
                             }
                         </div>
@@ -42,24 +43,24 @@ else
                     @((MarkupString)s.Html)
                 </section>
             }
-            <ContentFeedback ContentType="lesson" ContentTitle="@_lesson.Title" />
+            <ContentFeedback ContentType="@T("lesson")" ContentTitle="@T(_lesson.Title)" />
         </article>
         <aside class="lesson-aside">
             <div class="card sticky">
-                <h3>Key points</h3>
+                <h3>@T("Key points")</h3>
                 <ul class="keypoints">
-                    @foreach (var k in _lesson.KeyPoints) { <li>@k</li> }
+                    @foreach (var k in _lesson.KeyPoints) { <li>@T(k)</li> }
                 </ul>
                 <div class="lesson-personal-tools">
                     <button class="btn btn-outline block" aria-pressed="@Progress.IsLessonBookmarked(_lesson.Id)" @onclick="ToggleBookmark">
-                        @(Progress.IsLessonBookmarked(_lesson.Id) ? "★ Saved lesson" : "☆ Save lesson")
+                        @(Progress.IsLessonBookmarked(_lesson.Id) ? $"★ {T("Saved lesson")}" : $"☆ {T("Save lesson")}")
                     </button>
                     <label class="field">
-                        Personal note
+                        @T("Personal note")
                         <textarea @bind="_note" @bind:event="oninput" maxlength="1000" rows="3"
-                                  placeholder="Add a reminder for your next review"></textarea>
+                                  placeholder="@T("Add a reminder for your next review")"></textarea>
                     </label>
-                    <button class="btn btn-ghost block" @onclick="SaveNote">Save note</button>
+                    <button class="btn btn-ghost block" @onclick="SaveNote">@T("Save note")</button>
                     @if (!string.IsNullOrEmpty(_noteMessage))
                     {
                         <span class="muted small" role="status">@_noteMessage</span>
@@ -67,26 +68,26 @@ else
                 </div>
                 @if (ElDriving.Sim.Drills.ForLesson(_lesson.Id).ToList() is { Count: > 0 } drills)
                 {
-                    <h3 class="practise-head">Practise it</h3>
+                    <h3 class="practise-head">@T("Practise it")</h3>
                     <div class="practise-list">
                         @foreach (var d in drills)
                         {
                             <a class="practise-item" href="drive?drill=@d.Id">
                                 <span class="practise-emoji">@d.Emoji</span>
-                                <span class="practise-text"><strong>@d.Title</strong><span class="muted small">~@d.Minutes min · @DrillCard.PlaceLabel(d)</span></span>
+                                <span class="practise-text"><strong>@T(d.Title)</strong><span class="muted small">~@d.Minutes min · @T(DrillCard.PlaceLabel(d))</span></span>
                                 <Stars Value="Progress.DrillBest(d.Id)" />
                             </a>
                         }
                     </div>
                 }
-                <button class="btn btn-primary block" @onclick="TakeQuiz">Take the quiz (@Questions.ForLesson(_lesson.Id).Count() questions)</button>
+                <button class="btn btn-primary block" @onclick="TakeQuiz">@Localization.Format("Take the quiz ({0} questions)", Questions.ForLesson(_lesson.Id).Count())</button>
                 @if (Next is not null)
                 {
-                    <a class="btn btn-ghost block" href="lessons/@Next.Id">Next: @Next.Title →</a>
+                    <a class="btn btn-ghost block" href="lessons/@Next.Id">@Localization.Format("Next: {0} →", T(Next.Title))</a>
                 }
                 else
                 {
-                    <a class="btn btn-ghost block" href="exam">Take the mock exam →</a>
+                    <a class="btn btn-ghost block" href="exam">@T("Take the mock exam →")</a>
                 }
             </div>
         </aside>
@@ -94,6 +95,7 @@ else
 }
 
 @code {
+    private string T(string source) => Localization.Translate(source);
     [Parameter] public string Id { get; set; } = "";
     private Lesson? _lesson;
     private string _note = "";
@@ -114,14 +116,14 @@ else
     private async Task ToggleBookmark()
     {
         var saved = await Progress.ToggleLessonBookmarkAsync(_lesson!.Id);
-        _noteMessage = saved ? "Lesson saved to your study list." : "Lesson removed from your study list.";
+        _noteMessage = saved ? T("Lesson saved to your study list.") : T("Lesson removed from your study list.");
     }
 
     private async Task SaveNote()
     {
         await Progress.SaveLessonNoteAsync(_lesson!.Id, _note);
         _note = Progress.LessonNote(_lesson.Id);
-        _noteMessage = _note.Length == 0 ? "Note removed." : "Note saved on this device.";
+        _noteMessage = _note.Length == 0 ? T("Note removed.") : T("Note saved on this device.");
     }
 
     private void TakeQuiz() => Nav.NavigateTo($"quiz/{_lesson!.Id}");

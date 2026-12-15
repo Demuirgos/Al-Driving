@@ -1,21 +1,22 @@
 @page "/"
 @inject ProgressService Progress
+@inject LocalizationService Localization
 
-<PageTitle>ElDriving — Learn the Moroccan Highway Code</PageTitle>
+<PageTitle>@T("ElDriving — Learn the Moroccan Highway Code")</PageTitle>
 
 <FirstUseGuide />
 
 <div class="page-head home-head">
     <div>
-        <div class="eyebrow"><span class="status-pulse"></span> Your driver's journey</div>
-        <h1 class="display">Know the code.<br />Own the road.</h1>
-        <p class="lead home-intro">Learn Morocco's road rules, practise real situations, and build confidence for the road.</p>
+        <div class="eyebrow"><span class="status-pulse"></span> @T("Your driver's journey")</div>
+        <h1 class="display">@T("Know the code.")<br />@T("Own the road.")</h1>
+        <p class="lead home-intro">@T("Learn Morocco's road rules, practise real situations, and build confidence for the road.")</p>
     </div>
     <div class="journey-progress home-progress">
-        <div class="progress-caption"><span>Learning progress</span><strong>@Studied <span>/ @Total</span></strong></div>
+        <div class="progress-caption"><span>@T("Learning progress")</span><strong>@Studied <span>/ @Total</span></strong></div>
         <div class="meter"><div style="width:@(Studied * 100 / Total)%"></div></div>
-        <div class="muted">@if (Studied == Total) { <span>All lessons complete — ready for the road.</span> } else { <span>@Remaining @(Remaining == 1 ? "lesson" : "lessons") left in your learning path.</span> }</div>
-        <a class="btn btn-accent" href="lessons/@Current.Id">@(Studied == Total ? $"Review lesson {Current.Order}" : $"Continue with lesson {Current.Order}") <Icon Name="chevron-right" Size="16" /></a>
+        <div class="muted">@if (Studied == Total) { <span>@T("All lessons complete — ready for the road.")</span> } else { <span>@Remaining @(Remaining == 1 ? T("lesson") : T("lessons")) @T("left in your learning path.")</span> }</div>
+        <a class="btn btn-accent" href="lessons/@Current.Id">@(Studied == Total ? T("Review lesson") : T("Continue with lesson")) @Current.Order <Icon Name="chevron-right" Size="16" /></a>
     </div>
 </div>
 
@@ -23,29 +24,29 @@
     <div class="scene-wrap">
         <NeonScene Order="@Current.Order" SignCode="@SignOf(Current)" Caption="@Chapter(Current)" Note="@Current.Title"
                    Emoji="@Current.Emoji" Chapter="@(Progress.IsStudied(Current.Id) ? "Studied ✓" : "Up next")" />
-        <div class="scene-tag">The driver's journey · @Studied of @Total studied</div>
+        <div class="scene-tag">@Localization.Format("The driver's journey · {0} of {1} studied", Studied, Total)</div>
         <div class="scene-nav">
-            <button class="round-btn" @onclick="() => Move(-1)" disabled="@(_index == 0)" aria-label="Previous lesson"><Icon Name="chevron-left" /></button>
-            <button class="round-btn" @onclick="() => Move(1)" disabled="@(_index == Total - 1)" aria-label="Next lesson"><Icon Name="chevron-right" /></button>
+            <button class="round-btn" @onclick="() => Move(-1)" disabled="@(_index == 0)" aria-label="@T("Previous lesson")"><Icon Name="chevron-left" /></button>
+            <button class="round-btn" @onclick="() => Move(1)" disabled="@(_index == Total - 1)" aria-label="@T("Next lesson")"><Icon Name="chevron-right" /></button>
         </div>
     </div>
 
     <div class="scene-info">
-        <div class="eyebrow">Lesson @Current.Order of @Total · @Chapter(Current)</div>
+        <div class="eyebrow">@Localization.Format("Lesson {0} of {1} · {2}", Current.Order, Total, T(Chapter(Current)))</div>
         <h2>@Current.Title</h2>
         <p>@Current.Summary</p>
-        <p class="muted">About @ReadingMinutes(Current) min reading · @Questions.ForLesson(Current.Id).Count() quiz questions</p>
+        <p class="muted">@Localization.Format("About {0} min reading · {1} quiz questions", ReadingMinutes(Current), Questions.ForLesson(Current.Id).Count())</p>
         <div class="scene-actions">
-            <span class="status @(Progress.IsStudied(Current.Id) ? "status-done" : "")">@(Progress.IsStudied(Current.Id) ? "Studied" : "Ready")</span>
-            <a class="btn btn-accent" href="lessons/@Current.Id">@(Progress.Data.LessonsRead.Contains(Current.Id) ? "Review" : "Start lesson")</a>
-            <a class="btn btn-outline" href="quiz/@Current.Id">Take the quiz</a>
+            <span class="status @(Progress.IsStudied(Current.Id) ? "status-done" : "")">@(Progress.IsStudied(Current.Id) ? T("Studied") : T("Ready"))</span>
+            <a class="btn btn-accent" href="lessons/@Current.Id">@(Progress.Data.LessonsRead.Contains(Current.Id) ? T("Review") : T("Start lesson"))</a>
+            <a class="btn btn-outline" href="quiz/@Current.Id">@T("Take the quiz")</a>
             @if (ElDriving.Sim.Drills.ForLesson(Current.Id).FirstOrDefault() is { } drill)
             {
-                <a class="link-accent" href="drive?drill=@drill.Id">Practise it <Icon Name="arrow-down" Size="16" Class="rot-270" /></a>
+                <a class="link-accent" href="drive?drill=@drill.Id">@T("Practise it") <Icon Name="arrow-down" Size="16" Class="rot-270" /></a>
             }
             else
             {
-                <a class="link-accent" href="drive">Drive it <Icon Name="arrow-down" Size="16" Class="rot-270" /></a>
+                <a class="link-accent" href="drive">@T("Drive it") <Icon Name="arrow-down" Size="16" Class="rot-270" /></a>
             }
         </div>
     </div>
@@ -53,44 +54,44 @@
 
 @if (Progress.Data.QuestionReview.Count > 0)
 {
-    <section class="review-prompt" aria-label="Missed questions">
+    <section class="review-prompt" aria-label="@T("Missed questions")">
         <div>
-            <strong>@Progress.Data.QuestionReview.Count @((Progress.Data.QuestionReview.Count == 1) ? "question needs" : "questions need") another look</strong>
-            <p class="muted small">Review explanations and clear the queue by answering correctly.</p>
+            <strong>@Progress.Data.QuestionReview.Count @T(Progress.Data.QuestionReview.Count == 1 ? "question needs" : "questions need") @T("another look")</strong>
+            <p class="muted small">@T("Review explanations and clear the queue by answering correctly.")</p>
         </div>
-        <a class="btn btn-primary" href="review">Review now</a>
+        <a class="btn btn-primary" href="review">@T("Review now")</a>
     </section>
 }
 
 <section class="stats">
-    <div class="stat"><div class="stat-value">@Studied<span class="muted"> / @Total</span></div><div class="stat-label">lessons studied</div></div>
-    <div class="stat"><div class="stat-value">@QuizzesPassed</div><div class="stat-label">quizzes passed</div></div>
-    <div class="stat"><div class="stat-value">@(BestExam?.ToString() ?? "—")</div><div class="stat-label">best mock exam / 40</div></div>
-    <div class="stat"><div class="stat-value">@(Progress.Data.Drives.Count == 0 ? "—" : Progress.Data.Drives.Max(d => d.Score).ToString())</div><div class="stat-label">best live-drive score</div></div>
+    <div class="stat"><div class="stat-value">@Studied<span class="muted"> / @Total</span></div><div class="stat-label">@T("lessons studied")</div></div>
+    <div class="stat"><div class="stat-value">@QuizzesPassed</div><div class="stat-label">@T("quizzes passed")</div></div>
+    <div class="stat"><div class="stat-value">@(BestExam?.ToString() ?? "—")</div><div class="stat-label">@T("best mock exam / 40")</div></div>
+    <div class="stat"><div class="stat-value">@(Progress.Data.Drives.Count == 0 ? "—" : Progress.Data.Drives.Max(d => d.Score).ToString())</div><div class="stat-label">@T("best live-drive score")</div></div>
 </section>
 
-<div class="eyebrow">How it works</div>
-<h2 class="section-title">Four steps to the road</h2>
+<div class="eyebrow">@T("How it works")</div>
+<h2 class="section-title">@T("Four steps to the road")</h2>
 <div class="steps">
-    <a class="step" href="lessons"><div class="step-n">01</div><h3>Study</h3><p>@Total focused lessons, from signs and priorities to motorways, mountain roads, bad weather and parking.</p></a>
-    <a class="step" href="lessons"><div class="step-n">02</div><h3>Quiz</h3><p>Each lesson ends with a quiz that explains every answer. The mock exam draws 40 questions; 32 are needed to pass.</p></a>
-    <a class="step" href="practice"><div class="step-n">03</div><h3>Practise</h3><p>@ElDriving.Sim.Drills.All.Count short drills, each on one skill: priority to the right, roundabouts, fog, the motorway, parallel parking… Earn three stars in each.</p></a>
-    <a class="step" href="drive"><div class="step-n">04</div><h3>Drive</h3><p>Drive from A to B in a new city. The examiner hides tests along your route, and the debrief links every remark to its rule and lesson.</p></a>
+    <a class="step" href="lessons"><div class="step-n">01</div><h3>@T("Study")</h3><p>@Localization.Format("{0} focused lessons, from signs and priorities to motorways, mountain roads, bad weather and parking.", Total)</p></a>
+    <a class="step" href="lessons"><div class="step-n">02</div><h3>@T("Quiz")</h3><p>@T("Each lesson ends with a quiz that explains every answer. The mock exam draws 40 questions; 32 are needed to pass.")</p></a>
+    <a class="step" href="practice"><div class="step-n">03</div><h3>@T("Practise")</h3><p>@Localization.Format("{0} short drills, each on one skill: priority to the right, roundabouts, fog, the motorway, parallel parking… Earn three stars in each.", ElDriving.Sim.Drills.All.Count)</p></a>
+    <a class="step" href="drive"><div class="step-n">04</div><h3>@T("Drive")</h3><p>@T("Drive from A to B in a new city. The examiner hides tests along your route, and the debrief links every remark to its rule and lesson.")</p></a>
 </div>
 
 @if (Progress.Data.Drives.Count > 0)
 {
-    <div class="eyebrow">Your drives</div>
-    <h2 class="section-title">Recent drives</h2>
+    <div class="eyebrow">@T("Your drives")</div>
+    <h2 class="section-title">@T("Recent drives")</h2>
     <div class="table-wrap">
         <table class="table">
-            <tr><th>Date</th><th>Score</th><th>Result</th><th>Faults (E / S / M)</th><th>Good decisions</th></tr>
+            <tr><th>@T("Date")</th><th>@T("Score")</th><th>@T("Result")</th><th>@T("Faults (E / S / M)")</th><th>@T("Good decisions")</th></tr>
             @foreach (var d in Progress.Data.Drives.AsEnumerable().Reverse().Take(5))
             {
                 <tr>
                     <td>@d.Date.ToString("g")</td>
                     <td>@d.Score</td>
-                    <td><span class="pill @(d.Passed ? "pill-ok" : "pill-danger")">@(d.Passed ? "Pass" : "Fail")</span></td>
+                    <td><span class="pill @(d.Passed ? "pill-ok" : "pill-danger")">@(d.Passed ? T("Pass") : T("Fail"))</span></td>
                     <td>@d.Eliminatory / @d.Serious / @d.Minor</td>
                     <td>@d.Passes</td>
                 </tr>
@@ -108,6 +109,7 @@
     private int QuizzesPassed => Progress.Data.QuizBest.Count(kv => kv.Value >= 80);
     private int? BestExam => Progress.Data.Exams.Count == 0 ? null : Progress.Data.Exams.Max(e => e.Correct);
     private Lesson Current => Lessons.All[_index];
+    private string T(string source) => Localization.Translate(source);
 
     protected override void OnInitialized()
     {

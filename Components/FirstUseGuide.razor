@@ -1,38 +1,40 @@
 @inject IJSRuntime JS
 @inject NavigationManager Nav
 @inject ProgressService Progress
+@inject LocalizationService Localization
 
 @if (_visible)
 {
     <section class="first-use-guide card" aria-labelledby="first-use-title">
         <div>
-            <div class="eyebrow">A clear route to the road</div>
-            <h2 id="first-use-title">New here? Start with the essentials.</h2>
-            <p class="muted">Learn the rules, check what you know, then practise applying them on the road.</p>
+            <div class="eyebrow">@T("A clear route to the road")</div>
+            <h2 id="first-use-title">@T("New here? Start with the essentials.")</h2>
+            <p class="muted">@T("Learn the rules, check what you know, then practise applying them on the road.")</p>
         </div>
         <div>
             <ol class="first-use-steps">
-                <li><span>01</span><div><strong>Study</strong><small>Short lessons explain the rules.</small></div></li>
-                <li><span>02</span><div><strong>Practise</strong><small>Quizzes and drills help you remember.</small></div></li>
-                <li><span>03</span><div><strong>Get road-ready</strong><small>Try a mock exam or live drive.</small></div></li>
+                <li><span>01</span><div><strong>@T("Study")</strong><small>@T("Short lessons explain the rules.")</small></div></li>
+                <li><span>02</span><div><strong>@T("Practise")</strong><small>@T("Quizzes and drills help you remember.")</small></div></li>
+                <li><span>03</span><div><strong>@T("Get road-ready")</strong><small>@T("Try a mock exam or live drive.")</small></div></li>
             </ol>
             <div class="first-use-actions">
-                <button class="btn btn-primary" @onclick="StartLessons">Start with lessons</button>
-                <button class="btn btn-ghost" @onclick="StartExam">Try a mock exam</button>
-                <button class="btn btn-ghost first-use-dismiss" @onclick="Dismiss">Dismiss guide</button>
+                <button class="btn btn-primary" @onclick="StartLessons">@T("Start with lessons")</button>
+                <button class="btn btn-ghost" @onclick="StartExam">@T("Try a mock exam")</button>
+                <button class="btn btn-ghost first-use-dismiss" @onclick="Dismiss">@T("Dismiss guide")</button>
             </div>
         </div>
     </section>
 }
 @if (_storageWarning)
 {
-    <p class="first-use-warning" role="status">This browser could not save your choice, so the guide may appear again next time.</p>
+    <p class="first-use-warning" role="status">@T("This browser could not save your choice, so the guide may appear again next time.")</p>
 }
 
 @code {
     private const string SeenKey = "eldriving.onboarding.seen.v1";
     private bool _visible;
     private bool _storageWarning;
+    private string T(string source) => Localization.Translate(source);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

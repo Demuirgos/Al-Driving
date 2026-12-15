@@ -1,46 +1,57 @@
 @page "/settings"
 @using System.Text.Json.Serialization
 @inject IJSRuntime JS
+@inject LocalizationService Localization
 
-<PageTitle>Accessibility settings — ElDriving</PageTitle>
+<PageTitle>@T("Accessibility settings — ElDriving")</PageTitle>
 
-<div class="eyebrow">Personalize · Display and motion</div>
-<h1>Accessibility settings</h1>
-<p class="lead">Adjust how the app looks and moves. These preferences are saved in this browser.</p>
+<div class="eyebrow">@T("Personalize · Display and motion")</div>
+<h1>@T("Accessibility settings")</h1>
+<p class="lead">@T("Adjust how the app looks and moves. These preferences are saved in this browser.")</p>
 
 @if (!_ready)
 {
-    <p class="muted">Loading accessibility preferences…</p>
+    <p class="muted">@T("Loading accessibility preferences…")</p>
 }
 else
 {
-    <section class="card accessibility-settings" aria-label="Accessibility preferences">
+    <section class="card accessibility-settings" aria-label="@T("Accessibility preferences")">
         <label class="field" for="text-scale">
-            <span>Text size</span>
+            <span>@T("Text size")</span>
             <select id="text-scale" value="@_preferences.TextScale" @onchange="SetTextScale">
-                <option value="normal">Default</option>
-                <option value="large">Larger</option>
-                <option value="largest">Largest</option>
+                <option value="normal">@T("Default")</option>
+                <option value="large">@T("Larger")</option>
+                <option value="largest">@T("Largest")</option>
             </select>
-            <small class="muted">Larger text also increases spacing where the layout allows.</small>
+            <small class="muted">@T("Larger text also increases spacing where the layout allows.")</small>
         </label>
 
         <label class="accessibility-toggle">
             <input type="checkbox" checked="@_preferences.HighContrast" @onchange="SetHighContrast" />
-            <span><strong>High contrast</strong><small>Increase contrast between text, surfaces, and borders.</small></span>
+            <span><strong>@T("High contrast")</strong><small>@T("Increase contrast between text, surfaces, and borders.")</small></span>
         </label>
 
         <label class="accessibility-toggle">
             <input type="checkbox" checked="@_preferences.ReducedMotion" @onchange="SetReducedMotion" />
-            <span><strong>Reduce motion</strong><small>Limit decorative transitions and animations.</small></span>
+            <span><strong>@T("Reduce motion")</strong><small>@T("Limit decorative transitions and animations.")</small></span>
+        </label>
+
+        <label class="field" for="app-language">
+            <span>@T("Language")</span>
+            <select id="app-language" value="@Localization.CurrentLanguage" @onchange="SetLanguage">
+                <option value="en">English</option>
+                <option value="fr">Français</option>
+                <option value="ar">العربية</option>
+            </select>
+            <small class="muted">@T("Choose the language used for learning content and controls.")</small>
         </label>
 
         <div class="row gap wrap accessibility-actions">
-            <button class="btn btn-ghost" @onclick="ResetDefaults">Reset display settings</button>
+            <button class="btn btn-ghost" @onclick="ResetDefaults">@T("Reset display settings")</button>
         </div>
         @if (!string.IsNullOrEmpty(_message))
         {
-            <p class="muted small" role="status">@_message</p>
+            <p class="muted small" role="status">@T(_message)</p>
         }
     </section>
 }
@@ -64,6 +75,7 @@ else
     private AccessibilityPreferences _preferences = new();
     private string _message = "";
     private bool _ready;
+    private string T(string source) => Localization.Translate(source);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -105,6 +117,14 @@ else
     {
         _preferences.ReducedMotion = args.Value is bool value && value;
         await Save();
+    }
+
+    private async Task SetLanguage(ChangeEventArgs args)
+    {
+        var saved = await Localization.SetLanguageAsync(args.Value?.ToString() ?? "en");
+        _message = saved
+            ? "Language saved on this device."
+            : "Language applies for this visit, but could not be saved in browser storage.";
     }
 
     private async Task ResetDefaults()

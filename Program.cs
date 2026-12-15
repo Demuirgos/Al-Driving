@@ -8,5 +8,6 @@ builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
 builder.Services.AddSingleton<ProgressService>();
+builder.Services.AddSingleton<LocalizationService>();
 
 await builder.Build().RunAsync();

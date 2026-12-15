@@ -3,8 +3,9 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 @inject ProgressService Progress
+@inject LocalizationService Localization
 
-<PageTitle>@(_drill is null ? "Live drive" : _drill.Title + " drill") — ElDriving</PageTitle>
+<PageTitle>@(_drill is null ? T("Live drive") : Localization.Format("{0} drill", T(_drill.Title))) — ElDriving</PageTitle>
 
 @switch (_phase)
 {
@@ -13,52 +14,52 @@
         <div class="drive-setup drill-brief">
             <div class="drive-hero drive-hero-drill">
                 <div>
-                    <a class="back" href="practice">← All drills</a>
-                    <div class="eyebrow">Practice drill · @dl?.Title</div>
+                    <a class="back" href="practice">@T("← All drills")</a>
+                    <div class="eyebrow">@T("Practice drill") · @T(dl?.Title ?? "")</div>
                     <div class="drill-title">
                         <span class="lesson-emoji big">@_drill.Emoji</span>
                         <div>
-                            <h1>@_drill.Title</h1>
+                            <h1>@T(_drill.Title)</h1>
                             <div class="drill-meta">
-                                <span>@DrillCard.PlaceLabel(_drill)</span>
-                                <span>~@_drill.Minutes min</span>
-                                @if (_drill.Reps > 0) { <span>@_drill.Reps situation@(_drill.Reps == 1 ? "" : "s")</span> }
+                                <span>@T(DrillCard.PlaceLabel(_drill))</span>
+                                <span>@Localization.Format("~{0} min", _drill.Minutes)</span>
+                                @if (_drill.Reps > 0) { <span>@Localization.Format(_drill.Reps == 1 ? "{0} situation" : "{0} situations", _drill.Reps)</span> }
                                 <Stars Value="Progress.DrillBest(_drill.Id)" />
                             </div>
                         </div>
                     </div>
                 </div>
-                <p class="drive-hero-aside">@_drill.Concept</p>
+                <p class="drive-hero-aside">@T(_drill.Concept)</p>
             </div>
 
             <div class="setup-grid">
                 <div class="card drive-card drive-task">
-                    <div class="drive-card-heading"><span class="drive-step">01</span><div><div class="eyebrow">Your objective</div><h2>Your task</h2></div></div>
-                    <p>@_drill.Goal</p>
-                    <h3>How to do it</h3>
+                    <div class="drive-card-heading"><span class="drive-step">01</span><div><div class="eyebrow">@T("Your objective")</div><h2>@T("Your task")</h2></div></div>
+                    <p>@T(_drill.Goal)</p>
+                    <h3>@T("How to do it")</h3>
                     <ol class="drill-steps">
-                        @foreach (var st in _drill.Steps) { <li>@st</li> }
+                        @foreach (var st in _drill.Steps) { <li>@T(st)</li> }
                     </ol>
                     <label class="field">
-                        <span>Training car</span>
+                        <span>@T("Training car")</span>
                         <select @bind="_carModel">
-                            <option value="@CarModel.Hatchback">Hatchback · compact and easy to manoeuvre</option>
-                            <option value="@CarModel.Sedan">Sedan · balanced everyday car</option>
-                            <option value="@CarModel.Suv">SUV · larger body and higher centre of gravity</option>
-                            <option value="@CarModel.Pickup">Pickup · long wheelbase and wider body</option>
+                            <option value="@CarModel.Hatchback">@T("Hatchback · compact and easy to manoeuvre")</option>
+                            <option value="@CarModel.Sedan">@T("Sedan · balanced everyday car")</option>
+                            <option value="@CarModel.Suv">@T("SUV · larger body and higher centre of gravity")</option>
+                            <option value="@CarModel.Pickup">@T("Pickup · long wheelbase and wider body")</option>
                         </select>
                     </label>
                     <p class="muted small">
-                        The examiner only marks what this drill is about: three stars for no fault on it.
-                        Basic rules (speed, lanes, belt, collisions) still show up as remarks.
+                        @T("The examiner only marks what this drill is about: three stars for no fault on it.")
+                        @T("Basic rules (speed, lanes, belt, collisions) still show up as remarks.")
                     </p>
                 </div>
                 <DriveSettings />
             </div>
             <DriveTutorial />
             <div class="start-bar drill-start">
-                <button class="btn btn-primary btn-lg" @onclick="StartDrive"><Icon Name="target" Size="18" /> Start the drill</button>
-                <a class="btn btn-ghost btn-lg" href="lessons/@_drill.Lesson">Read the lesson</a>
+                <button class="btn btn-primary btn-lg" @onclick="StartDrive"><Icon Name="target" Size="18" /> @T("Start the drill")</button>
+                <a class="btn btn-ghost btn-lg" href="lessons/@_drill.Lesson">@T("Read the lesson")</a>
             </div>
         </div>
         break;
@@ -67,146 +68,146 @@
         <div class="drive-setup drive-setup-page">
             <section class="drive-hero">
                 <div class="drive-hero-copy">
-                    <div class="eyebrow"><span class="status-pulse"></span> Practical test · live drive</div>
-                    <h1>Take the wheel.</h1>
-                    <p class="lead">Build a city drive around the road rules you want to practise. The examiner adds situations along the route, then scores every decision.</p>
+                    <div class="eyebrow"><span class="status-pulse"></span> @T("Practical test · live drive")</div>
+                    <h1>@T("Take the wheel.")</h1>
+                    <p class="lead">@T("Build a city drive around the road rules you want to practise. The examiner adds situations along the route, then scores every decision.")</p>
                     <div class="drive-hero-tags">
-                        <span><Icon Name="drive" Size="16" /> 3D city</span>
-                        <span><Icon Name="target" Size="16" /> Live evaluation</span>
-                        <span>@_selected.Count topics selected</span>
+                        <span><Icon Name="drive" Size="16" /> @T("3D city")</span>
+                        <span><Icon Name="target" Size="16" /> @T("Live evaluation")</span>
+                        <span>@Localization.Format("{0} topics selected", _selected.Count)</span>
                     </div>
                 </div>
                 <div class="drive-hero-panel">
                     <div class="drive-hero-panel-icon"><Icon Name="wheel" Size="30" /></div>
                     <div>
-                        <div class="eyebrow">Your session</div>
-                        <strong>@(_tour ? "Grand tour" : "City route")</strong>
-                        <span>@(_tour ? "City · motorway · country · mountains" : "A shorter route through the city")</span>
+                        <div class="eyebrow">@T("Your session")</div>
+                        <strong>@(_tour ? T("Grand tour") : T("City route"))</strong>
+                        <span>@(_tour ? T("City · motorway · country · mountains") : T("A shorter route through the city"))</span>
                     </div>
-                    <div class="drive-session-stat"><strong>@_selected.Count</strong><span>test topics</span></div>
+                    <div class="drive-session-stat"><strong>@_selected.Count</strong><span>@T("test topics")</span></div>
                 </div>
             </section>
 
             <div class="setup-grid">
                 <div class="card drive-card drive-focus">
-                    <div class="drive-card-heading"><span class="drive-step">01</span><div><div class="eyebrow">Build your assessment</div><h2>Choose what to practise</h2></div></div>
+                    <div class="drive-card-heading"><span class="drive-step">01</span><div><div class="eyebrow">@T("Build your assessment")</div><h2>@T("Choose what to practise")</h2></div></div>
                     @if (!Lessons.All.Any(l => Progress.IsStudied(l.Id)))
                     {
-                        <p class="note">You haven't studied any lessons yet, so everything is selected. You can still try — the debrief will point you to the right lesson.</p>
+                        <p class="note">@T("You haven't studied any lessons yet, so everything is selected. You can still try — the debrief will point you to the right lesson.")</p>
                     }
                     <div class="checklist">
                         @foreach (var l in Lessons.All.Where(l => Testable.Contains(l.Id)))
                         {
                             <label class="check">
                                 <input type="checkbox" checked="@_selected.Contains(l.Id)" @onchange="e => ToggleLesson(l.Id, (bool)e.Value!)" />
-                                <span>@l.Emoji @l.Title</span>
-                                @if (Progress.IsStudied(l.Id)) { <span class="pill pill-ok small">studied</span> }
+                                <span>@l.Emoji @T(l.Title)</span>
+                                @if (Progress.IsStudied(l.Id)) { <span class="pill pill-ok small">@T("studied")</span> }
                             </label>
                         }
                     </div>
-                    <p class="muted small">Basic rules (speed limits, lane position, one-way streets, signals, seat belt, collisions) are always evaluated.</p>
+                    <p class="muted small">@T("Basic rules (speed limits, lane position, one-way streets, signals, seat belt, collisions) are always evaluated.")</p>
                 </div>
 
                 <div class="card drive-card drive-options">
-                    <div class="drive-card-heading"><span class="drive-step">02</span><div><div class="eyebrow">Set the scene</div><h2>Drive settings</h2></div></div>
+                    <div class="drive-card-heading"><span class="drive-step">02</span><div><div class="eyebrow">@T("Set the scene")</div><h2>@T("Drive settings")</h2></div></div>
                     <div class="drive-options-grid">
                     <label class="field">
-                        <span>Traffic</span>
+                        <span>@T("Traffic")</span>
                         <select @bind="_traffic">
-                            <option value="1">As the city lives: busy centre and souk, quiet back streets, rush hours, Friday prayer, weekends</option>
-                            <option value="0">Quieter than usual</option>
-                            <option value="2">Busier than usual</option>
+                            <option value="1">@T("As the city lives: busy centre and souk, quiet back streets, rush hours, Friday prayer, weekends")</option>
+                            <option value="0">@T("Quieter than usual")</option>
+                            <option value="2">@T("Busier than usual")</option>
                         </select>
                     </label>
                     <label class="field">
-                        <span>Your car</span>
+                        <span>@T("Your car")</span>
                         <select @bind="_carModel">
-                            <option value="@CarModel.Hatchback">Hatchback · compact and easy to manoeuvre</option>
-                            <option value="@CarModel.Sedan">Sedan · balanced everyday car</option>
-                            <option value="@CarModel.Suv">SUV · larger body and higher centre of gravity</option>
-                            <option value="@CarModel.Pickup">Pickup · long wheelbase and wider body</option>
+                            <option value="@CarModel.Hatchback">@T("Hatchback · compact and easy to manoeuvre")</option>
+                            <option value="@CarModel.Sedan">@T("Sedan · balanced everyday car")</option>
+                            <option value="@CarModel.Suv">@T("SUV · larger body and higher centre of gravity")</option>
+                            <option value="@CarModel.Pickup">@T("Pickup · long wheelbase and wider body")</option>
                         </select>
                     </label>
                     <label class="field">
-                        <span>Route</span>
+                        <span>@T("Route")</span>
                         <select @bind="TourChoice">
-                            <option value="tour">Grand tour: big city, motorway, second city, countryside, mountain village, market town (~8 km)</option>
-                            <option value="city">Big city only (shorter)</option>
+                            <option value="tour">@T("Grand tour: big city, motorway, second city, countryside, mountain village, market town (~8 km)")</option>
+                            <option value="city">@T("Big city only (shorter)")</option>
                         </select>
                     </label>
                     <label class="field">
-                        <span>Time of day</span>
+                        <span>@T("Time of day")</span>
                         <select @bind="_tod">
-                            <option value="5">Any time: the drive picks the hour</option>
-                            <option value="0">Morning rush hour (8 h): commuters and school run</option>
-                            <option value="1">Midday: deliveries and shoppers</option>
-                            <option value="2">Evening rush hour (18 h): the busiest, low sun</option>
-                            <option value="3">Quiet Sunday morning</option>
-                            <option value="4">Night (22 h): dark streets, headlights needed</option>
+                            <option value="5">@T("Any time: the drive picks the hour")</option>
+                            <option value="0">@T("Morning rush hour (8 h): commuters and school run")</option>
+                            <option value="1">@T("Midday: deliveries and shoppers")</option>
+                            <option value="2">@T("Evening rush hour (18 h): the busiest, low sun")</option>
+                            <option value="3">@T("Quiet Sunday morning")</option>
+                            <option value="4">@T("Night (22 h): dark streets, headlights needed")</option>
                         </select>
                     </label>
                     <label class="field">
-                        <span>Day</span>
+                        <span>@T("Day")</span>
                         <select @bind="_day">
-                            <option value="0">Any day: the drive picks it</option>
-                            <option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option>
-                            <option value="4">Thursday</option><option value="5">Friday (midday prayer)</option>
-                            <option value="6">Saturday</option><option value="7">Sunday</option>
+                            <option value="0">@T("Any day: the drive picks it")</option>
+                            <option value="1">@T("Monday")</option><option value="2">@T("Tuesday")</option><option value="3">@T("Wednesday")</option>
+                            <option value="4">@T("Thursday")</option><option value="5">@T("Friday (midday prayer)")</option>
+                            <option value="6">@T("Saturday")</option><option value="7">@T("Sunday")</option>
                         </select>
                     </label>
                     <label class="field">
-                        <span>Season</span>
+                        <span>@T("Season")</span>
                         <select @bind="_season">
-                            <option value="0">Any season: the drive picks it</option>
-                            <option value="1">Winter: short days, rain, morning fog</option>
-                            <option value="2">Spring: showers</option>
-                            <option value="3">Summer: long days, chergui sand wind</option>
-                            <option value="4">Autumn: thunderstorms</option>
+                            <option value="0">@T("Any season: the drive picks it")</option>
+                            <option value="1">@T("Winter: short days, rain, morning fog")</option>
+                            <option value="2">@T("Spring: showers")</option>
+                            <option value="3">@T("Summer: long days, chergui sand wind")</option>
+                            <option value="4">@T("Autumn: thunderstorms")</option>
                         </select>
                     </label>
                     <label class="field">
-                        <span>Weather</span>
+                        <span>@T("Weather")</span>
                         <select @bind="_weather">
-                            <option value="5">🌦️ Dynamic: follows the season and the hour, and changes during the drive</option>
-                            <option value="0">☀️ Clear</option>
-                            <option value="1">🌧️ Rain: wet roads, less grip, longer stopping distances</option>
-                            <option value="2">⛈️ Thunderstorm: downpour, standing water, gusts, lightning</option>
-                            <option value="3">🌫️ Fog: banks of fog, sometimes under 60 m of visibility</option>
-                            <option value="4">🌪️ Sand wind (chergui): blowing sand, side gusts on open roads</option>
+                            <option value="5">@T("🌦️ Dynamic: follows the season and the hour, and changes during the drive")</option>
+                            <option value="0">@T("☀️ Clear")</option>
+                            <option value="1">@T("🌧️ Rain: wet roads, less grip, longer stopping distances")</option>
+                            <option value="2">@T("⛈️ Thunderstorm: downpour, standing water, gusts, lightning")</option>
+                            <option value="3">@T("🌫️ Fog: banks of fog, sometimes under 60 m of visibility")</option>
+                            <option value="4">@T("🌪️ Sand wind (chergui): blowing sand, side gusts on open roads")</option>
                         </select>
                     </label>
                     <label class="check">
                         <input type="checkbox" @bind="_dayNight" />
-                        <span>Time passes <span class="muted">(day–night cycle: one hour every 2½ minutes; traffic follows the clock)</span></span>
+                        <span>@T("Time passes") <span class="muted">@T("(day–night cycle: one hour every 2½ minutes; traffic follows the clock)")</span></span>
                     </label>
                     <label class="field">
-                        <span>Parking at the destination</span>
+                        <span>@T("Parking at the destination")</span>
                         <select @bind="_parking">
-                            <option value="3">Either, chosen by the examiner</option>
-                            <option value="1">In a bay in a car park (rangement en bataille)</option>
-                            <option value="2">Parallel, at the kerb (créneau)</option>
-                            <option value="0">None: just stop at the destination</option>
+                            <option value="3">@T("Either, chosen by the examiner")</option>
+                            <option value="1">@T("In a bay in a car park (rangement en bataille)")</option>
+                            <option value="2">@T("Parallel, at the kerb (créneau)")</option>
+                            <option value="0">@T("None: just stop at the destination")</option>
                         </select>
                     </label>
                     <label class="field">
-                        <span>Other road users</span>
+                        <span>@T("Other road users")</span>
                         <select @bind="_behaviour">
-                            <option value="0">Disciplined: everybody follows the code</option>
-                            <option value="1">Realistic: some drivers and pedestrians make mistakes</option>
-                            <option value="2">Chaotic: red-light runners, jaywalkers, forced priorities</option>
+                            <option value="0">@T("Disciplined: everybody follows the code")</option>
+                            <option value="1">@T("Realistic: some drivers and pedestrians make mistakes")</option>
+                            <option value="2">@T("Chaotic: red-light runners, jaywalkers, forced priorities")</option>
                         </select>
                     </label>
                     <label class="check">
                         <input type="checkbox" @bind="_probationary" />
-                        <span>Probationary licence <span class="muted">(permis probatoire: never above 90 km/h — art. 16)</span></span>
+                        <span>@T("Probationary licence") <span class="muted">@T("(permis probatoire: never above 90 km/h — art. 16)")</span></span>
                     </label>
                     <label class="check">
                         <input type="checkbox" @bind="_live" />
-                        <span>Show the examiner's remarks while driving <span class="muted">(turn off for exam conditions)</span></span>
+                        <span>@T("Show the examiner's remarks while driving") <span class="muted">@T("(turn off for exam conditions)")</span></span>
                     </label>
                     <label class="field">
-                        <span>City seed <span class="muted">(blank = new random city)</span></span>
-                        <input type="text" inputmode="numeric" @bind="_seedText" placeholder="e.g. 4821" />
+                        <span>@T("City seed") <span class="muted">@T("(blank = new random city)")</span></span>
+                        <input type="text" inputmode="numeric" @bind="_seedText" placeholder="@T("e.g. 4821")" />
                     </label>
                     </div>
                 </div>
@@ -214,8 +215,8 @@
             <DriveSettings />
             <DriveTutorial />
             <div class="start-bar drive-start-bar">
-                <span class="muted small">Your choices stay on this device. Controls can be changed above.</span>
-                <button class="btn btn-primary btn-lg" @onclick="StartDrive" disabled="@(_selected.Count == 0)"><Icon Name="drive" Size="18" /> Start driving</button>
+                <span class="muted small">@T("Your choices stay on this device. Controls can be changed above.")</span>
+                <button class="btn btn-primary btn-lg" @onclick="StartDrive" disabled="@(_selected.Count == 0)"><Icon Name="drive" Size="18" /> @T("Start driving")</button>
             </div>
         </div>
         break;
@@ -229,12 +230,13 @@
                 <div class="hud-gps">
                     <div class="gps-icon gps-@_sim.InstructionIcon">@GpsGlyph(_sim.InstructionIcon)</div>
                     <div>
-                        <div class="gps-kicker">Next manoeuvre</div>
-                        <div class="gps-text">@_sim.Instruction</div>
+                        <div class="gps-kicker">@T("Next manoeuvre")</div>
+                        <div class="gps-text">@TranslateInstruction(_sim.Instruction)</div>
                         <div class="gps-sub">
                             @if (_sim.LegsTotal > 1)
                             {
-                                <span>Stage @(_sim.LegsTotal - _sim.Waypoints.Count)/@_sim.LegsTotal · @_sim.LegName · </span>
+                                <span>@Localization.Format("Stage {0}/{1} · {2} · ",
+                                    _sim.LegsTotal - _sim.Waypoints.Count, _sim.LegsTotal, T(_sim.LegName))</span>
                             }
                             @($"{_sim.RemainingDistance:0} m")
                         </div>
@@ -250,15 +252,15 @@
                         }
                         <div class="street-name">@_sim.CurrentStreet</div>
                         <div class="muted small">@(FormatTime(_sim.Time)) · 🕘 @Simulation.DayNames[_sim.Weekday][..3] @ClockText(_sim.Hour)
-                            <div class="hud-traffic">🚦 @Simulation.TrafficLevelNames[_sim.TrafficLevel]@(_sim.TrafficReason is { Length: > 0 } why ? $" · {why}" : "")</div>
+                            <div class="hud-traffic">🚦 @T(Simulation.TrafficLevelNames[_sim.TrafficLevel])@(_sim.TrafficReason is { Length: > 0 } why ? $" · {T(why)}" : "")</div>
                             @if (_sim.Weather != WeatherKind.Clear || _sim.Wetness > 0.1)
                             {
-                                <span class="hud-weather"> · @Simulation.WeatherLabel(_sim.Weather)@(_sim.Visibility < 400 ? $" · 👁 {_sim.Visibility:0} m" : "")@(_sim.Wetness > 0.3 ? " · wet road" : "")</span>
+                                <span class="hud-weather"> · @T(Simulation.WeatherLabel(_sim.Weather))@(_sim.Visibility < 400 ? $" · 👁 {_sim.Visibility:0} m" : "")@(_sim.Wetness > 0.3 ? $" · {T("wet road")}" : "")</span>
                             }
                         </div>
                         @if (Live)
                         {
-                            <div class="live-judge small" title="The examiner's running score">
+                            <div class="live-judge small" title="@T("The examiner's running score")">
                                 📋 <strong>@_sim.Score</strong>
                                 @if (Count(Severity.Eliminatory) > 0) { <span class="lj elim">@Count(Severity.Eliminatory) elim.</span> }
                                 @if (Count(Severity.Serious) > 0) { <span class="lj ser">@Count(Severity.Serious) serious</span> }
@@ -274,12 +276,12 @@
                     </div>
                     <div class="tells">
                         <span class="tell @(_sim.Player.Signal == -1 ? "blink" : "")">◀</span>
-                        <span class="tell belt @(_sim.Player.Belt ? "ok" : "warn")" title="Seat belt">🔒</span>
-                        <span class="tell lights @(_sim.Player.Lights ? "on" : _sim.Darkness > 0.5 ? "warn" : "")" title="Headlights">💡</span>
+                        <span class="tell belt @(_sim.Player.Belt ? "ok" : "warn")" title="@T("Seat belt")">🔒</span>
+                        <span class="tell lights @(_sim.Player.Lights ? "on" : _sim.Darkness > 0.5 ? "warn" : "")" title="@T("Headlights")">💡</span>
                         @if (_sim.Player.Speed < -0.1) { <span class="tell gear">R</span> }
                         @if (_sim.Player.Damage.Total > 0.05)
                         {
-                            <span class="tell damage @(_sim.Player.Disabled ? "warn" : "")" title="Damage">🔧 @($"{Math.Min(100, _sim.Player.Damage.Total * 100):0}%")</span>
+                            <span class="tell damage @(_sim.Player.Disabled ? "warn" : "")" title="@T("Damage")">🔧 @($"{Math.Min(100, _sim.Player.Damage.Total * 100):0}%")</span>
                         }
                         <span class="tell @(_sim.Player.Signal == 1 ? "blink" : "")">▶</span>
                     </div>
@@ -291,8 +293,8 @@
                         @foreach (var t in _toasts)
                         {
                             <div class="toast sev-@t.Event.Severity.ToString().ToLowerInvariant()">
-                                <div class="toast-title">@SeverityIcon(t.Event.Severity) @t.Event.Title</div>
-                                <div class="toast-detail">@t.Event.Detail</div>
+                                <div class="toast-title">@SeverityIcon(t.Event.Severity) @T(t.Event.Title)</div>
+                                <div class="toast-detail">@T(t.Event.Detail)</div>
                                 @if (Simulation.ArticleOf(t.Event.Code) is { } ta)
                                 {
                                     <div class="toast-law">📖 Décret 2-10-420, @ta</div>
@@ -303,8 +305,8 @@
                 }
 
                 <div class="hud-actions">
-                    <button class="btn btn-small" @onclick="TogglePauseClick" aria-label="Pause"><Icon Name="pause" Size="16" /><span class="hud-btn-label">Pause</span></button>
-                    <button class="btn btn-small btn-danger" @onclick="EndDrive" aria-label="End drive"><Icon Name="stop" Size="16" /><span class="hud-btn-label">End drive</span></button>
+                    <button class="btn btn-small" @onclick="TogglePauseClick" aria-label="@T("Pause")"><Icon Name="pause" Size="16" /><span class="hud-btn-label">@T("Pause")</span></button>
+                    <button class="btn btn-small btn-danger" @onclick="EndDrive" aria-label="@T("End drive")"><Icon Name="stop" Size="16" /><span class="hud-btn-label">@T("End drive")</span></button>
                 </div>
 
                 <div class="touch-controls">
@@ -328,16 +330,16 @@
                 {
                     <div class="overlay">
                         <div class="overlay-card">
-                            <h2>Paused</h2>
+                            <h2>@T("Paused")</h2>
                             @if (_sim.Drill is { } pd)
                             {
-                                <p><strong>@pd.Emoji @pd.Title:</strong> @pd.Goal</p>
-                                <ol class="drill-steps">@foreach (var st in pd.Steps) { <li>@st</li> }</ol>
+                                <p><strong>@pd.Emoji @T(pd.Title):</strong> @T(pd.Goal)</p>
+                                <ol class="drill-steps">@foreach (var st in pd.Steps) { <li>@T(st)</li> }</ol>
                             }
-                            <p>Follow the route to <strong>B</strong>. Wear your belt, signal before turning, and use headlights after dark. If a parking space is marked in green, park in it and hold the handbrake to finish.</p>
+                            <p>@T("Follow the route to") <strong>B</strong>. @T("Wear your belt, signal before turning, and use headlights after dark. If a parking space is marked in green, park in it and hold the handbrake to finish.")</p>
                             <div class="row gap">
-                                <button class="btn btn-primary" @onclick="TogglePauseClick">Resume</button>
-                                <button class="btn btn-danger" @onclick="EndDrive">End drive &amp; see report</button>
+                                <button class="btn btn-primary" @onclick="TogglePauseClick">@T("Resume")</button>
+                                <button class="btn btn-danger" @onclick="EndDrive">@T("End drive and see report")</button>
                             </div>
                         </div>
                     </div>
@@ -361,56 +363,60 @@
                         <span>@_sim.Score</span>
                     </div>
                     <div>
-                        <h1>@(passed ? "Passed" : finished ? "Not passed" : "Drive ended early")</h1>
+                        <h1>@(passed ? T("Passed") : finished ? T("Not passed") : T("Drive ended early"))</h1>
                         <p class="lead">
-                            @if (!finished) { <text>You didn't reach the destination. </text> }
-                            @(Count(Severity.Eliminatory)) eliminatory · @(Count(Severity.Serious)) serious · @(Count(Severity.Minor)) minor faults ·
-                            @(Count(Severity.Pass)) good decisions — @(_sim.DistanceDriven.ToString("0")) m in @FormatTime(_sim.Time).
+                            @if (!finished) { <text>@T("You didn't reach the destination.") </text> }
+                            @Localization.Format("{0} eliminatory · {1} serious · {2} minor faults · {3} good decisions — {4} m in {5}.",
+                                Count(Severity.Eliminatory), Count(Severity.Serious), Count(Severity.Minor),
+                                Count(Severity.Pass), _sim.DistanceDriven.ToString("0"), FormatTime(_sim.Time))
                         </p>
                         <p class="muted small">
-                            To pass: reach the destination with no eliminatory fault and a score of at least 70.
-                            City seed <strong>@_sim.Config.Seed</strong> · @Simulation.DayNames[_sim.StartDay], @_sim.Season.ToString().ToLowerInvariant(), from @ClockText(_sim.StartHour) · weather: @Simulation.WeatherLabel((WeatherKind)_sim.Config.Weather).
+                            @T("To pass: reach the destination with no eliminatory fault and a score of at least 70.")
+                            @Localization.Format("City seed {0} · {1}, {2}, from {3} · weather: {4}.",
+                                _sim.Config.Seed, T(Simulation.DayNames[_sim.StartDay]),
+                                T(_sim.Season.ToString().ToLowerInvariant()), ClockText(_sim.StartHour),
+                                T(Simulation.WeatherLabel((WeatherKind)_sim.Config.Weather)))
                         </p>
                     </div>
                 </div>
 
-                <section class="debrief-next-step" aria-label="Recommended next step">
-                    <div class="eyebrow">Next best step</div>
+                <section class="debrief-next-step" aria-label="@T("Recommended next step")">
+                    <div class="eyebrow">@T("Next best step")</div>
                     @if (RecommendedFaultLesson is { } recommended)
                     {
-                        <h2>Review @recommended.Title</h2>
-                        <p class="muted">This topic had the most significant driving faults in your report. Review the rule, then practise applying it.</p>
+                        <h2>@Localization.Format("Review {0}", T(recommended.Title))</h2>
+                        <p class="muted">@T("This topic had the most significant driving faults in your report. Review the rule, then practise applying it.")</p>
                         <div class="row gap wrap">
-                            <a class="btn btn-primary" href="lessons/@recommended.Id">Review lesson</a>
+                            <a class="btn btn-primary" href="lessons/@recommended.Id">@T("Review lesson")</a>
                             @if (Drills.ForLesson(recommended.Id).FirstOrDefault() is { } recommendedDrill)
                             {
-                                <a class="btn btn-ghost" href="drive?drill=@recommendedDrill.Id">Try the related drill</a>
+                                <a class="btn btn-ghost" href="drive?drill=@recommendedDrill.Id">@T("Try the related drill")</a>
                             }
                         </div>
                     }
                     else if (Progress.Data.QuestionReview.Count > 0)
                     {
-                        <h2>Consolidate the theory</h2>
-                        <p class="muted">You have missed questions waiting for review. Clear them before your next assessment.</p>
-                        <a class="btn btn-primary" href="review">Review missed questions</a>
+                        <h2>@T("Consolidate the theory")</h2>
+                        <p class="muted">@T("You have missed questions waiting for review. Clear them before your next assessment.")</p>
+                        <a class="btn btn-primary" href="review">@T("Review missed questions")</a>
                     }
                     else
                     {
-                        <h2>@(finished ? "Keep building on this drive." : "Try the route again when you're ready.")</h2>
-                        <p class="muted">Use your progress dashboard to choose a focused next step or review your recent results.</p>
-                        <a class="btn btn-primary" href="progress">View learning progress</a>
+                        <h2>@(finished ? T("Keep building on this drive.") : T("Try the route again when you're ready."))</h2>
+                        <p class="muted">@T("Use your progress dashboard to choose a focused next step or review your recent results.")</p>
+                        <a class="btn btn-primary" href="progress">@T("View learning progress")</a>
                     }
                 </section>
 
-                <h2>Examiner's grid</h2>
+                <h2>@T("Examiner's grid")</h2>
                 <div class="grid-competence">
                     @foreach (var c in Grid())
                     {
                         <div class="comp-row comp-@c.Rating.ToLowerInvariant().Replace(" ", "-")">
-                            <div class="comp-name">@CompetenceLabel(c.Competence)</div>
-                            <div class="comp-rating">@c.Rating</div>
+                            <div class="comp-name">@T(CompetenceLabel(c.Competence))</div>
+                            <div class="comp-rating">@T(c.Rating)</div>
                             <div class="comp-detail small">
-                                @if (c.Faults.Count == 0 && c.Passes == 0) { <span class="muted">@(c.Competence == Competence.Observation && !_sim.Stats.ObservationJudged ? "Not assessed: drive in the driver's seat view so the examiner can see your head checks." : "Nothing to note.")</span> }
+                                @if (c.Faults.Count == 0 && c.Passes == 0) { <span class="muted">@(c.Competence == Competence.Observation && !_sim.Stats.ObservationJudged ? T("Not assessed: drive in the driver's seat view so the examiner can see your head checks.") : T("Nothing to note."))</span> }
                                 else
                                 {
                                     @if (c.Passes > 0) { <span class="pill pill-ok">✓ @c.Passes</span> }
@@ -424,46 +430,46 @@
                     }
                 </div>
 
-                <h2>Driving data</h2>
+                <h2>@T("Driving data")</h2>
                 <div class="stats-grid">
                     @{ var st = _sim.Stats; }
-                    <div class="stat"><div class="stat-v">@(st.MovingTime > 0 ? (_sim.DistanceDriven / st.MovingTime * 3.6).ToString("0") : "0") km/h</div><div class="stat-k">average speed (moving) · top @st.MaxKmh.ToString("0")</div></div>
-                    <div class="stat @(st.OverLimitShare > 0.05 ? "bad" : "")"><div class="stat-v">@((st.OverLimitShare * 100).ToString("0"))%</div><div class="stat-k">of driving time above the limit</div></div>
-                    <div class="stat @(st.Turns > 0 && st.TurnsSignalled < st.Turns ? "bad" : "")"><div class="stat-v">@st.TurnsSignalled / @st.Turns</div><div class="stat-k">turns signalled · @st.SignalsLate late · @st.SignalsWrong misleading</div></div>
-                    <div class="stat @(st.ObservationJudged && st.JunctionsObserved < st.Junctions ? "bad" : "")"><div class="stat-v">@(st.ObservationJudged ? $"{st.JunctionsObserved} / {st.Junctions}" : "—")</div><div class="stat-k">give-way junctions with a head check@(st.ObservationJudged ? "" : " (driver's seat view only)")</div></div>
-                    <div class="stat"><div class="stat-v">@(st.ObservationJudged ? $"{st.LaneChangesChecked} / {st.LaneChanges}" : $"{st.LaneChanges}")</div><div class="stat-k">lane changes@(st.ObservationJudged ? " with a blind-spot check" : "")</div></div>
-                    <div class="stat @(st.HarshBrakes > 2 ? "bad" : "")"><div class="stat-v">@st.HarshBrakes</div><div class="stat-k">harsh stops · hardest @st.MaxBrake.ToString("0.0") m/s²</div></div>
-                    <div class="stat @(st.MaxLatAcc > 5 ? "bad" : "")"><div class="stat-v">@((st.MaxLatAcc / 9.81).ToString("0.00")) g</div><div class="stat-k">hardest cornering · @st.HardCorners turns too fast</div></div>
-                    <div class="stat @(st.MinTimeGap < 1 ? "bad" : "")"><div class="stat-v">@(st.MinTimeGap < 99 ? st.MinTimeGap.ToString("0.0") + " s" : "—")</div><div class="stat-k">shortest time gap to the car in front</div></div>
-                    <div class="stat @(st.LaneRms > 0.5 ? "bad" : "")"><div class="stat-v">@(st.LatSamples > 0 ? (st.LaneRms * 100).ToString("0") + " cm" : "—")</div><div class="stat-k">average drift from the lane centre</div></div>
-                    <div class="stat"><div class="stat-v">@st.Overtakes</div><div class="stat-k">vehicles overtaken</div></div>
+                    <div class="stat"><div class="stat-v">@(st.MovingTime > 0 ? (_sim.DistanceDriven / st.MovingTime * 3.6).ToString("0") : "0") km/h</div><div class="stat-k">@Localization.Format("average speed (moving) · top {0}", st.MaxKmh.ToString("0"))</div></div>
+                    <div class="stat @(st.OverLimitShare > 0.05 ? "bad" : "")"><div class="stat-v">@((st.OverLimitShare * 100).ToString("0"))%</div><div class="stat-k">@T("of driving time above the limit")</div></div>
+                    <div class="stat @(st.Turns > 0 && st.TurnsSignalled < st.Turns ? "bad" : "")"><div class="stat-v">@st.TurnsSignalled / @st.Turns</div><div class="stat-k">@Localization.Format("turns signalled · {0} late · {1} misleading", st.SignalsLate, st.SignalsWrong)</div></div>
+                    <div class="stat @(st.ObservationJudged && st.JunctionsObserved < st.Junctions ? "bad" : "")"><div class="stat-v">@(st.ObservationJudged ? $"{st.JunctionsObserved} / {st.Junctions}" : "—")</div><div class="stat-k">@T("give-way junctions with a head check")@(st.ObservationJudged ? "" : T(" (driver's seat view only)"))</div></div>
+                    <div class="stat"><div class="stat-v">@(st.ObservationJudged ? $"{st.LaneChangesChecked} / {st.LaneChanges}" : $"{st.LaneChanges}")</div><div class="stat-k">@T("lane changes")@(st.ObservationJudged ? T(" with a blind-spot check") : "")</div></div>
+                    <div class="stat @(st.HarshBrakes > 2 ? "bad" : "")"><div class="stat-v">@st.HarshBrakes</div><div class="stat-k">@Localization.Format("harsh stops · hardest {0} m/s²", st.MaxBrake.ToString("0.0"))</div></div>
+                    <div class="stat @(st.MaxLatAcc > 5 ? "bad" : "")"><div class="stat-v">@((st.MaxLatAcc / 9.81).ToString("0.00")) g</div><div class="stat-k">@Localization.Format("hardest cornering · {0} turns too fast", st.HardCorners)</div></div>
+                    <div class="stat @(st.MinTimeGap < 1 ? "bad" : "")"><div class="stat-v">@(st.MinTimeGap < 99 ? st.MinTimeGap.ToString("0.0") + " s" : "—")</div><div class="stat-k">@T("shortest time gap to the car in front")</div></div>
+                    <div class="stat @(st.LaneRms > 0.5 ? "bad" : "")"><div class="stat-v">@(st.LatSamples > 0 ? (st.LaneRms * 100).ToString("0") + " cm" : "—")</div><div class="stat-k">@T("average drift from the lane centre")</div></div>
+                    <div class="stat"><div class="stat-v">@st.Overtakes</div><div class="stat-k">@T("vehicles overtaken")</div></div>
                 </div>
 
-                <h2>By lesson</h2>
+                <h2>@T("By lesson")</h2>
                 <div class="lesson-breakdown">
                     @foreach (var g in ByLesson())
                     {
                         var lesson = Lessons.Get(g.Lesson);
                         <a class="breakdown-card" href="lessons/@g.Lesson">
-                            <div class="row gap"><span class="lesson-emoji">@lesson?.Emoji</span><strong>@lesson?.Title</strong></div>
+                            <div class="row gap"><span class="lesson-emoji">@lesson?.Emoji</span><strong>@T(lesson?.Title ?? "")</strong></div>
                             <div class="row gap small">
                                 <span class="pill pill-ok">✓ @g.Passes</span>
                                 @if (g.Faults > 0) { <span class="pill pill-danger">✗ @g.Faults</span> }
                             </div>
-                            @if (g.Faults > 0) { <div class="small muted">Review this lesson →</div> }
+                            @if (g.Faults > 0) { <div class="small muted">@T("Review this lesson →")</div> }
                         </a>
                     }
                 </div>
 
-                <h2>Timeline</h2>
+                <h2>@T("Timeline")</h2>
                 <div class="timeline">
                     @foreach (var e in _sim.Events)
                     {
                         <div class="tl-item sev-@e.Severity.ToString().ToLowerInvariant()">
                             <div class="tl-time">@FormatTime(e.Time)</div>
                             <div class="tl-body">
-                                <div class="tl-title">@SeverityIcon(e.Severity) @e.Title <span class="pill small">@SeverityLabel(e.Severity)</span></div>
-                                <div class="tl-detail">@e.Detail</div>
+                                <div class="tl-title">@SeverityIcon(e.Severity) @T(e.Title) <span class="pill small">@T(SeverityLabel(e.Severity))</span></div>
+                                <div class="tl-detail">@T(e.Detail)</div>
                                 @if (Simulation.ArticleOf(e.Code) is { } la)
                                 {
                                     <div class="tl-law small muted">📖 Décret 2-10-420, @la</div>
@@ -475,13 +481,13 @@
                             </div>
                         </div>
                     }
-                    @if (_sim.Events.Count == 0) { <p class="muted">Nothing was recorded — did you move?</p> }
+                    @if (_sim.Events.Count == 0) { <p class="muted">@T("Nothing was recorded — did you move?")</p> }
                 </div>
 
                 <div class="row gap report-actions">
-                    <button class="btn btn-primary btn-lg" @onclick="() => Restart(newCity: true)">Drive again in a new city</button>
-                    <button class="btn btn-ghost btn-lg" @onclick="() => Restart(newCity: false)">Retry the same city</button>
-                    <button class="btn btn-ghost btn-lg" @onclick="() => _phase = Phase.Setup">Change settings</button>
+                    <button class="btn btn-primary btn-lg" @onclick="() => Restart(newCity: true)">@T("Drive again in a new city")</button>
+                    <button class="btn btn-ghost btn-lg" @onclick="() => Restart(newCity: false)">@T("Retry the same city")</button>
+                    <button class="btn btn-ghost btn-lg" @onclick="() => _phase = Phase.Setup">@T("Change settings")</button>
                 </div>
             }
         </div>
@@ -686,8 +692,8 @@
         @<div class="tl-item sev-@e.Severity.ToString().ToLowerInvariant()">
             <div class="tl-time">@FormatTime(e.Time)</div>
             <div class="tl-body">
-                <div class="tl-title">@SeverityIcon(e.Severity) @e.Title <span class="pill small">@SeverityLabel(e.Severity)</span></div>
-                <div class="tl-detail">@e.Detail</div>
+                <div class="tl-title">@SeverityIcon(e.Severity) @T(e.Title) <span class="pill small">@T(SeverityLabel(e.Severity))</span></div>
+                <div class="tl-detail">@T(e.Detail)</div>
                 @if (Simulation.ArticleOf(e.Code) is { } la)
                 {
                     <div class="tl-law small muted">📖 Décret 2-10-420, @la</div>
@@ -713,40 +719,40 @@
             <div class="report-head drill-head @(stars == 3 ? "pass" : "fail")">
                 <div class="drill-stars-big"><Stars Value="stars" /></div>
                 <div>
-                    <div class="eyebrow">Drill debrief · @d.Emoji @d.Title</div>
-                    <h1>@StarsHeadline(stars, done)</h1>
+                    <div class="eyebrow">@T("Drill debrief") · @d.Emoji @T(d.Title)</div>
+                    <h1>@T(StarsHeadline(stars, done))</h1>
                     <p class="lead">
-                        @if (!_sim.Finished) { <text>You stopped before the end of the drill. </text> }
-                        else if (!done) { <text>Time ran out before the end of the drill. </text> }
-                        @if (d.Reps > 0) { <text>@Math.Min(_sim.DrillDone, d.Reps) of @d.Reps situations · </text> }
-                        @(focusFaults == 0 ? "no fault" : focusFaults == 1 ? "1 fault" : $"{focusFaults} faults") on the concept · @FormatTime(_sim.Time)
+                        @if (!_sim.Finished) { <text>@T("You stopped before the end of the drill.") </text> }
+                        else if (!done) { <text>@T("Time ran out before the end of the drill.") </text> }
+                        @if (d.Reps > 0) { <text>@Localization.Format("{0} of {1} situations · ", Math.Min(_sim.DrillDone, d.Reps), d.Reps) </text> }
+                        @T(focusFaults == 0 ? "no fault" : focusFaults == 1 ? "1 fault" : "faults") @T("on the concept") · @FormatTime(_sim.Time)
                     </p>
                     <p class="muted small">
-                        ★★★ no fault on the concept · ★★ a minor fault, or the drill wasn’t finished · ★ a serious or eliminatory fault.
+                        @T("★★★ no fault on the concept · ★★ a minor fault, or the drill wasn’t finished · ★ a serious or eliminatory fault.")
                     </p>
                 </div>
             </div>
 
-            <h2>On the concept</h2>
+            <h2>@T("On the concept")</h2>
             <div class="timeline">
                 @foreach (var e in focus) { @TimelineItem(e) }
                 @if (focus.Count == 0)
                 {
-                    <p class="muted">Nothing was recorded on this concept@(_sim.Finished ? "" : ": the situations hadn’t come up yet").</p>
+                    <p class="muted">@T(_sim.Finished ? "Nothing was recorded on this concept." : "Nothing was recorded on this concept: the situations hadn’t come up yet.")</p>
                 }
             </div>
 
-            <h2>Remember</h2>
+            <h2>@T("Remember")</h2>
             <div class="card">
-                <p class="drill-concept">@d.Concept</p>
-                <ol class="drill-steps">@foreach (var st in d.Steps) { <li>@st</li> }</ol>
+                <p class="drill-concept">@T(d.Concept)</p>
+                <ol class="drill-steps">@foreach (var st in d.Steps) { <li>@T(st)</li> }</ol>
             </div>
 
             @if (other.Count > 0)
             {
                 <details class="drill-other">
-                    <summary><h2>Other remarks (@other.Count)</h2></summary>
-                    <p class="muted small">Not counted for the stars, but the examiner would note them on a real test.</p>
+                    <summary><h2>@Localization.Format("Other remarks ({0})", other.Count)</h2></summary>
+                    <p class="muted small">@T("Not counted for the stars, but the examiner would note them on a real test.")</p>
                     <div class="timeline">
                         @foreach (var e in other) { @TimelineItem(e) }
                     </div>
@@ -754,18 +760,54 @@
             }
 
             <div class="row gap report-actions">
-                <button class="btn btn-primary btn-lg" @onclick="() => Restart(newCity: true)">Try again</button>
+                <button class="btn btn-primary btn-lg" @onclick="() => Restart(newCity: true)">@T("Try again")</button>
                 @if (NextDrill is { } nd)
                 {
-                    <a class="btn btn-ghost btn-lg" href="drive?drill=@nd.Id">Next: @nd.Emoji @nd.Title</a>
+                    <a class="btn btn-ghost btn-lg" href="drive?drill=@nd.Id">@Localization.Format("Next: {0} {1}", nd.Emoji, T(nd.Title))</a>
                 }
-                <a class="btn btn-ghost btn-lg" href="practice">All drills</a>
-                <a class="btn btn-ghost btn-lg" href="lessons/@d.Lesson">📘 @lesson?.Title</a>
+                <a class="btn btn-ghost btn-lg" href="practice">@T("All drills")</a>
+                <a class="btn btn-ghost btn-lg" href="lessons/@d.Lesson">📘 @T(lesson?.Title ?? "")</a>
             </div>
         </div>
     };
 
     private int Count(Severity s) => _sim?.Events.Count(e => e.Severity == s && e.Code != "arrived") ?? 0;
+    private string T(string source) => Localization.Translate(source);
+
+    private string TranslateInstruction(string source)
+    {
+        if (Localization.CurrentLanguage == "en") return source;
+
+        var destination = System.Text.RegularExpressions.Regex.Match(source, @"^Destination ahead in (\d+) m$");
+        if (destination.Success)
+            return Localization.Format("Destination ahead in {0} m", destination.Groups[1].Value);
+
+        var roundabout = System.Text.RegularExpressions.Regex.Match(
+            source, @"^(?:In (\d+) m, at |At )the roundabout take the (\d+)(?:st|nd|rd|th) exit \((.+)\)$");
+        if (roundabout.Success)
+            return roundabout.Groups[1].Success
+                ? Localization.Format("In {0} m, at the roundabout take exit {1} toward {2}",
+                    roundabout.Groups[1].Value, roundabout.Groups[2].Value, roundabout.Groups[3].Value)
+                : Localization.Format("At the roundabout take exit {0} toward {1}",
+                    roundabout.Groups[2].Value, roundabout.Groups[3].Value);
+
+        var turn = System.Text.RegularExpressions.Regex.Match(
+            source, @"^(Now|In \d+ m), turn (right|left) onto (.+)$");
+        if (turn.Success)
+        {
+            var direction = T(turn.Groups[2].Value);
+            return turn.Groups[1].Value == "Now"
+                ? Localization.Format("Now, turn {0} onto {1}", direction, turn.Groups[3].Value)
+                : Localization.Format("In {0} m, turn {1} onto {2}",
+                    turn.Groups[1].Value[3..^2].Trim(), direction, turn.Groups[3].Value);
+        }
+
+        var straight = System.Text.RegularExpressions.Regex.Match(source, @"^Continue on (.+) for (\d+) m$");
+        if (straight.Success)
+            return Localization.Format("Continue on {0} for {1} m", straight.Groups[1].Value, straight.Groups[2].Value);
+
+        return T(source);
+    }
 
     private sealed record CompetenceRow(Competence Competence, string Rating, int Passes, List<DriveEvent> Faults);
 

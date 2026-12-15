@@ -1,6 +1,8 @@
 @inherits LayoutComponentBase
+@implements IDisposable
 @inject ProgressService Progress
 @inject NavigationManager Nav
+@inject LocalizationService Localization
 
 <div class="shell @(IsDrive ? "shell-drive" : "")">
     <header class="topbar">
@@ -8,33 +10,33 @@
             <a class="brand" href="">
                 <span class="brand-mark"><Icon Name="wheel" Size="26" /></span>
                 <span class="brand-name">eldriving</span>
-                <span class="brand-sub">Code de la route · Maroc</span>
+                <span class="brand-sub">@(Localization.CurrentLanguage == "en" ? "Code de la route · Maroc" : Localization.CurrentLanguage == "fr" ? "Code de la route · Maroc" : "مدونة السير · المغرب")</span>
             </a>
             <div class="top-actions">
                 @if (Progress.Loaded)
                 {
-                    <a class="btn btn-outline top-progress" href="progress" title="Learning progress" aria-label="Learning progress">
+                    <a class="btn btn-outline top-progress" href="progress" title="@T("Learning progress")" aria-label="@T("Learning progress")">
                         <Icon Name="book" /> <span>@Studied/@Lessons.All.Count</span>
                     </a>
                 }
-                <a class="btn btn-outline accessibility-link" href="settings" aria-label="Accessibility settings"
-                   title="Accessibility settings" aria-current="@(Path == "settings" ? "page" : null)">
-                    <strong aria-hidden="true">Aa</strong><span>Display</span>
+                <a class="btn btn-outline accessibility-link" href="settings" aria-label="@T("Accessibility settings")"
+                   title="@T("Accessibility settings")" aria-current="@(Path == "settings" ? "page" : null)">
+                    <strong aria-hidden="true">Aa</strong><span>@T("Display")</span>
                 </a>
-                <a class="btn btn-outline hide-phone" href="signs"><Icon Name="sign" /> Signs</a>
-                <a class="btn btn-outline hide-phone" href="practice"><Icon Name="target" /> Drills</a>
-                <a class="btn btn-accent" href="drive"><Icon Name="plus" /> <span>Live drive</span></a>
+                <a class="btn btn-outline hide-phone" href="signs"><Icon Name="sign" /> @T("Signs")</a>
+                <a class="btn btn-outline hide-phone" href="practice"><Icon Name="target" /> @T("Drills")</a>
+                <a class="btn btn-accent" href="drive"><Icon Name="plus" /> <span>@T("Live drive")</span></a>
             </div>
         </div>
-        <nav class="main-tabs" aria-label="Sections">
-            <a class="@(Section == "home" ? "active" : "")" href="" aria-current="@(Section == "home" ? "page" : null)">Home</a>
-            <a class="@(Section == "learn" ? "active" : "")" href="lessons" aria-current="@(Section == "learn" ? "page" : null)">Learn</a>
-            <a class="@(Section == "practice" ? "active" : "")" href="practice" aria-current="@(Section == "practice" ? "page" : null)">Practice</a>
-            <a class="@(Section == "drive" ? "active" : "")" href="drive" aria-current="@(Section == "drive" ? "page" : null)">Drive</a>
+        <nav class="main-tabs" aria-label="@T("Sections")">
+            <a class="@(Section == "home" ? "active" : "")" href="" aria-current="@(Section == "home" ? "page" : null)">@T("Home")</a>
+            <a class="@(Section == "learn" ? "active" : "")" href="lessons" aria-current="@(Section == "learn" ? "page" : null)">@T("Learn")</a>
+            <a class="@(Section == "practice" ? "active" : "")" href="practice" aria-current="@(Section == "practice" ? "page" : null)">@T("Practice")</a>
+            <a class="@(Section == "drive" ? "active" : "")" href="drive" aria-current="@(Section == "drive" ? "page" : null)">@T("Drive")</a>
         </nav>
     </header>
 
-    <main class="content">
+    <main class="content" @key="Localization.CurrentLanguage">
         @if (Section == "learn")
         {
             <LearnTabs />
@@ -45,24 +47,24 @@
         }
         else
         {
-            <p class="muted">Loading your progress…</p>
+            <p class="muted">@T("Loading your progress…")</p>
         }
     </main>
 
     @if (!IsDrive)
     {
         <footer class="footer">
-            ElDriving is an independent learning aid that runs entirely in your browser: your progress never leaves this device.
-            It is not affiliated with NARSA; always check the official Highway Code (Law 52-05) for legal details.
+            @T("ElDriving is an independent learning aid that runs entirely in your browser: your progress never leaves this device.")
+            @T("It is not affiliated with NARSA; always check the official Highway Code (Law 52-05) for legal details.")
         </footer>
     }
 
-    <nav class="tabbar" aria-label="Sections">
-        <a class="@(Section == "home" ? "active" : "")" href="" aria-current="@(Section == "home" ? "page" : null)"><Icon Name="home" Size="22" /><span>Home</span></a>
-        <a class="@(Section == "learn" && !Path.StartsWith("exam") ? "active" : "")" href="lessons" aria-current="@(Section == "learn" && !Path.StartsWith("exam") ? "page" : null)"><Icon Name="book" Size="22" /><span>Learn</span></a>
-        <a class="@(Section == "practice" ? "active" : "")" href="practice" aria-current="@(Section == "practice" ? "page" : null)"><Icon Name="target" Size="22" /><span>Practice</span></a>
-        <a class="@(Path.StartsWith("exam") ? "active" : "")" href="exam" aria-current="@(Path.StartsWith("exam") ? "page" : null)"><Icon Name="exam" Size="22" /><span>Exam</span></a>
-        <a class="@(Section == "drive" ? "active" : "")" href="drive" aria-current="@(Section == "drive" ? "page" : null)"><Icon Name="drive" Size="22" /><span>Drive</span></a>
+    <nav class="tabbar" aria-label="@T("Sections")">
+        <a class="@(Section == "home" ? "active" : "")" href="" aria-current="@(Section == "home" ? "page" : null)"><Icon Name="home" Size="22" /><span>@T("Home")</span></a>
+        <a class="@(Section == "learn" && !Path.StartsWith("exam") ? "active" : "")" href="lessons" aria-current="@(Section == "learn" && !Path.StartsWith("exam") ? "page" : null)"><Icon Name="book" Size="22" /><span>@T("Learn")</span></a>
+        <a class="@(Section == "practice" ? "active" : "")" href="practice" aria-current="@(Section == "practice" ? "page" : null)"><Icon Name="target" Size="22" /><span>@T("Practice")</span></a>
+        <a class="@(Path.StartsWith("exam") ? "active" : "")" href="exam" aria-current="@(Path.StartsWith("exam") ? "page" : null)"><Icon Name="exam" Size="22" /><span>@T("Exam")</span></a>
+        <a class="@(Section == "drive" ? "active" : "")" href="drive" aria-current="@(Section == "drive" ? "page" : null)"><Icon Name="drive" Size="22" /><span>@T("Drive")</span></a>
     </nav>
 </div>
 
@@ -79,10 +81,22 @@
         _ => "",
     };
     private int Studied => Lessons.All.Count(l => Progress.IsStudied(l.Id));
+    private string T(string source) => Localization.Translate(source);
 
     protected override async Task OnInitializedAsync()
     {
+        Localization.Changed += OnLocalizationChanged;
+        await Localization.LoadAsync();
         await Progress.LoadAsync();
-        Nav.LocationChanged += (_, _) => StateHasChanged();
+        Nav.LocationChanged += OnLocationChanged;
+    }
+
+    private void OnLocalizationChanged() => _ = InvokeAsync(StateHasChanged);
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        Localization.Changed -= OnLocalizationChanged;
+        Nav.LocationChanged -= OnLocationChanged;
     }
 }

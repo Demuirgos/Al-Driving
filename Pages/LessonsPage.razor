@@ -1,11 +1,12 @@
 @page "/lessons"
 @inject ProgressService Progress
+@inject LocalizationService Localization
 
-<PageTitle>Lessons — ElDriving</PageTitle>
+<PageTitle>@T("Lessons — ElDriving")</PageTitle>
 
-<div class="eyebrow">Learn · @Lessons.All.Count lessons</div>
-<h1>Lessons</h1>
-<p class="lead">Work through them in order or jump to what you need. A lesson counts as <em>studied</em> once you've read it or passed its quiz — studied lessons are what the live drive will test you on.</p>
+<div class="eyebrow">@Localization.Format("Learn · {0} lessons", Lessons.All.Count)</div>
+<h1>@T("Lessons")</h1>
+<p class="lead">@T("Work through them in order or jump to what you need. A lesson counts as studied once you've read it or passed its quiz — studied lessons are what the live drive will test you on.")</p>
 
 <div class="lesson-grid">
     @foreach (var l in Lessons.All)
@@ -16,17 +17,21 @@
                 <span class="lesson-emoji">@l.Emoji</span>
                 <span class="lesson-index">@l.Order.ToString("00")</span>
             </div>
-            <div class="lesson-num">Lesson @l.Order</div>
-            <h3>@l.Title</h3>
-            <p>@l.Summary</p>
+            <div class="lesson-num">@Localization.Format("Lesson {0}", l.Order)</div>
+            <h3>@T(l.Title)</h3>
+            <p>@T(l.Summary)</p>
             <div class="row gap small">
-                @if (Progress.Data.LessonsRead.Contains(l.Id)) { <span class="pill pill-ok">Read</span> }
-                @if (best >= 0) { <span class="pill @(best >= 80 ? "pill-ok" : "pill-warn")">Quiz @best%</span> }
+                @if (Progress.Data.LessonsRead.Contains(l.Id)) { <span class="pill pill-ok">@T("Read")</span> }
+                @if (best >= 0) { <span class="pill @(best >= 80 ? "pill-ok" : "pill-warn")">@Localization.Format("Quiz {0}%", best)</span> }
                 @if (Progress.Data.DriveByLesson.TryGetValue(l.Id, out var t))
                 {
-                    <span class="pill">Drive ✓@t[0] ✗@t[1]</span>
+                    <span class="pill">@Localization.Format("Drive ✓{0} ✗{1}", t[0], t[1])</span>
                 }
             </div>
+
+            @code {
+                private string T(string source) => Localization.Translate(source);
+            }
             <div class="meter meter-thin"><div style="width:@(Progress.IsStudied(l.Id) ? 100 : Progress.Data.LessonsRead.Contains(l.Id) ? 50 : 0)%"></div></div>
         </a>
     }

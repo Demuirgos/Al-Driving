@@ -1,32 +1,33 @@
 @page "/exam"
 @inject ProgressService Progress
+@inject LocalizationService Localization
 
-<PageTitle>Mock theory exam — ElDriving</PageTitle>
+<PageTitle>@T("Mock theory exam — ElDriving")</PageTitle>
 
-<div class="eyebrow">Learn · Theory test</div>
-<h1>Mock theory exam</h1>
+<div class="eyebrow">@T("Learn · Theory test")</div>
+<h1>@T("Mock theory exam")</h1>
 @if (!_started)
 {
     <div class="exam-intro">
         <div>
             <p class="lead">
-                Modelled on the Moroccan theory test: <strong>@Count questions</strong> drawn from every lesson, about
-                <strong>30 seconds</strong> each, and you need <strong>@PassMark correct answers</strong> to pass. Answers are revealed at the end.
+                @T("Modelled on the Moroccan theory test:") <strong>@Localization.Format("{0} questions", Count)</strong> @T("drawn from every lesson, about")
+                <strong>30 seconds</strong> @T("each, and you need") <strong>@Localization.Format("{0} correct answers", PassMark)</strong> @T("to pass. Answers are revealed at the end.")
             </p>
-            <button class="btn btn-primary btn-lg" @onclick="Start">Start the exam</button>
+            <button class="btn btn-primary btn-lg" @onclick="Start">@T("Start the exam")</button>
         </div>
-        <LessonIllustration LessonId="priorities" Title="Mock theory exam" />
+        <LessonIllustration LessonId="priorities" Title="@T("Mock theory exam")" />
     </div>
 
     @if (Progress.Data.Exams.Count > 0)
     {
-        <h2>Previous attempts</h2>
+        <h2>@T("Previous attempts")</h2>
         <div class="table-wrap"><table class="table">
-            <tr><th>Date</th><th>Score</th><th>Result</th></tr>
+            <tr><th>@T("Date")</th><th>@T("Score")</th><th>@T("Result")</th></tr>
             @foreach (var e in Progress.Data.Exams.AsEnumerable().Reverse().Take(10))
             {
                 <tr><td>@e.Date.ToString("g")</td><td>@e.Correct / @e.Total</td>
-                    <td><span class="pill @(e.Correct >= PassMark ? "pill-ok" : "pill-danger")">@(e.Correct >= PassMark ? "Pass" : "Fail")</span></td></tr>
+                    <td><span class="pill @(e.Correct >= PassMark ? "pill-ok" : "pill-danger")">@(e.Correct >= PassMark ? T("Pass") : T("Fail"))</span></td></tr>
             }
         </table></div>
     }
@@ -37,6 +38,7 @@ else
 }
 
 @code {
+    private string T(string source) => Localization.Translate(source);
     private int Count => Math.Min(40, Questions.All.Count);
     private int PassMark => (int)Math.Ceiling(Count * 0.8);
     private bool _started;

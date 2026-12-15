@@ -1,34 +1,35 @@
 @page "/adaptive"
 @inject ProgressService Progress
+@inject LocalizationService Localization
 
-<PageTitle>Smart practice — ElDriving</PageTitle>
+<PageTitle>@T("Smart practice — ElDriving")</PageTitle>
 
-<div class="eyebrow">Practice · Personalized questions</div>
-<h1>Smart practice</h1>
-<p class="lead">Each session prioritizes missed questions and topics where your recent accuracy is lowest. With no history yet, you’ll get a balanced starter set.</p>
+<div class="eyebrow">@T("Practice · Personalized questions")</div>
+<h1>@T("Smart practice")</h1>
+<p class="lead">@T("Each session prioritizes missed questions and topics where your recent accuracy is lowest. With no history yet, you’ll get a balanced starter set.")</p>
 
 <section class="card adaptive-summary">
     <div>
         @if (_completed)
         {
-            <strong>Session complete</strong>
+            <strong>@T("Session complete")</strong>
         }
         else
         {
-            <strong>@_items.Count questions selected</strong>
+            <strong>@Localization.Format("{0} questions selected", _items.Count)</strong>
         }
         <p class="muted small">@FocusSummary</p>
     </div>
     @if (Progress.Data.QuestionReview.Count > 0)
     {
-        <a class="btn btn-ghost" href="review">Review missed only (@Progress.Data.QuestionReview.Count)</a>
+        <a class="btn btn-ghost" href="review">@Localization.Format("Review missed only ({0})", Progress.Data.QuestionReview.Count)</a>
     }
 </section>
 
 <QuizRunner Items="_items" PassPercent="80" OnFinished="Finished" OnRestart="StartNextSession">
     @if (Progress.Data.QuestionReview.Count > 0)
     {
-        <a class="btn btn-ghost" href="review">Review missed questions (@Progress.Data.QuestionReview.Count)</a>
+        <a class="btn btn-ghost" href="review">@Localization.Format("Review missed questions ({0})", Progress.Data.QuestionReview.Count)</a>
     }
 </QuizRunner>
 
@@ -37,15 +38,16 @@
     private const int MaxPerTopic = 3;
     private List<Question> _items = new();
     private bool _completed;
+    private string T(string source) => Localization.Translate(source);
 
     private string FocusSummary
     {
         get
         {
-            if (Progress.Data.QuestionAttempts.Count == 0) return "A balanced mix from across the course.";
+            if (Progress.Data.QuestionAttempts.Count == 0) return T("A balanced mix from across the course.");
             var topics = _items.Select(question => Lessons.Get(question.LessonId)?.Title)
                 .Where(title => title is not null).Distinct().Take(3);
-            return $"Prioritizing your weaker topics: {string.Join(", ", topics)}.";
+            return Localization.Format("Prioritizing your weaker topics: {0}.", string.Join(", ", topics));
         }
     }
 

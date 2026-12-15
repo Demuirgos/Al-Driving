@@ -1,14 +1,15 @@
 @* The segmented switch between the three ways to learn. *@
 @inject NavigationManager Nav
+@inject LocalizationService Localization
 @implements IDisposable
 
-<nav class="segmented learn-tabs" aria-label="Learn">
-    <a class="@(Is("lessons", "quiz") ? "active" : "")" href="lessons">Lessons</a>
-    <a class="@(Is("signs") ? "active" : "")" href="signs">Signs</a>
-    <a class="@(Is("exam") ? "active" : "")" href="exam">Mock exam</a>
-    <a class="@(Is("saved") ? "active" : "")" href="saved">Saved</a>
-    <a class="@(Is("review") ? "active" : "")" href="review">Review</a>
-    <a class="@(Is("progress") ? "active" : "")" href="progress">Progress</a>
+<nav class="segmented learn-tabs" aria-label="@Localization.Translate("Learn")">
+    <a class="@(Is("lessons", "quiz") ? "active" : "")" href="lessons">@Localization.Translate("Lessons")</a>
+    <a class="@(Is("signs") ? "active" : "")" href="signs">@Localization.Translate("Signs")</a>
+    <a class="@(Is("exam") ? "active" : "")" href="exam">@Localization.Translate("Mock exam")</a>
+    <a class="@(Is("saved") ? "active" : "")" href="saved">@Localization.Translate("Saved")</a>
+    <a class="@(Is("review") ? "active" : "")" href="review">@Localization.Translate("Review")</a>
+    <a class="@(Is("progress") ? "active" : "")" href="progress">@Localization.Translate("Progress")</a>
 </nav>
 
 @code {

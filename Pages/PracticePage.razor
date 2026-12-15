@@ -1,28 +1,29 @@
 @page "/practice"
 @using ElDriving.Sim
 @inject ProgressService Progress
+@inject LocalizationService Localization
 
-<PageTitle>Practice drills — ElDriving</PageTitle>
+<PageTitle>@T("Practice drills — ElDriving")</PageTitle>
 
-<div class="eyebrow">Practice · @Drills.All.Count drills</div>
-<h1>Practice drills</h1>
+<div class="eyebrow">@Localization.Format("Practice · {0} drills", Drills.All.Count)</div>
+<h1>@T("Practice drills")</h1>
 <p class="lead">
-    Short drives that each teach <em>one</em> thing. The examiner sets up only that kind of situation, a few times in a row,
-    and the debrief looks at that concept alone. Earn three stars, then put it all together on a <a href="drive">live drive</a>.
+    @T("Short drives that each teach one thing. The examiner sets up only that kind of situation, a few times in a row, and the debrief looks at that concept alone. Earn three stars, then put it all together on a")
+    <a href="drive">@T("live drive")</a>.
 </p>
 
 <section class="card adaptive-prompt">
     <div>
-        <strong>Questions tailored to you</strong>
-        <p class="muted small">Practise missed questions and the topics that need more work.</p>
+        <strong>@T("Questions tailored to you")</strong>
+        <p class="muted small">@T("Practise missed questions and the topics that need more work.")</p>
     </div>
-    <a class="btn btn-primary" href="adaptive">Start smart practice</a>
+    <a class="btn btn-primary" href="adaptive">@T("Start smart practice")</a>
 </section>
 
 <div class="practice-summary">
-    <div class="stat"><div class="stat-value">@Stars3<span class="muted">/@Drills.All.Count</span></div><div class="stat-label">drills with three stars</div></div>
-    <div class="stat"><div class="stat-value">@TotalStars<span class="muted">/@(Drills.All.Count * 3)</span></div><div class="stat-label">stars earned</div></div>
-    <div class="stat"><div class="stat-value">@Progress.Data.DrillRuns.Values.Sum()</div><div class="stat-label">drills driven</div></div>
+    <div class="stat"><div class="stat-value">@Stars3<span class="muted">/@Drills.All.Count</span></div><div class="stat-label">@T("drills with three stars")</div></div>
+    <div class="stat"><div class="stat-value">@TotalStars<span class="muted">/@(Drills.All.Count * 3)</span></div><div class="stat-label">@T("stars earned")</div></div>
+    <div class="stat"><div class="stat-value">@Progress.Data.DrillRuns.Values.Sum()</div><div class="stat-label">@T("drills driven")</div></div>
 </div>
 
 @foreach (var g in Drills.All.GroupBy(d => d.Lesson).OrderBy(g => Lessons.Get(g.Key)?.Order ?? 99))
@@ -30,8 +31,8 @@
     var lesson = Lessons.Get(g.Key);
     <section class="practice-group">
         <div class="practice-group-head">
-            <h2>@lesson?.Emoji @lesson?.Title</h2>
-            <a class="link-accent small" href="lessons/@g.Key">Read the lesson <Icon Name="chevron-right" Size="14" /></a>
+            <h2>@lesson?.Emoji @T(lesson?.Title ?? "")</h2>
+            <a class="link-accent small" href="lessons/@g.Key">@T("Read the lesson") <Icon Name="chevron-right" Size="14" /></a>
         </div>
         <div class="drill-grid">
             @foreach (var d in g) { <DrillCard Drill="d" /> }
@@ -40,6 +41,7 @@
 }
 
 @code {
+    private string T(string source) => Localization.Translate(source);
     private int Stars3 => Drills.All.Count(d => Progress.DrillBest(d.Id) == 3);
     private int TotalStars => Drills.All.Sum(d => Math.Max(0, Progress.DrillBest(d.Id)));
 }

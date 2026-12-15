@@ -1,5 +1,7 @@
 @* Three stars for a practice drill; Value -1 = never driven. *@
-<span class="stars @(Value < 0 ? "stars-none" : "")" title="@(Value < 0 ? "Not driven yet" : $"Best: {Value} of 3 stars")" aria-label="@(Value < 0 ? "Not driven yet" : $"{Value} of 3 stars")">
+@inject LocalizationService Localization
+
+<span class="stars @(Value < 0 ? "stars-none" : "")" title="@(Value < 0 ? T("Not driven yet") : Localization.Format("Best: {0} of 3 stars", Value))" aria-label="@(Value < 0 ? T("Not driven yet") : Localization.Format("Best: {0} of 3 stars", Value))">
     @for (int i = 1; i <= 3; i++)
     {
         <span class="star @(i <= Value ? "on" : "")">★</span>
@@ -8,4 +10,5 @@
 
 @code {
     [Parameter] public int Value { get; set; } = -1;
+    private string T(string source) => Localization.Translate(source);
 }

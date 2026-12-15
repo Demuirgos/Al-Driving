@@ -1,9 +1,10 @@
 <a class="btn btn-ghost btn-small content-feedback" href="@IssueUrl" target="_blank" rel="noopener noreferrer">
-    Report a content correction
+    @Localization.Translate("Report a content correction")
 </a>
 
 @code {
     [Inject] private NavigationManager Navigation { get; set; } = default!;
+    [Inject] private LocalizationService Localization { get; set; } = default!;
 
     [Parameter, EditorRequired] public string ContentType { get; set; } = "";
     [Parameter, EditorRequired] public string ContentTitle { get; set; } = "";

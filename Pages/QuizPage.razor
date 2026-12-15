@@ -1,22 +1,24 @@
 @page "/quiz/{Id}"
 @inject ProgressService Progress
+@inject LocalizationService Localization
 
 @if (_lesson is null)
 {
-    <h1>Quiz not found</h1>
+    <h1>@T("Quiz not found")</h1>
 }
 else
 {
-    <PageTitle>Quiz: @_lesson.Title — ElDriving</PageTitle>
-    <a class="back" href="lessons/@_lesson.Id">← Back to the lesson</a>
-    <div class="eyebrow">Quiz · lesson @_lesson.Order</div>
-    <h1>@_lesson.Title</h1>
+    <PageTitle>@Localization.Format("Quiz: {0} — ElDriving", T(_lesson.Title))</PageTitle>
+    <a class="back" href="lessons/@_lesson.Id">← @T("Back to the lesson")</a>
+    <div class="eyebrow">@Localization.Format("Quiz · lesson {0}", _lesson.Order)</div>
+    <h1>@T(_lesson.Title)</h1>
     <QuizRunner Items="_items" PassPercent="80" OnFinished="Finished" OnRestart="Shuffle">
-        <a class="btn btn-ghost" href="drive">Test it on the road →</a>
+        <a class="btn btn-ghost" href="drive">@T("Test it on the road →")</a>
     </QuizRunner>
 }
 
 @code {
+    private string T(string source) => Localization.Translate(source);
     [Parameter] public string Id { get; set; } = "";
     private Lesson? _lesson;
     private List<Question> _items = new();

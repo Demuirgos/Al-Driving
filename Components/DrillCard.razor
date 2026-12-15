@@ -1,23 +1,25 @@
 @using ElDriving.Sim
 @inject ProgressService Progress
+@inject LocalizationService Localization
 
 <a class="drill-card @(Best == 3 ? "done" : "")" href="drive?drill=@Drill.Id">
     <div class="drill-card-top">
         <span class="lesson-emoji">@Drill.Emoji</span>
         <Stars Value="Best" />
     </div>
-    <h3>@Drill.Title</h3>
-    <p>@Drill.Concept</p>
+    <h3>@T(Drill.Title)</h3>
+    <p>@T(Drill.Concept)</p>
     <div class="drill-meta">
-        <span>@PlaceLabel(Drill)</span>
-        <span>~@Drill.Minutes min</span>
-        @if (Drill.Reps > 0) { <span>@Drill.Reps situation@(Drill.Reps == 1 ? "" : "s")</span> }
+        <span>@T(PlaceLabel(Drill))</span>
+        <span>~@Drill.Minutes @T("min")</span>
+        @if (Drill.Reps > 0) { <span>@Localization.Format(Drill.Reps == 1 ? "{0} situation" : "{0} situations", Drill.Reps)</span> }
     </div>
 </a>
 
 @code {
     [Parameter, EditorRequired] public Drill Drill { get; set; } = default!;
     private int Best => Progress.DrillBest(Drill.Id);
+    private string T(string source) => Localization.Translate(source);
 
     public static string PlaceLabel(Drill d) => d switch
     {

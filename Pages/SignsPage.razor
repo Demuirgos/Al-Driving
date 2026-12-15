@@ -1,19 +1,20 @@
 @page "/signs"
 @inject ProgressService Progress
+@inject LocalizationService Localization
 
-<PageTitle>Road signs — ElDriving</PageTitle>
+<PageTitle>@T("Road signs — ElDriving")</PageTitle>
 
-<div class="eyebrow">Learn · @Signs.All.Count signs</div>
-<h1>Road signs</h1>
-<p class="lead">Moroccan signs follow the international (Vienna) conventions. Learn the families by shape and colour first.</p>
+<div class="eyebrow">@Localization.Format("Learn · {0} signs", Signs.All.Count)</div>
+<h1>@T("Road signs")</h1>
+<p class="lead">@T("Moroccan signs follow the international (Vienna) conventions. Learn the families by shape and colour first.")</p>
 
 <div class="row gap wrap filters">
-    <button class="chip @(_cat is null ? "active" : "")" @onclick="() => _cat = null">All</button>
+    <button class="chip @(_cat is null ? "active" : "")" @onclick="() => _cat = null">@T("All")</button>
     @foreach (var c in Signs.Categories)
     {
-        <button class="chip @(_cat == c ? "active" : "")" @onclick="() => _cat = c">@c</button>
+        <button class="chip @(_cat == c ? "active" : "")" @onclick="() => _cat = c">@T(c)</button>
     }
-    <label class="check flash-toggle small"><input type="checkbox" @bind="_flash" /> Flashcards (hide meanings)</label>
+    <label class="check flash-toggle small"><input type="checkbox" @bind="_flash" /> @T("Flashcards (hide meanings)")</label>
 </div>
 
 <div class="sign-grid">
@@ -22,26 +23,27 @@
         bool revealed = !_flash || _revealed.Contains(s.Code);
         <div class="sign-card @(revealed ? "" : "hidden-meaning")" @onclick="() => Toggle(s.Code)">
             <button type="button" class="sign-bookmark" aria-pressed="@Progress.IsSignBookmarked(s.Code)"
-                    aria-label="@(Progress.IsSignBookmarked(s.Code) ? $"Remove {s.Name} from saved signs" : $"Save {s.Name}")"
+                    aria-label="@(Progress.IsSignBookmarked(s.Code) ? Localization.Format("Remove {0} from saved signs", Localization.SignName(s)) : Localization.Format("Save {0}", Localization.SignName(s)))"
                     @onclick="() => ToggleBookmark(s.Code)" @onclick:stopPropagation="true">
                 @(Progress.IsSignBookmarked(s.Code) ? "★" : "☆")
             </button>
             <SignIcon Code="@s.Code" Size="96" />
             @if (revealed)
             {
-                <h3>@s.Name</h3>
+                <h3>@Localization.SignName(s)</h3>
                 <div class="muted small"><em>@s.French</em></div>
-                <p>@s.Meaning</p>
+                <p>@T(s.Meaning)</p>
             }
             else
             {
-                <p class="muted">Tap to reveal</p>
+                <p class="muted">@T("Tap to reveal")</p>
             }
         </div>
     }
 </div>
 
 @code {
+    private string T(string source) => Localization.Translate(source);
     private string? _cat;
     private bool _flash;
     private readonly HashSet<string> _revealed = new();

@@ -1,39 +1,42 @@
 @using Microsoft.AspNetCore.Components.Web
 @implements IAsyncDisposable
 @inject IJSRuntime JS
+@inject LocalizationService Localization
 
 <details class="card drive-settings">
     <summary class="drive-settings-summary">
         <span>
-            <span class="eyebrow">Personalize</span>
-            <strong>Driving controls</strong>
-            <small>Rebind keyboard keys · saved on this device</small>
+            <span class="eyebrow">@T("Personalize")</span>
+            <strong>@T("Driving controls")</strong>
+            <small>@T("Rebind keyboard keys · saved on this device")</small>
         </span>
-        <span class="settings-toggle">@(_ready ? "Customize" : "Loading…")</span>
+        <span class="settings-toggle">@(_ready ? T("Customize") : T("Loading…"))</span>
     </summary>
 
     @if (_ready)
     {
-        <p class="muted small drive-settings-hint">Select a key, then press the key you want. Duplicate assignments are blocked. Touch and gamepad controls are unchanged.</p>
+        <p class="muted small drive-settings-hint">@T("Select a key, then press the key you want. Duplicate assignments are blocked. Touch and gamepad controls are unchanged.")</p>
         <div class="binding-groups">
             @foreach (var group in Groups)
             {
                 <section class="binding-group">
-                    <h3>@group.Title</h3>
+                    <h3>@T(group.Title)</h3>
                     <div class="binding-list">
                         @foreach (var binding in group.Bindings)
                         {
                             var keys = _bindings.GetValueOrDefault(binding.Id) ?? Array.Empty<string>();
                             <div class="binding-row">
-                                <span>@binding.Label</span>
+                                <span>@T(binding.Label)</span>
                                 <button type="button"
                                         class="key-binding @(_capturing == binding.Id ? "capturing" : "")"
-                                        aria-label="@(_capturing == binding.Id ? $"Press a key for {binding.Label}" : $"Rebind {binding.Label}, currently {DisplayKeys(keys)}")"
+                                        aria-label="@(_capturing == binding.Id
+                                            ? Localization.Format("Press a key for {0}", T(binding.Label))
+                                            : Localization.Format("Rebind {0}, currently {1}", T(binding.Label), DisplayKeys(keys)))"
                                         @onclick="() => BeginCapture(binding.Id)"
                                         @onkeydown="e => Capture(binding.Id, e)"
                                         @onkeydown:preventDefault="@(_capturing == binding.Id)"
                                         @onkeydown:stopPropagation="true">
-                                    @(_capturing == binding.Id ? "Press a key…" : DisplayKeys(keys))
+                                    @(_capturing == binding.Id ? T("Press a key…") : DisplayKeys(keys))
                                 </button>
                             </div>
                         }
@@ -42,17 +45,17 @@
             }
         </div>
         <div class="drive-input-hints">
-            <span>Touchscreen: on-screen steering and pedals appear during the drive.</span>
-            <span>Gamepad: standard left-stick and trigger controls are supported.</span>
+            <span>@T("Touchscreen: on-screen steering and pedals appear during the drive.")</span>
+            <span>@T("Gamepad: standard left-stick and trigger controls are supported.")</span>
         </div>
         <div class="binding-footer">
             <span class="binding-message" role="status" aria-live="polite">@_message</span>
             <div class="row gap">
                 @if (_capturing is not null)
                 {
-                    <button class="btn btn-ghost btn-small" @onclick="CancelCapture">Cancel</button>
+                    <button class="btn btn-ghost btn-small" @onclick="CancelCapture">@T("Cancel")</button>
                 }
-                <button class="btn btn-ghost btn-small" @onclick="Reset">Reset defaults</button>
+                <button class="btn btn-ghost btn-small" @onclick="Reset">@T("Reset defaults")</button>
             </div>
         </div>
     }
@@ -64,7 +67,7 @@
 
     private static readonly BindingGroup[] Groups =
     {
-        new("Drive", new[]
+        new("Driving", new[]
         {
             new Binding("up", "Accelerate"), new Binding("down", "Brake / reverse"),
             new Binding("left", "Steer left"), new Binding("right", "Steer right"),
@@ -87,6 +90,7 @@
     private string? _capturing;
     private string _message = "";
     private bool _ready;
+    private string T(string source) => Localization.Translate(source);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -100,7 +104,7 @@
     private void BeginCapture(string action)
     {
         _capturing = action;
-        _message = $"Press a key for {AllBindings.First(binding => binding.Id == action).Label}.";
+        _message = Localization.Format("Press a key for {0}.", T(AllBindings.First(binding => binding.Id == action).Label));
     }
 
     private async Task Capture(string action, KeyboardEventArgs e)
@@ -111,7 +115,8 @@
             item.Id != action && _bindings.GetValueOrDefault(item.Id)?.Contains(e.Code) == true);
         if (conflict is not null)
         {
-            _message = $"{DisplayKey(e.Code)} is already assigned to {conflict.Label}. Choose another key.";
+            _message = Localization.Format("{0} is already assigned to {1}. Choose another key.",
+                DisplayKey(e.Code), T(conflict.Label));
             _capturing = null;
             return;
         }
@@ -119,23 +124,23 @@
         await SettingsModule.InvokeAsync<string?>("setBinding", action, e.Code);
         _bindings = await SettingsModule.InvokeAsync<Dictionary<string, string[]>>("getBindings");
         _capturing = null;
-        _message = $"{binding.Label} set to {DisplayKey(e.Code)}.";
+        _message = Localization.Format("{0} set to {1}.", T(binding.Label), DisplayKey(e.Code));
     }
 
     private async Task Reset()
     {
         _bindings = await SettingsModule.InvokeAsync<Dictionary<string, string[]>>("resetBindings");
         _capturing = null;
-        _message = "Default keyboard controls restored.";
+        _message = T("Default keyboard controls restored.");
     }
 
     private void CancelCapture()
     {
         _capturing = null;
-        _message = "Key assignment cancelled.";
+        _message = T("Key assignment cancelled.");
     }
 
-    private string DisplayKeys(string[] keys) => keys.Length == 0 ? "Unassigned" : string.Join(" / ", keys.Select(DisplayKey));
+    private string DisplayKeys(string[] keys) => keys.Length == 0 ? T("Unassigned") : string.Join(" / ", keys.Select(DisplayKey));
 
     private static string DisplayKey(string code) => code switch
     {

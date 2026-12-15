@@ -1,5 +1,6 @@
 @implements IDisposable
 @inject ProgressService Progress
+@inject LocalizationService Localization
 @* Runs a list of questions. Practice mode explains each answer immediately; exam mode reveals everything at the end. *@
 
 @if (!_finished)
@@ -7,7 +8,7 @@
     var q = Items[_index];
     <div class="quiz">
         <div class="quiz-head">
-            <span class="pill">Question @(_index + 1) / @Items.Count</span>
+            <span class="pill">@Localization.Format("Question {0} / {1}", _index + 1, Items.Count)</span>
             @if (ExamMode)
             {
                 <span class="pill @(_timeLeft <= 5 ? "pill-danger" : "")">⏱ @_timeLeft s</span>
@@ -28,13 +29,13 @@
             {
                 <div class="quiz-sign"><SignIcon Code="@q.Sign" Size="120" /></div>
             }
-            <h2 class="quiz-q">@q.Text</h2>
+            <h2 class="quiz-q">@T(q.Text)</h2>
             <div class="quiz-question-tools">
                 <button class="btn btn-ghost btn-small" aria-pressed="@Progress.IsQuestionBookmarked(q.Id)"
                         @onclick="() => ToggleQuestion(q.Id)">
-                    @(Progress.IsQuestionBookmarked(q.Id) ? "★ Saved question" : "☆ Save question")
+                    @(Progress.IsQuestionBookmarked(q.Id) ? $"★ {T("Saved question")}" : $"☆ {T("Save question")}")
                 </button>
-                <ContentFeedback ContentType="question" ContentTitle="@q.Text" />
+                <ContentFeedback ContentType="@T("question")" ContentTitle="@T(q.Text)" />
             </div>
             <div class="options">
                 @for (int i = 0; i < q.Options.Count; i++)
@@ -42,7 +43,7 @@
                     var idx = i;
                     <button class="option @OptionClass(q, idx)" disabled="@(_answered && !ExamMode)" @onclick="() => Choose(idx)">
                         <span class="option-letter">@((char)('A' + idx))</span>
-                        <span>@q.Options[idx]</span>
+                        <span>@T(q.Options[idx])</span>
                     </button>
                 }
             </div>
@@ -50,9 +51,9 @@
             @if (_answered && !ExamMode)
             {
                 <div class="explain @(_choice == q.Answer ? "explain-ok" : "explain-bad")">
-                    <strong>@(_choice == q.Answer ? "Correct!" : "Not quite.")</strong> @q.Explanation
+                    <strong>@(_choice == q.Answer ? T("Correct!") : T("Not quite."))</strong> @T(q.Explanation)
                 </div>
-                <button class="btn btn-primary" @onclick="Next">@(_index + 1 < Items.Count ? "Next question →" : "See results")</button>
+                <button class="btn btn-primary" @onclick="Next">@(_index + 1 < Items.Count ? T("Next question →") : T("See results"))</button>
             }
         </div>
     </div>
@@ -63,17 +64,17 @@ else
     bool passed = percent >= PassPercent;
     <div class="result-card @(passed ? "result-pass" : "result-fail")">
         <div class="result-score">@_correct / @Items.Count</div>
-        <div class="result-label">@(passed ? "Passed" : "Not yet") — @percent% (pass mark @PassPercent%)</div>
+        <div class="result-label">@(passed ? T("Passed") : T("Not yet")) — @percent% (pass mark @PassPercent%)</div>
         <div class="row gap">
             @if (AllowRestart)
             {
-                <button class="btn btn-primary" @onclick="Restart">Try again</button>
+                <button class="btn btn-primary" @onclick="Restart">@T("Try again")</button>
             }
             @ChildContent
         </div>
     </div>
 
-    <h3>Review</h3>
+    <h3>@T("Review")</h3>
     <div class="review">
         @for (int i = 0; i < Items.Count; i++)
         {
@@ -82,16 +83,16 @@ else
             <div class="review-item @(a == q.Answer ? "ok" : "bad")">
                 <div class="review-q">
                     @if (q.Sign is not null) { <SignIcon Code="@q.Sign" Size="40" /> }
-                    <span>@(i + 1). @q.Text</span>
+                    <span>@(i + 1). @T(q.Text)</span>
                 </div>
                 <div class="review-a">
                     @if (a != q.Answer)
                     {
-                        <span class="bad-text">Your answer: @(a >= 0 ? q.Options[a] : "no answer (time out)")</span>
+                        <span class="bad-text">@T("Your answer:") @(a >= 0 ? T(q.Options[a]) : T("no answer (time out)"))</span>
                     }
-                    <span class="ok-text">Correct: @q.Options[q.Answer]</span>
+                    <span class="ok-text">@T("Correct:") @T(q.Options[q.Answer])</span>
                 </div>
-                <div class="muted small">@q.Explanation</div>
+                <div class="muted small">@T(q.Explanation)</div>
             </div>
         }
     </div>
@@ -111,6 +112,7 @@ else
     private bool _answered, _finished, _advancing;
     private int[] _answers = Array.Empty<int>();
     private System.Threading.Timer? _timer;
+    private string T(string source) => Localization.Translate(source);
 
     protected override void OnParametersSet()
     {

@@ -1337,6 +1337,9 @@ html[data-reduced-motion="true"] *::after {
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
 }
+html[dir="rtl"] { direction: rtl; }
+html[dir="rtl"] .learning-illustration,
+html[dir="rtl"] .scene { direction: ltr; }
 .accessibility-settings { display: grid; gap: 1rem; max-width: 720px; padding: clamp(1rem, 3vw, 1.5rem); }
 .accessibility-settings .field { max-width: 420px; margin: 0; }
 .accessibility-toggle { display: flex; align-items: flex-start; gap: .75rem; cursor: pointer; }
