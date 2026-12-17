@@ -2,6 +2,7 @@
 // All simulation and evaluation happens in .NET (WebAssembly); this module only
 // collects keys, asks .NET for the next frame and draws it.
 
+import { initTouch, disposeTouch, touchAxes, touchHold, minimapSlot } from './drive/touch.js';
 import { G, initWorld, RegionFetcher, regionOf, cellInfo, approachControl } from './drive/worlddata.js';
 import { actionForCode } from './drive/keybindings.js';
 import { drawRouteOverview } from './drive/overview.js';
@@ -35,7 +36,7 @@ export function start(canvas, dotnet, worldJson) {
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onBlur);
-    bindTouch();
+    initTouch(KEY);
     S.raf = requestAnimationFrame(loop);
 }
 
@@ -45,6 +46,7 @@ export function stop() {
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
     window.removeEventListener('blur', onBlur);
+    disposeTouch();
     S = null;
 }
 
@@ -55,6 +57,14 @@ export function setPaused(p) {
     S.last = performance.now();
 }
 
+/** The car is suddenly somewhere else (the next scene of the guided drive). */
+export function cut() {
+    if (!S) return;
+    S.keys = 0; S.touch = 0; S.tap = 0;
+    S.cam.init = false;
+    S.last = performance.now();
+    S.cutTo = true;
+}
 export function toggleMap() { if (S) S.showMap = !S.showMap; }
 export function setFullMapCanvas(canvas) { if (S) S.fullMapCanvas = canvas; }
 export function toggleCamera() { if (S) S.headingUp = !S.headingUp; }
@@ -68,6 +78,7 @@ function onKeyDown(e) {
         return;
     }
     const k = actionForCode(e.code);
+    if (onQuestionButton(e, k)) return;
     if (S.fullMapCanvas && k) { e.preventDefault(); return; }
     if (k === 'pause') { if (!e.repeat) S.dotnet.invokeMethodAsync('TogglePause'); e.preventDefault(); return; }
     if (k === 'map') { if (!e.repeat) S.showMap = !S.showMap; e.preventDefault(); return; }
@@ -81,24 +92,15 @@ function onKeyDown(e) {
     if (k === 'horn') beep();
     e.preventDefault();
 }
+/** While a question is on screen (guided drive), Space and the arrows belong to the button that has the focus. */
+const onQuestionButton = (e, k) => !!S.frame?.fz && k !== 'pause' && e.target instanceof HTMLElement && e.target.closest('.guided-panel') !== null;
 function onKeyUp(e) {
     if (!S) return;
+    if (onQuestionButton(e, actionForCode(e.code))) return;
     const bit = KEY[actionForCode(e.code)];
     if (bit) { S.keys &= ~bit; e.preventDefault(); }
 }
 function onBlur() { if (S) { S.keys = 0; S.touch = 0; } }
-
-function bindTouch() {
-    document.querySelectorAll('[data-key]').forEach(el => {
-        const bit = KEY[el.dataset.key];
-        const down = e => { if (!S) return; S.touch |= bit; el.classList.add('pressed'); e.preventDefault(); };
-        const up = e => { if (!S) return; S.touch &= ~bit; el.classList.remove('pressed'); e.preventDefault(); };
-        el.addEventListener('pointerdown', down);
-        el.addEventListener('pointerup', up);
-        el.addEventListener('pointerleave', up);
-        el.addEventListener('pointercancel', up);
-    });
-}
 
 function beep() {
     if (!S || S.muted) return;
@@ -116,9 +118,12 @@ function loop(now) {
     if (!S) return;
     const dt = Math.min(0.05, (now - S.last) / 1000);
     S.last = now;
-    if (!S.paused) {
+    const ta = touchAxes(dt);
+    S.touch = ta.keys;
+    S.tap = (S.tap ?? 0) | ta.tap;
+    if (!S.paused && !touchHold()) {
         try {
-            const json = S.dotnet.invokeMethod('Tick', dt, S.keys | S.touch | (S.tap ?? 0));
+            const json = S.dotnet.invokeMethod('Tick', dt, S.keys | S.touch | (S.tap ?? 0), ta.steer, ta.gas, ta.brake);
             S.tap = 0;
             if (json) S.frame = JSON.parse(json);
         } catch (err) {
@@ -156,7 +161,8 @@ function draw(f, t) {
     const dpr = window.devicePixelRatio || 1;
     const W = canvas.width, H = canvas.height;
     const [px, py, pa, pspeed] = f.p;
-    stream(px, py);
+    stream(px, py, S.cutTo);
+    S.cutTo = false;
 
     // Camera follows the player with a little look-ahead and smoothing.
     const look = Math.min(Math.abs(pspeed), 20) * 0.9 * Math.sign(pspeed || 1);
@@ -197,15 +203,19 @@ function draw(f, t) {
     drawLots(ctx, regions, near);
     drawRoute(ctx, f);
     drawBuildings(ctx, regions, near);
-    if (f.pk?.length >= 6 && f.pk[0] > 0) drawParkTarget(ctx, f.pk, t); else drawDestination(ctx, f.d, t);
+    if (f.pk?.length >= 6 && f.pk[0] > 0) drawParkTarget(ctx, f.pk, t); else if (f.d.length) drawDestination(ctx, f.d, t);
     drawSigns(ctx, regions, f, near, cam.a);
+    if (f.rw?.length >= 9) drawRail(ctx, f.rw, t);
 
     // Pedestrians
     for (let i = 0; i < f.ped.length; i += 10) {
         const x = f.ped[i], y = f.ped[i + 1];
         if (!near(x, y)) continue;
-        drawPedestrian(ctx, x, y, f.ped[i + 4], PED_COLORS[f.ped[i + 2] % PED_COLORS.length], f.ped[i + 3] === 1, f.ped[i + 5] === 1, t);
+        const outfit = f.ped[i + 7];
+        if (outfit >= 7 && outfit <= 10) drawOfficer(ctx, x, y, f.ped[i + 4], outfit, t);
+        else drawPedestrian(ctx, x, y, f.ped[i + 4], PED_COLORS[f.ped[i + 2] % PED_COLORS.length], f.ped[i + 3] === 1, f.ped[i + 5] === 1, t);
     }
+    drawPatches(ctx, f, near);
     // Vehicles
     for (let i = 0; i < f.v.length; i += 15) {
         const x = f.v[i], y = f.v[i + 1];
@@ -214,7 +224,9 @@ function draw(f, t) {
     }
     // Player
     const pflags = (f.p[4] < 0 ? 8 : 0) | (f.p[4] > 0 ? 16 : 0) | (f.p[5] ? 4 : 0);
-    drawVehicle(ctx, px, py, pa, 0, -1, G.playerLength, G.playerWidth, pflags, t, true, G.playerCarModel);
+    drawVehicle(ctx, px, py, pa, PLAYER_KIND[G.playerCarModel] ?? 0, -1, G.playerLength, G.playerWidth, pflags, t, true, G.playerCarModel);
+
+    if (f.mk?.length === 3) drawMark(ctx, f.mk, cam.a, t);
 
     // Night: darken the map, then let the learner's headlights cut a cone through it.
     const night = darkness(f.h ?? 13);
@@ -541,6 +553,22 @@ function drawParkTarget(ctx, pk, t) {
     ctx.restore();
 }
 
+/** Points at the road user a question is about. */
+function drawMark(ctx, [x, y], camA, t) {
+    ctx.save();
+    ctx.translate(x, y);
+    // Big and bold: from high above a car is only a few pixels wide.
+    ctx.strokeStyle = 'rgba(27, 27, 27, 0.55)'; ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.arc(0, 0, 4.6 + 0.4 * Math.sin(t * 4), 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 0.7;
+    ctx.beginPath(); ctx.arc(0, 0, 4.6 + 0.4 * Math.sin(t * 4), 0, Math.PI * 2); ctx.stroke();
+    ctx.rotate(-camA);
+    ctx.translate(0, -5.6 - 0.8 * Math.sin(t * 4));
+    ctx.fillStyle = '#ffd23f'; ctx.strokeStyle = '#1b1b1b'; ctx.lineWidth = 0.45; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-2.6, -3.4); ctx.lineTo(-1, -3.4); ctx.lineTo(-1, -6); ctx.lineTo(1, -6); ctx.lineTo(1, -3.4); ctx.lineTo(2.6, -3.4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+}
+
 function drawDestination(ctx, d, t) {
     const [x, y] = d;
     const pulse = 3.2 + Math.sin(t * 4) * 0.6;
@@ -614,12 +642,83 @@ function drawPedestrian(ctx, x, y, ang, color, child, walking, t) {
     ctx.restore();
 }
 
+/** The guided drive's railway or tram line, its level crossing, and the train or tram (see drive/rail.js for f.rw). */
+function drawRail(ctx, rw, t) {
+    const [tram, x0, y0, ang, half, trainS, len, flashing, barrier, dir = 1] = rw;
+    ctx.save(); ctx.translate(x0, y0); ctx.rotate(ang);
+    if (!tram) {
+        ctx.fillStyle = '#8a8274'; ctx.fillRect(-half, -1.6, half * 2, 3.2);
+        ctx.fillStyle = '#5d4a38';
+        for (let a = -half; a <= half; a += 0.65) if (Math.abs(a) > 4.6) ctx.fillRect(a - 0.12, -1.25, 0.24, 2.5);
+    }
+    ctx.strokeStyle = tram ? '#6d7075' : '#b4b7bb'; ctx.lineWidth = 0.12;
+    for (const s of [-0.72, 0.72]) { ctx.beginPath(); ctx.moveTo(-half, s); ctx.lineTo(half, s); ctx.stroke(); }
+    if (!tram) {
+        // The half-barriers (down across the right-hand lane of each approach) and the flashing lights.
+        const blink = Math.floor(t * 2.2) % 2 === 0;
+        for (const k of [1, -1]) {
+            ctx.fillStyle = flashing && (k > 0) === blink ? '#ff3a22' : '#4a1410';
+            ctx.beginPath(); ctx.arc(k * 4.5, k * 4.2, 0.45, 0, Math.PI * 2); ctx.fill();
+            const lift = 1 - barrier, l = 3.5 * Math.max(0.08, 1 - lift);
+            for (let i = 0; i < 7; i++) {
+                const a0 = i / 7 * l, a1 = (i + 1) / 7 * l;
+                ctx.strokeStyle = i % 2 ? '#f4f4f2' : '#c8202a'; ctx.lineWidth = 0.22;
+                ctx.beginPath(); ctx.moveTo(k * (4.3 - a0), k * 3.4); ctx.lineTo(k * (4.3 - a1), k * 3.4); ctx.stroke();
+            }
+        }
+    }
+    if (trainS < 1e8) {
+        ctx.translate(trainS, 0);
+        if (dir < 0) ctx.rotate(Math.PI);
+        const w = tram ? 2.65 : 3.0;
+        ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(-len / 2 + 0.3, -w / 2 + 0.3, len, w);
+        if (tram) {
+            ctx.fillStyle = '#f2f3f1'; ctx.fillRect(-len / 2, -w / 2, len, w);
+            ctx.fillStyle = '#2b6fb5'; ctx.fillRect(-len / 2, -0.25, len, 0.5);
+            ctx.fillStyle = '#1b2630'; ctx.fillRect(len / 2 - 1.2, -w / 2 + 0.2, 1.0, w - 0.4);
+        } else {
+            let x = len / 2;
+            for (const [l, c] of [[16, '#d4d6d8'], [14.6, '#c6c9ce'], [14.6, '#c6c9ce'], [14.6, '#c6c9ce']]) {
+                ctx.fillStyle = c; ctx.fillRect(x - l, -w / 2, l, w);
+                ctx.fillStyle = '#e8731a'; ctx.fillRect(x - l, -0.2, l, 0.4);
+                x -= l + 0.9;
+            }
+            ctx.fillStyle = '#1f2a33'; ctx.fillRect(len / 2 - 1.2, -w / 2 + 0.2, 1.0, w - 0.4);
+        }
+    }
+    ctx.restore();
+}
+
+/** A police officer seen from above: navy shoulders, white cap, and the arms as his pose says (7 rest, 8 arm up, 9 arms out, 10 waving over). */
+function drawOfficer(ctx, x, y, ang, pose, t) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+    ctx.lineCap = 'round';
+    const arm = (side, dx, dy) => {
+        ctx.strokeStyle = '#27395c'; ctx.lineWidth = 0.16;
+        ctx.beginPath(); ctx.moveTo(0, side * 0.24); ctx.lineTo(dx, side * 0.24 + dy); ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(dx, side * 0.24 + dy, 0.1, 0, Math.PI * 2); ctx.fill();
+    };
+    if (pose === 9) { arm(1, 0, 0.75); arm(-1, 0, -0.75); }
+    else if (pose === 10) { const w = 0.6 + 0.6 * Math.sin(t * 4.5); arm(1, 0.75 * Math.sin(w), 0.75 * Math.cos(w)); }
+    else if (pose === 8) arm(1, 0.12, 0.05);
+    ctx.fillStyle = '#27395c';
+    ctx.beginPath(); ctx.ellipse(0, 0, 0.24, 0.42, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f6f6f2'; ctx.strokeStyle = '#1b1f2a'; ctx.lineWidth = 0.05;
+    ctx.beginPath(); ctx.arc(0, 0, 0.23, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    if (pose === 8) { ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0.05, 0.3, 0.12, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+}
+
+// The learner's vehicles beyond the cars (CarModel in Entities.cs) -> the kind that looks like them: van, truck, bus, two-wheeler.
+const PLAYER_KIND = { 4: 7, 5: 1, 6: 4, 7: 10, 8: 6, 9: 10, 10: 10, 11: 10, 12: 1, 13: 4 };
+
 // kind: 0 car, 1 truck, 2 ambulance, 3 parked (broken-down truck), 4 bus
 function drawVehicle(ctx, x, y, ang, kind, color, len, wid, flags, t, isPlayer, model = 0) {
     const blink = Math.floor(t * 2.5) % 2 === 0;
-    const carModel = isPlayer || kind === 0 ? model : 0;
+    const carModel = kind === 0 ? model : 0;
     const hl = len / 2, hw = wid / 2;
     ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+    if (kind === 6 || kind === 10) { drawBike(ctx, hl, hw, isPlayer ? '#c8102e' : CAR_COLORS[color % CAR_COLORS.length], flags, blink, isPlayer); ctx.restore(); return; }
 
     // shadow
     ctx.fillStyle = 'rgba(0,0,0,0.25)';
@@ -632,6 +731,7 @@ function drawVehicle(ctx, x, y, ang, kind, color, len, wid, flags, t, isPlayer, 
     if (kind === 4) body = '#e8b923';
     if (kind === 5) body = TAXI_COLORS[(G.taxiColor ?? 0) % TAXI_COLORS.length];
     if (kind === 7) body = '#eeeeec';
+    if (isPlayer) body = '#ffffff';
 
     ctx.fillStyle = body;
     roundRect(ctx, -hl, -hw, len, wid, kind === 0 ? (carModel === 2 ? 0.7 : 0.55) : 0.3); ctx.fill();
@@ -667,13 +767,15 @@ function drawVehicle(ctx, x, y, ang, kind, color, len, wid, flags, t, isPlayer, 
     }
 
     if (isPlayer) {
-        // Auto-école roof sign
-        ctx.fillStyle = '#1f5fbf';
-        ctx.fillRect(-0.35, -0.55, 0.7, 1.1);
-        ctx.fillStyle = '#fff'; ctx.font = 'bold 0.5px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.save(); ctx.rotate(Math.PI / 2); ctx.fillText('A-É', 0, 0); ctx.restore();
+        // Auto-école roof sign (no room for one on a motorcycle)
+        if (wid > 1.2) {
+            ctx.fillStyle = '#1f5fbf';
+            ctx.fillRect(-0.35, -0.55, 0.7, 1.1);
+            ctx.fillStyle = '#fff'; ctx.font = 'bold 0.5px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.save(); ctx.rotate(Math.PI / 2); ctx.fillText('A-É', 0, 0); ctx.restore();
+        }
         ctx.strokeStyle = '#c8102e'; ctx.lineWidth = 0.18;
-        roundRect(ctx, -hl, -hw, len, wid, 0.55); ctx.stroke();
+        roundRect(ctx, -hl, -hw, len, wid, Math.min(0.55, hw)); ctx.stroke();
     }
 
     if (kind === 2) {
@@ -709,6 +811,37 @@ function drawVehicle(ctx, x, y, ang, kind, color, len, wid, flags, t, isPlayer, 
     ctx.restore();
 }
 
+/** A two-wheeler from above: two wheels in line, handlebars, the rider's shoulders and helmet. */
+function drawBike(ctx, hl, hw, paint, flags, blink, isPlayer) {
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; roundRect(ctx, -hl + 0.15, -0.18, hl * 2, 0.5, 0.2); ctx.fill();
+    ctx.fillStyle = '#17181a';
+    roundRect(ctx, hl - 0.6, -0.08, 0.6, 0.16, 0.07); ctx.fill(); roundRect(ctx, -hl, -0.09, 0.62, 0.18, 0.07); ctx.fill();
+    ctx.fillStyle = paint; roundRect(ctx, -hl * 0.65, -0.16, hl * 1.25, 0.32, 0.14); ctx.fill();
+    ctx.fillStyle = '#17181a'; ctx.fillRect(hl * 0.38, -hw, 0.07, hw * 2);
+    ctx.fillStyle = isPlayer ? '#1f5fbf' : '#3a3f47'; roundRect(ctx, -0.32, -0.27, 0.34, 0.54, 0.14); ctx.fill();
+    ctx.fillStyle = isPlayer ? '#ffffff' : '#d9dadc'; ctx.beginPath(); ctx.arc(-0.05, 0, 0.16, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff6c8'; ctx.fillRect(hl - 0.3, -0.07, 0.1, 0.14);
+    ctx.fillStyle = (flags & 4) ? '#ff2a2a' : '#7a1515'; ctx.fillRect(-hl, -0.08, 0.12, 0.16);
+    if (blink) {
+        ctx.fillStyle = '#ffb000';
+        if (flags & 10) { ctx.fillRect(hl * 0.4, -hw * 0.6, 0.14, 0.14); ctx.fillRect(-hl + 0.1, -0.3, 0.14, 0.14); }
+        if (flags & 18) { ctx.fillRect(hl * 0.4, hw * 0.6 - 0.14, 0.14, 0.14); ctx.fillRect(-hl + 0.1, 0.16, 0.14, 0.14); }
+    }
+}
+
+/** Puddles and sand drifts (see roadfx.js for the 3D view). */
+function drawPatches(ctx, f, near) {
+    if (f.sp) S.patches = f.sp;
+    const a = S.patches, standing = f.w?.[10] ?? 0, cover = f.w?.[11] ?? 0, wet = f.w?.[5] ?? 0;
+    if (!a) return;
+    for (let i = 0; i + 6 < a.length; i += 7) {
+        const water = a[i] === 1, depth = water ? standing : Math.max(cover, a[i + 6]) * (1 - 0.8 * wet);
+        if (depth < 0.03 || !near(a[i + 1], a[i + 2], 6)) continue;
+        ctx.fillStyle = water ? `rgba(120,150,180,${0.25 + 0.4 * depth})` : `rgba(205,165,105,${0.75 * depth})`;
+        ctx.beginPath(); ctx.ellipse(a[i + 1], a[i + 2], a[i + 3], a[i + 4], a[i + 5], 0, Math.PI * 2); ctx.fill();
+    }
+}
+
 function shade(hex, amt) {
     const n = parseInt(hex.slice(1), 16);
     const f = c => Math.max(0, Math.min(255, Math.round(c + 255 * amt)));
@@ -719,8 +852,9 @@ function drawMinimap(ctx, f, W, H, dpr) {
     // Centred on the car, north up, about 800 m across.
     // On touch screens the map sits above the pedals and shrinks to leave the road visible.
     const touch = matchMedia('(pointer: coarse)').matches;
-    const size = touch ? Math.min(150 * dpr, W * 0.3, H * 0.3) : Math.min(220 * dpr, W * 0.28), span = 800, sc = size / span, half = span / 2;
-    const ox = W - size - 16 * dpr, oy = H - size - (touch ? (H > W ? 150 : 100) : 16) * dpr; // portrait: above the row of switches
+    const slot = touch ? minimapSlot(W, H, dpr) : null;
+    const size = slot ? slot.size : Math.min(220 * dpr, W * 0.28), span = 800, sc = size / span, half = span / 2;
+    const ox = slot ? slot.ox : W - size - 16 * dpr, oy = slot ? slot.oy : H - size - 16 * dpr;
     const [px, py, pa] = f.p;
     const X = x => ox + size / 2 + (x - px) * sc, Y = y => oy + size / 2 + (y - py) * sc;
     ctx.fillStyle = 'rgba(15, 23, 34, 0.78)';
@@ -742,10 +876,12 @@ function drawMinimap(ctx, f, W, H, dpr) {
         ctx.stroke();
     }
     ctx.restore();
+    if (f.d.length) {
     const ddx = f.d[0] - px, ddy = f.d[1] - py, far = Math.max(Math.abs(ddx), Math.abs(ddy)) / (half - 12 / sc);
     const k = far > 1 ? 1 / far : 1;
     ctx.fillStyle = '#2ecc71';
     ctx.beginPath(); ctx.arc(X(px + ddx * k), Y(py + ddy * k), 5 * dpr, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.save(); ctx.translate(X(px), Y(py)); ctx.rotate(pa);
     ctx.fillStyle = '#fff'; ctx.strokeStyle = '#c8102e'; ctx.lineWidth = 2 * dpr;
     ctx.beginPath(); ctx.moveTo(7 * dpr, 0); ctx.lineTo(-5 * dpr, -5 * dpr); ctx.lineTo(-2 * dpr, 0); ctx.lineTo(-5 * dpr, 5 * dpr); ctx.closePath();
@@ -755,7 +891,8 @@ function drawMinimap(ctx, f, W, H, dpr) {
     if (name) {
         ctx.font = `bold ${12 * dpr}px system-ui, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
         ctx.fillStyle = 'rgba(15, 23, 34, 0.78)';
-        roundRect(ctx, ox - 8 * dpr, oy - 36 * dpr, ctx.measureText(name).width + 16 * dpr, 22 * dpr, 6 * dpr); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.fillText(name, ox, oy - 31 * dpr);
+        const ny = slot?.labelInside ? oy + 5 * dpr : oy - 31 * dpr;
+        roundRect(ctx, ox - 8 * dpr, ny - 5 * dpr, ctx.measureText(name).width + 16 * dpr, 22 * dpr, 6 * dpr); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.fillText(name, ox, ny);
     }
 }

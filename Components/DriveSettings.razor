@@ -46,7 +46,7 @@
         </div>
         <div class="drive-input-hints">
             <span>@T("Touchscreen: on-screen steering and pedals appear during the drive.")</span>
-            <span>@T("Gamepad: standard left-stick and trigger controls are supported.")</span>
+            <span>@T("Gamepad: the stick and triggers are progressive; D-pad up / down changes gear, left stick click is the clutch, right stick click the retarder.")</span>
         </div>
         <div class="binding-footer">
             <span class="binding-message" role="status" aria-live="polite">@_message</span>
@@ -71,9 +71,11 @@
         {
             new Binding("up", "Accelerate"), new Binding("down", "Brake / reverse"),
             new Binding("left", "Steer left"), new Binding("right", "Steer right"),
-            new Binding("brake", "Handbrake"), new Binding("sigL", "Left indicator"),
+            new Binding("brake", "Handbrake / rear brake (motorcycle)"), new Binding("sigL", "Left indicator"),
             new Binding("sigR", "Right indicator"), new Binding("belt", "Seat belt"),
-            new Binding("horn", "Horn"), new Binding("lights", "Headlights")
+            new Binding("horn", "Horn"), new Binding("lights", "Headlights"),
+            new Binding("shiftUp", "Change up"), new Binding("shiftDown", "Change down"),
+            new Binding("clutch", "Clutch"), new Binding("retarder", "Retarder (trucks and buses)")
         }),
         new("View & game", new[]
         {

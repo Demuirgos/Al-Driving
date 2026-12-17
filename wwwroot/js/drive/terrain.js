@@ -8,6 +8,7 @@
 // coarse (LOD): a 16 m grid, the asphalt alone.
 
 import { THREE, S, Builder, hash, shade, addMesh, material, cachedTexture, trs, LAYER } from './core.js';
+import { palmTree, oliveTree, pineTree, eucalyptusTree, treeMaterial } from './plants.js';
 import {
     G, ZONE, cellInfo, cellZone, urbanAt, incident, edgeZ, halfAt, hasNarrow, baseZ, roadInfo, approachControl
 } from './worlddata.js';
@@ -411,10 +412,9 @@ export function* buildRoads(R) {
     if (paint.count) addMesh(paint.build(), material('roadPaint', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 })), { receive: true, layer: LAYER.paint });
     if (stone.count) addMesh(stone.build(), material('stone', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 })), { cast: true, receive: true });
     if (metal.count) addMesh(metal.build(), material('metal', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, metalness: 0.55 })), { cast: true, receive: true });
-    if (green.count) addMesh(green.build(), foliageMat(), { cast: true, receive: true });
+    if (green.count) addMesh(green.build(), treeMaterial(), { cast: true, receive: true });
 }
 
-const foliageMat = () => material('foliage', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, flatShading: true }));
 
 function dashes(b, e, s0, s1, l, w, on, off, color) {
     for (let s = s0; s < s1; s += on + off) strip(b, e, s, Math.min(s + on, s1), l - w / 2, l + w / 2, 0.035, color, { step: 6 });
@@ -590,41 +590,7 @@ function approachLines(b, R) {
 
 // ---------------------------------------------------------------- vegetation, farms, villages
 
-const TRUNK = new THREE.CylinderGeometry(0.14, 0.22, 1, 6).translate(0, 0.5, 0);
 const BLOB = new THREE.IcosahedronGeometry(1, 0);
-const CONE = new THREE.ConeGeometry(1, 1, 7).translate(0, 0.5, 0);
-const FROND = new THREE.BoxGeometry(2.4, 0.06, 0.5).translate(1.2, 0, 0);
-
-export function palmTree(b, x, y, z, h) {
-    b.add(TRUNK, trs(x, y, z, 0, 1, h, 1), '#8a6a45');
-    for (let k = 0; k < 8; k++) {
-        const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, k / 8 * Math.PI * 2 + hash(x, z), -0.45, 'YXZ'));
-        b.add(FROND, new THREE.Matrix4().compose(new THREE.Vector3(x, y + h, z), q, new THREE.Vector3(1, 1, 1)), k % 2 ? '#3f7d2c' : '#4f9136');
-    }
-}
-
-function olive(b, x, z) {
-    const y = groundAt(x, z), s = 0.8 + hash(x, z) * 0.5;
-    b.add(TRUNK, trs(x, y, z, hash(z, x) * 6, 1.3 * s, 1.5 * s, 1.3 * s), '#6b5a46');
-    const leaf = hash(x, z, 4) < 0.5 ? '#7c8a5c' : '#6f7f55';
-    b.add(BLOB, trs(x, y + 2.0 * s, z, hash(x) * 6, 1.9 * s, 1.1 * s, 1.8 * s), leaf);
-    b.add(BLOB, trs(x + 0.6 * s, y + 2.5 * s, z - 0.4 * s, hash(z) * 6, 1.2 * s, 0.8 * s, 1.2 * s), shade(leaf, 0.04));
-}
-
-function pine(b, x, z) {
-    const y = groundAt(x, z), s = 0.8 + hash(x, z) * 0.7;
-    b.add(TRUNK, trs(x, y - 0.3, z, 0, 1.2 * s, 2.6 * s, 1.2 * s), '#5d4632');
-    const c = hash(x, z, 5) < 0.5 ? '#3d5a35' : '#46633a';
-    b.add(CONE, trs(x, y + 1.6 * s, z, hash(x) * 6, 2.2 * s, 3.6 * s, 2.2 * s), c);
-    b.add(CONE, trs(x, y + 3.6 * s, z, hash(z) * 6, 1.6 * s, 3.0 * s, 1.6 * s), shade(c, 0.04));
-}
-
-function eucalyptus(b, x, z) {
-    const y = groundAt(x, z), s = 0.9 + hash(x, z) * 0.5;
-    b.add(TRUNK, trs(x, y, z, 0, 1.2 * s, 7 * s, 1.2 * s), '#cdbfa8');
-    b.add(BLOB, trs(x, y + 7.5 * s, z, hash(x) * 6, 2.3 * s, 2.8 * s, 2.3 * s), '#6f8a5f');
-    b.add(BLOB, trs(x + 0.8, y + 9 * s, z + 0.4, hash(z) * 6, 1.5 * s, 2 * s, 1.5 * s), '#7a9466');
-}
 
 function rock(b, x, z) {
     const y = groundAt(x, z), s = 0.5 + hash(x, z) * 1.4;
@@ -657,13 +623,13 @@ export function* buildCountryside(R) {
                     const ang = hash(ci, cj, 2) < 0.5 ? 0 : Math.PI / 2;
                     for (let u = 9; u < B - 6; u += 8) for (let v = 9; v < B - 6; v += 7.5) {
                         const x = x0 + (ang ? v : u) + (hash(u, v, ci) - 0.5) * 1.5, z = y0 + (ang ? u : v) + (hash(v, u, cj) - 0.5) * 1.5;
-                        if (clearOf(R, x, z, 4, bld)) olive(trees, x, z);
+                        if (clearOf(R, x, z, 4, bld)) oliveTree(trees, x, groundAt(x, z), z);
                     }
                 } else if (r < 0.75) {
                     // A few lone trees in the fields.
                     for (let k = 0; k < 6; k++) {
                         const x = x0 + 10 + hash(ci, cj, k) * (B - 20), z = y0 + 10 + hash(cj, ci, k) * (B - 20);
-                        if (clearOf(R, x, z, 5, bld)) (k % 3 ? olive : eucalyptus)(trees, x, z);
+                        if (clearOf(R, x, z, 5, bld)) (k % 3 ? oliveTree : eucalyptusTree)(trees, x, groundAt(x, z), z);
                     }
                 }
             } else if (zone === ZONE.mountain) {
@@ -671,7 +637,7 @@ export function* buildCountryside(R) {
                     const x = x0 + u + (hash(u, v, ci, 1) - 0.5) * 5, z = y0 + v + (hash(v, u, cj, 2) - 0.5) * 5;
                     const dense = vnoise(x / 40, z / 40);
                     const p = hash(x, z, 9);
-                    if (p < 0.25 + dense * 0.35 && clearOf(R, x, z, 3.5, bld)) pine(trees, x, z);
+                    if (p < 0.25 + dense * 0.35 && clearOf(R, x, z, 3.5, bld)) pineTree(trees, x, groundAt(x, z), z);
                     else if (p > 0.9 && clearOf(R, x, z, 2.5, bld)) rock(rocks, x, z);
                 }
             } else if (zone === ZONE.motorway) {
@@ -679,7 +645,7 @@ export function* buildCountryside(R) {
                 for (let k = 0; k < 10; k++) {
                     const x = x0 + hash(ci, cj, k, 3) * B, z = y0 + hash(cj, ci, k, 4) * B;
                     const d = roadInfo(x, z).d;
-                    if (d > 5 && d < 22 && clearOf(R, x, z, 5, bld)) eucalyptus(trees, x, z);
+                    if (d > 5 && d < 22 && clearOf(R, x, z, 5, bld)) eucalyptusTree(trees, x, groundAt(x, z), z);
                 }
             }
         }
@@ -688,7 +654,7 @@ export function* buildCountryside(R) {
     for (const b of bld) (b[5] === 2 ? farmhouse : villageHouse)(farm, trees, b);
     for (const b of sheds) warehouse(farm, b);
     village(farm, R);
-    if (trees.count) addMesh(trees.build(), foliageMat(), { cast: true, receive: true });
+    if (trees.count) addMesh(trees.build(), treeMaterial(), { cast: true, receive: true });
     if (rocks.count) addMesh(rocks.build(), material('rock', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true })), { cast: true, receive: true });
     if (farm.count) addMesh(farm.build(), material('farm', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93 })), { cast: true, receive: true });
 }

@@ -204,7 +204,7 @@ function beamMesh() {
 
     // The learner's headlamps light the scene (one spot light; a pair would cost twice per pixel).
     const spot = new THREE.SpotLight('#fff2d8', 0, 95, 0.52, 0.55, 1.1);
-    spot.position.set(1.9, 0.75, 0);
+    spot.position.set(S.player.L / 2 - 0.375, 0.75, 0);
     spot.target.position.set(30, -1.6, 0);
     S.player.group.add(spot, spot.target);
     beams = { im, spot, local: new THREE.Matrix4(), m: new THREE.Matrix4() };

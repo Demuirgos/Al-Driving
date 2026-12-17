@@ -5,6 +5,7 @@ import { THREE, S, Builder, UNIT_BOX, UP, LAMP_COLORS, hash, addMesh, material, 
 import { G, ZONE, incident, edgeZ, approachControl } from './worlddata.js';
 import { groundAt } from './terrain.js';
 import { nearParked } from './world.js';
+import { palmTree, broadTree, treeMaterial } from './plants.js';
 
 /** Height of edge e's road under (x, z): the point is projected onto the edge. */
 const alongZ = e => (x, z) => edgeZ(e, (x - e.ax) * e.dx + (z - e.ay) * e.dy);
@@ -185,27 +186,8 @@ export function buildKerbs(R) {
 
 // ---------------------------------------------------------------- parks
 
-const TRUNK = new THREE.CylinderGeometry(0.16, 0.24, 1, 7).translate(0, 0.5, 0);
-const CROWN = new THREE.IcosahedronGeometry(1, 0);
-const FROND = new THREE.BoxGeometry(2.6, 0.06, 0.55).translate(1.3, 0, 0);
 const FOUNTAIN = new THREE.CylinderGeometry(2.4, 2.6, 0.6, 20);
 const POOL = new THREE.CylinderGeometry(2.0, 2.0, 0.08, 20);
-
-function palm(b, x, y, z, h) {
-    const lean = (hash(x, z, 3) - 0.5) * 0.18;
-    b.add(TRUNK, new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(lean, 0, lean)), new THREE.Vector3(1, h, 1)), '#8a6a45');
-    const top = new THREE.Vector3(x - lean * h, y + h, z + lean * h);
-    for (let k = 0; k < 8; k++) {
-        const yaw = k / 8 * Math.PI * 2 + hash(x, z) * 2;
-        const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, -0.45, 'YXZ'));
-        b.add(FROND, new THREE.Matrix4().compose(top, q, new THREE.Vector3(1, 1, 1)), k % 2 ? '#3f7d2c' : '#4f9136');
-    }
-}
-
-function roundTree(b, x, y, z, r) {
-    b.add(TRUNK, new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(), new THREE.Vector3(1.2, r * 1.1, 1.2)), '#7a5a3a');
-    b.add(CROWN, new THREE.Matrix4().compose(new THREE.Vector3(x, y + r * 1.1 + r * 0.8, z), new THREE.Quaternion(), new THREE.Vector3(r, r * 0.9, r)), '#4e8a3a');
-}
 
 /** Town parks: a lawn laid on the ground, a hedge round it, trees and a fountain. */
 export function buildParks(R) {
@@ -235,8 +217,8 @@ export function buildParks(R) {
         for (let i = 0; i < 14; i++) {
             const tx = x + (0.12 + 0.76 * hash(x, y, i, 1)) * w, tz = y + (0.12 + 0.76 * hash(x, y, i, 2)) * h;
             const gy = groundAt(tx, tz);
-            if (i % 3 === 0) palm(trees, tx, gy, tz, 6 + hash(tx, tz) * 4);
-            else roundTree(trees, tx, gy, tz, 2 + hash(tz, tx) * 1.6);
+            if (i % 3 === 0) palmTree(trees, tx, gy, tz, 6 + hash(tx, tz) * 4);
+            else { const r = 2 + hash(tz, tx) * 1.4; broadTree(trees, tx, gy, tz, r * 1.05, r, hash(tx, tz, 2) < 0.5 ? '#4e8a3a' : '#628f45', '#7a5a3a'); }
         }
         // A fountain in the middle.
         const fx = x + w / 2, fz = y + h / 2, fy = groundAt(fx, fz);
@@ -245,7 +227,7 @@ export function buildParks(R) {
     }
     if (bld.count) addMesh(bld.build(), material('parkSolid', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 })), { cast: true, receive: true });
     if (green.count) addMesh(green.build(), material('parkLawn', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide })), { receive: true, layer: LAYER.green });
-    if (trees.count) addMesh(trees.build(), material('parkTrees', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true })), { cast: true, receive: true });
+    if (trees.count) addMesh(trees.build(), treeMaterial(), { cast: true, receive: true });
 }
 
 // ---------------------------------------------------------------- street lamps

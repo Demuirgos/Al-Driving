@@ -1,0 +1,73 @@
+@using ElDriving.Sim
+@inject LocalizationService Localization
+
+<label class="field">
+    <span>@T(Label)</span>
+    <select value="@Value" @onchange="OnChange">
+        <optgroup label="@T("Licence B · cars and vans")">
+            <option value="@CarModel.Hatchback">@T("Hatchback · compact and easy to manoeuvre")</option>
+            <option value="@CarModel.Sedan">@T("Sedan · balanced everyday car")</option>
+            <option value="@CarModel.Suv">@T("SUV · larger body and higher centre of gravity")</option>
+            <option value="@CarModel.Pickup">@T("Pickup · long wheelbase and wider body")</option>
+            <option value="@CarModel.Van">@T("Van · tall, heavy and no view straight behind")</option>
+        </optgroup>
+        <optgroup label="@T("Licence A · motorcycles")">
+            <option value="@CarModel.Motorcycle">@T("Motorcycle · quick and narrow, helmet instead of a belt")</option>
+            <option value="@CarModel.Scooter">@T("125 cc scooter (A1) · no gears, light, no ABS")</option>
+            <option value="@CarModel.SportBike">@T("Sport bike · fierce engine, leans far, poor on sand")</option>
+            <option value="@CarModel.AdventureBike">@T("Adventure bike · tall and heavy, the surest on sand")</option>
+            <option value="@CarModel.Cruiser">@T("Cruiser · long and low, slow to lean")</option>
+        </optgroup>
+        @if (AllowHeavy)
+        {
+            <optgroup label="@T("Licences C and D · heavy vehicles")">
+                <option value="@CarModel.Truck">@T("Truck (C) · 7.5 m long, slow to stop, wide turns")</option>
+                <option value="@CarModel.HeavyTruck">@T("Heavy truck (C) · 16 t, eight gears, brakes that can overheat")</option>
+                <option value="@CarModel.Minibus">@T("Minibus (D) · 8 m long, smooth driving needed")</option>
+                <option value="@CarModel.CityBus">@T("City bus (D) · 10.5 m long, standing passengers")</option>
+            </optgroup>
+        }
+    </select>
+    @if (CarModels.Get(Value).Heavy)
+    {
+        <span class="muted small">@T("Over 3.5 t: 90 km/h outside towns and 100 km/h on the motorway. No parking task at the end.")</span>
+    }
+</label>
+<label class="field">
+    <span>@T("Gearbox")</span>
+    <select value="@(Profile.Cvt ? Transmission.Automatic : Gearbox)" @onchange="OnGearbox" disabled="@Profile.Cvt">
+        <option value="@Transmission.Automatic">@T("Automatic")</option>
+        <option value="@Transmission.Manual">@T("Manual · you change gear, the clutch works by itself")</option>
+        <option value="@Transmission.Clutch">@T("Manual with clutch · as in a real car, the engine can stall")</option>
+    </select>
+    <span class="muted small">
+        @if (Profile.TwoWheeler) { <text>@T("↓ front brake, Space rear brake: use both, and neither while leaning. The bike leans into bends and falls if the tyres let go.") </text> }
+        else if (Profile.AirBrakes) { <text>@T("Air brakes answer late and lose pressure if you pump them. Hold G for the retarder on descents and before stopping.") </text> }
+        @if (!Profile.Cvt && Gearbox == Transmission.Manual) { <text>@T("R changes up, V changes down, starting from neutral.")</text> }
+        else if (!Profile.Cvt && Gearbox == Transmission.Clutch) { <text>@T("Hold X for the clutch, R changes up, V changes down. Let the clutch up while you accelerate gently.")</text> }
+    </span>
+</label>
+
+@code {
+    [Parameter] public string Label { get; set; } = "Your vehicle";
+    [Parameter] public CarModel Value { get; set; }
+    [Parameter] public EventCallback<CarModel> ValueChanged { get; set; }
+    [Parameter] public Transmission Gearbox { get; set; }
+    [Parameter] public EventCallback<Transmission> GearboxChanged { get; set; }
+    private CarModelProfile Profile => CarModels.Get(Value);
+    /// <summary>False where the task needs a car-sized parking space.</summary>
+    [Parameter] public bool AllowHeavy { get; set; } = true;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!AllowHeavy && CarModels.Get(Value).Heavy) await ValueChanged.InvokeAsync(CarModel.Sedan);
+    }
+
+    private Task OnChange(ChangeEventArgs e) =>
+        Enum.TryParse<CarModel>(e.Value?.ToString(), out var model) ? ValueChanged.InvokeAsync(model) : Task.CompletedTask;
+
+    private Task OnGearbox(ChangeEventArgs e) =>
+        Enum.TryParse<Transmission>(e.Value?.ToString(), out var gearbox) ? GearboxChanged.InvokeAsync(gearbox) : Task.CompletedTask;
+
+    private string T(string source) => Localization.Translate(source);
+}

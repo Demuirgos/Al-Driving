@@ -1,0 +1,207 @@
+namespace ElDriving.Sim;
+
+/// <summary>What the autopilot has been told to do, on top of driving by the book. The defaults are a careful, correct driver.</summary>
+public sealed class PilotPlan
+{
+    /// <summary>Never faster than this, m/s.</summary>
+    public double SpeedCap = double.PositiveInfinity;
+    /// <summary>Hold this speed whatever the limit, the signs and the bends say (NaN: drive normally), m/s.</summary>
+    public double SpeedSet = double.NaN;
+    /// <summary>Drive into junctions and narrow sections without giving way.</summary>
+    public bool IgnorePriority;
+    public bool IgnorePeople;
+    /// <summary>Do not slow down for the vehicles ahead.</summary>
+    public bool IgnoreTraffic;
+    public bool IgnoreSiren;
+    /// <summary>Stop with the front bumper at this distance along the path (NaN: no such stop)...</summary>
+    public double StopAt = double.NaN;
+    /// <summary>...and move off again after standing there this long, s.</summary>
+    public double StopFor = double.PositiveInfinity;
+    /// <summary>Brake to a standstill now, this hard (m/s², 0: no).</summary>
+    public double BrakeNow;
+    /// <summary>Stand still until this time.</summary>
+    public double HoldUntil = -1;
+    /// <summary>Drive this far to the right (+) or left (-) of the lane centre, m (NaN: where the manoeuvre asks).</summary>
+    public double Lateral = double.NaN;
+    /// <summary>Go round obstacles and overtake slower vehicles, where and when the rules allow it.</summary>
+    public bool MayPass;
+    /// <summary>Wanted time gap to the vehicle ahead, s.</summary>
+    public double Headway = 2.1;
+    public double HornUntil = -1;
+    /// <summary>Indicate this way until SignalUntil.</summary>
+    public int Signal;
+    public double SignalUntil = -1;
+    /// <summary>A low-speed manoeuvre (parking) that drives the pedals and the wheel itself, instead of following the path.</summary>
+    public Func<double, (InputKeys keys, DriveAxes axes)>? Manoeuvre;
+}
+
+/// <summary>
+/// The autopilot of the guided drive. The decisions come from the same driver model as the traffic (a "ghost" vehicle on
+/// the planned path, see <see cref="UpdateVehicle"/>); they reach the learner's car through its own pedals and steering,
+/// so the car behaves as it does in the learner's hands and either can take over from the other at any moment.
+/// </summary>
+public sealed partial class Simulation
+{
+    private Vehicle? _pilot;
+    private bool _pilotThinking;
+    private double _pilotStopped, _pilotSpeedRef;
+    public PilotPlan Plan { get; private set; } = new();
+
+    private bool IsPilot(Vehicle v) => ReferenceEquals(v, _pilot);
+
+    private void StartPilot(Path path, double s, double speed)
+    {
+        _pilot = new Vehicle
+        {
+            Id = NewId(), Kind = VehicleKind.Car, Path = path, S = s, Speed = speed, Length = Player.Length, Width = Player.Width,
+            IsScenario = true, Accel = 2.0, Decel = 2.4, MinGap = 3.2, Reaction = 0.5, SpeedFactor = 0.86
+        };
+        _pilot.Place();
+        _pilotSpeedRef = speed;
+    }
+
+    /// <summary>Where the learner's car is along the planned path.</summary>
+    private void LocatePilot()
+    {
+        var g = _pilot!;
+        for (int k = 0; k < 4; k++)
+        {
+            var (p, d) = g.Path.Sample(g.S);
+            g.S = MathUtil.Clamp(g.S + MathUtil.Clamp(Vec2.Dot(Player.Pos - p, d), -4, 4), 0, g.Path.Length);
+        }
+    }
+
+    /// <summary>One tick of the autopilot: what the ghost driver wants to do, turned into keys, pedals and steering.</summary>
+    private (InputKeys keys, DriveAxes axes) DrivePilot(double dt)
+    {
+        var g = _pilot!;
+        var p = Player;
+        LocatePilot();
+        if (Plan.Manoeuvre is { } man)
+        {
+            _pilotStopped = Math.Abs(p.U) < 0.15 ? _pilotStopped + dt : 0;
+            if (Time < Plan.SignalUntil) p.Signal = Plan.Signal;
+            return man(dt);
+        }
+        g.Speed = Math.Max(0, p.U);
+        g.Headway = Plan.Headway;
+        g.Place();
+        _pilotStopped = p.U < 0.15 ? _pilotStopped + dt : 0;
+        _pilotThinking = true;
+        double lateral = g.Lateral;
+        UpdateVehicle(g, dt);
+        _pilotThinking = false;
+
+        // Indicators: turns come from the driver model; pulling out and back in are signalled here.
+        int signal = g.Signal;
+        double shift = g.LateralTarget - lateral;
+        if (Math.Abs(shift) > 0.8) signal = shift < 0 ? -1 : 1;
+        if (Time < Plan.SignalUntil) signal = Plan.Signal;
+        p.Signal = signal;
+
+        var keys = InputKeys.None;
+        if (Time < Plan.HornUntil) keys |= InputKeys.Horn;
+
+        // Pedals: the wanted acceleration, plus a correction for what the car has not delivered yet.
+        double acc = g.Acc;
+        double throttle = 0, brake = 0;
+        _pilotSpeedRef = MathUtil.Clamp(_pilotSpeedRef + acc * dt, p.U - 0.8, p.U + 0.8);
+        if (acc <= 0.02 && p.U < 0.4) { keys |= InputKeys.Brake; _pilotSpeedRef = 0; }
+        else
+        {
+            double want = acc + 1.6 * (_pilotSpeedRef - p.U) + Gravity * PlayerGrade + 0.13 + p.Profile.Drag * p.U * p.U / p.Mass;
+            if (want > 0)
+            {
+                var prof = p.Profile;
+                double ratio = prof.RedlineRpm * Math.PI / 30 / prof.Gears[Math.Clamp(p.Gear, 1, prof.Gears.Length) - 1];
+                throttle = MathUtil.Clamp(want * p.Mass / Math.Max(1, TorqueCurve(prof, Math.Max(p.Rpm, prof.IdleRpm)) * ratio * 0.9), 0.04, 1);
+            }
+            else if (want < -0.25) brake = MathUtil.Clamp(-want / (0.96 * Gravity * p.Profile.BrakeFactor), 0.035, 1);
+        }
+
+        // Steering: pure pursuit from the rear axle towards a point further along the path.
+        double u = Math.Max(p.U, 0), ahead = Math.Max(3.4, 1.6 + 0.6 * u);
+        double sRear = g.S - p.CgToRear;
+        var rear = p.Pos - p.Heading * p.CgToRear;
+        var (aim, dir) = g.Path.Sample(sRear + ahead);
+        aim += dir.Right * (g.Lateral + g.Wander + g.LatVel * Math.Min(0.8, ahead / Math.Max(u, 3)));
+        var to = aim - rear;
+        double alpha = Vec2.Cross(p.Heading, to), dist = Math.Max(1, to.Length);
+        double delta = Math.Atan(2 * p.Wheelbase * (alpha / dist) / dist) * (1 + u * u * 0.0012);
+        double max = Math.Min(p.Profile.MaxSteer / (1 + u / 14), Math.Atan(p.Profile.MaxLat * 1.2 * p.Wheelbase / Math.Max(u * u, 0.01)));
+        double steer = MathUtil.Clamp(delta / max, -1, 1);
+        if (Math.Abs(steer) < 0.011) steer = 0;
+        return (keys, new DriveAxes(steer, throttle, brake));
+    }
+
+    // ------------------------------------------------------------------ hooks in the driver model (UpdateVehicle)
+
+    /// <summary>The speed the autopilot aims for, from the one the driver model picked for the road.</summary>
+    private double PilotTarget(Vehicle v, double target)
+    {
+        if (Time < Plan.HoldUntil) return 0;
+        if (!double.IsNaN(Plan.SpeedSet)) return Plan.SpeedSet;
+        target = Math.Min(target, Plan.SpeedCap);
+        // Make way for a siren behind: slow right down (the side-step is in PilotLateral).
+        if (!Plan.IgnoreSiren && SirenBehind()) target = Math.Min(target, 2.2);
+        // Come to a junction where we must give way at a speed that still allows stopping at the line.
+        if (!Plan.IgnorePriority && v.Path.NextStop(v.S) is { Roundabout: false } st)
+        {
+            double want = City.ControlFor(City.Nodes[st.Node], st.DirIn) switch
+            {
+                ApproachControl.PriorityRight => 5.2, ApproachControl.Yield or ApproachControl.Stop => 6.2, _ => 99
+            };
+            if (want < 99) target = Math.Min(target, Math.Sqrt(want * want + 2 * 1.6 * Math.Max(0, st.BoxS - v.S - v.Length / 2 - 12)));
+        }
+        return target;
+    }
+
+    private bool SirenBehind()
+    {
+        foreach (var o in Vehicles)
+        {
+            if (!o.Siren || Vec2.Dot(o.Heading, Player.Heading) < 0.7) continue;
+            double f = Vec2.Dot(o.Pos - Player.Pos, Player.Heading);
+            if (f is > -60 and < 8) return true;
+        }
+        return false;
+    }
+
+    /// <summary>The nearest place the autopilot must stop at, as a gap from its front bumper (pedestrians, animals, an ordered stop).</summary>
+    private double PilotStopGap(Vehicle v)
+    {
+        double gap = double.MaxValue, front = v.S + v.Length / 2;
+        if (!double.IsNaN(Plan.StopAt))
+        {
+            if (_pilotStopped > Plan.StopFor) Plan.StopAt = double.NaN;
+            else gap = Math.Max(0, Plan.StopAt - front);
+        }
+        if (Plan.IgnorePeople) return gap;
+
+        const double range = 45;
+        foreach (var q in Pedestrians)
+        {
+            if (q.State is PedState.Done or PedState.Walking) continue;
+            if (q.State == PedState.Waiting && !(q.Scenario && (q.OnCrosswalk || q.Animal))) continue;
+            if (Vec2.Dist(q.Pos, v.Pos) > range + 10) continue;
+            var axis = (q.To - q.From).Normalized;
+            for (double s = 0; s < range; s += 0.5)
+            {
+                var (pt, _) = v.Path.Sample(front + s);
+                var rel = pt - q.From;
+                double along = Vec2.Dot(rel, axis);
+                if (along < 0 || along > (q.To - q.From).Length || Math.Abs(Vec2.Cross(rel, axis)) > 0.4) continue;
+                gap = Math.Min(gap, Math.Max(0, s - (q.Animal ? 9 : 2.8)));
+                break;
+            }
+        }
+        return gap;
+    }
+
+    private void PilotLateral(Vehicle v)
+    {
+        if (!double.IsNaN(Plan.Lateral)) { v.LateralTarget = Plan.Lateral; return; }
+        if (v.Bypass != null) return;
+        v.LateralTarget = !Plan.IgnoreSiren && SirenBehind() && KerbClear(v, 16) ? 0.7 : 0;
+    }
+}

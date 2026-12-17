@@ -1,20 +1,138 @@
 namespace ElDriving.Sim;
 
-public enum VehicleKind { Car = 0, Truck = 1, Ambulance = 2, Parked = 3, Bus = 4, Taxi = 5, Scooter = 6, Van = 7, Tractor = 8, Cart = 9 }
-public enum CarModel { Sedan, Hatchback, Suv, Pickup }
+public enum VehicleKind { Car = 0, Truck = 1, Ambulance = 2, Parked = 3, Bus = 4, Taxi = 5, Scooter = 6, Van = 7, Tractor = 8, Cart = 9, Motorcycle = 10 }
+/// <summary>What the learner can drive. Traffic cars use the first four, traffic motorcycles the two-wheelers; the renderers rely on the numbers.</summary>
+public enum CarModel { Sedan, Hatchback, Suv, Pickup, Van, Truck, Minibus, Motorcycle, Scooter, SportBike, AdventureBike, Cruiser, HeavyTruck, CityBus }
+
+/// <summary>How the gears are changed: by the vehicle, by the driver, or by the driver with a clutch that can stall the engine.</summary>
+public enum Transmission { Automatic, Manual, Clutch }
 
 public sealed record CarModelProfile(
     string Name, double Length, double Width, double Wheelbase, double Mass, double Inertia,
-    double CgToFront, double CgToRear, double CgHeight, double PowerFactor, double HandlingFactor);
+    double CgToFront, double CgToRear, double CgHeight, double PowerFactor, double HandlingFactor)
+{
+    /// <summary>Licence category needed to drive it.</summary>
+    public string Licence { get; init; } = "B";
+    /// <summary>Full braking on dry asphalt as a share of what a car reaches (a heavy load stops less sharply).</summary>
+    public double BrakeFactor { get; init; } = 1;
+    /// <summary>Share of the braking done by the front wheels.</summary>
+    public double FrontBrake { get; init; } = 0.65;
+    /// <summary>Time for the brakes to follow the pedal, s: air has to fill the chambers of a lorry's brakes.</summary>
+    public double BrakeLag { get; init; } = 0.06;
+    /// <summary>How much heat the brakes take before they fade, J per K and kg of vehicle.</summary>
+    public double BrakeHeat { get; init; } = 9;
+    /// <summary>Compressed-air brakes: pumping the pedal empties the tanks.</summary>
+    public bool AirBrakes { get; init; }
+    /// <summary>A retarder (or exhaust brake) that slows the vehicle without using the wheel brakes.</summary>
+    public bool Retarder { get; init; }
+    /// <summary>Anti-lock brakes, and stability and traction control.</summary>
+    public bool Abs { get; init; } = true;
+    public bool Esc { get; init; } = true;
+
+    /// <summary>Peak engine torque (N·m), and where in the rev range it comes (share of the red line).</summary>
+    public double Torque { get; init; } = 170;
+    public double TorqueAt { get; init; } = 0.6;
+    public double IdleRpm { get; init; } = 850;
+    public double RedlineRpm { get; init; } = 6000;
+    /// <summary>Speed (m/s) each forward gear reaches at the red line, from first gear up.</summary>
+    public double[] Gears { get; init; } = [13, 23, 34, 46, 58];
+    /// <summary>Time a gear change interrupts the pull, s.</summary>
+    public double ShiftTime { get; init; } = 0.3;
+    /// <summary>Belt drive (scooters): no gears at all; Power in watts.</summary>
+    public bool Cvt { get; init; }
+    public double Power { get; init; }
+    /// <summary>Share of the pull on the front wheels: 1 front-, 0 rear-, 0.5 four-wheel drive.</summary>
+    public double DriveFront { get; init; } = 1;
+
+    /// <summary>Air resistance, N per (m/s)².</summary>
+    public double Drag { get; init; } = 0.40;
+    /// <summary>How much a side wind pushes it, against a car (a tall flat side, or a light machine).</summary>
+    public double WindFactor { get; init; } = 1;
+    /// <summary>Speed at which the tyres start to float on standing water, km/h (higher for hard or narrow tyres).</summary>
+    public double AquaKmh { get; init; } = 80;
+    /// <summary>Grip of its tyres against a car's: the hard rubber of a lorry holds less.</summary>
+    public double TyreGrip { get; init; } = 1;
+    /// <summary>Grip on sand against a car's road tyres.</summary>
+    public double SandGrip { get; init; } = 1;
+
+    /// <summary>Full steering lock, rad, and how fast the driver can turn the road wheels, rad/s.</summary>
+    public double MaxSteer { get; init; } = 0.6;
+    public double SteerRate { get; init; } = 1.9;
+    /// <summary>The hardest cornering the steering keys ask for, m/s² (a wheel or a stick can ask for a little more).</summary>
+    public double MaxLat { get; init; } = 7;
+    /// <summary>Two-wheelers: the furthest lean, rad, and how quickly the machine leans.</summary>
+    public double MaxLean { get; init; } = 0.75;
+    public double LeanRate { get; init; } = 4;
+
+    /// <summary>Fastest speed backwards, m/s (a motorcycle is only walked back).</summary>
+    public double ReverseTop { get; init; } = 4.5;
+    /// <summary>Highest speed allowed for this class of vehicle outside towns (Décret 2-10-420, art. 17), km/h.</summary>
+    public int OpenRoadLimit { get; init; } = 100;
+    /// <summary>...and on the motorway (art. 18), km/h.</summary>
+    public int MotorwayLimit { get; init; } = 120;
+    /// <summary>Over 3.5 t: lower limits, gentler cornering, and no car-sized parking space to end the trip in.</summary>
+    public bool Heavy { get; init; }
+    /// <summary>Carries passengers, some of them standing: the examiner wants smooth driving.</summary>
+    public bool Passengers { get; init; }
+    /// <summary>A helmet instead of a seat belt.</summary>
+    public bool TwoWheeler { get; init; }
+}
 
 public static class CarModels
 {
-    public static CarModelProfile Get(CarModel model) => model switch
+    /// <summary>The two-wheelers seen in traffic besides the small scooters.</summary>
+    public static readonly CarModel[] Motorcycles = [CarModel.Motorcycle, CarModel.SportBike, CarModel.AdventureBike, CarModel.Cruiser];
+
+    private static readonly CarModelProfile[] All = Enum.GetValues<CarModel>().Select(Build).ToArray();
+    public static CarModelProfile Get(CarModel model) => All[(int)model];
+
+    private static CarModelProfile Build(CarModel model) => model switch
     {
         CarModel.Sedan => new("Sedan", 4.55, 1.80, 2.70, 1420, 2350, 1.18, 1.52, 0.55, 1.0, 1.0),
-        CarModel.Hatchback => new("Hatchback", 4.05, 1.75, 2.55, 1120, 1650, 1.05, 1.50, 0.52, 1.05, 1.0),
-        CarModel.Suv => new("SUV", 4.68, 1.92, 2.80, 1880, 3800, 1.22, 1.58, 0.72, 0.92, 0.87),
-        CarModel.Pickup => new("Pickup", 5.25, 1.95, 3.10, 2120, 4900, 1.35, 1.75, 0.78, 0.82, 0.83),
+        CarModel.Hatchback => new("Hatchback", 4.05, 1.75, 2.55, 1120, 1650, 1.05, 1.50, 0.52, 1.05, 1.0)
+            { Torque = 125, SteerRate = 2.0 },
+        CarModel.Suv => new("SUV", 4.68, 1.92, 2.80, 1880, 3800, 1.22, 1.58, 0.72, 0.92, 1.2)
+            { Torque = 260, TorqueAt = 0.5, RedlineRpm = 4800, Gears = [10.5, 18.5, 28, 39, 51], DriveFront = 0.5, Drag = 0.52, WindFactor = 1.2, SandGrip = 1.15, MaxLat = 6.3, SteerRate = 1.7, AquaKmh = 78 },
+        CarModel.Pickup => new("Pickup", 5.25, 1.95, 3.10, 2120, 4900, 1.35, 1.75, 0.78, 0.82, 1.3)
+            { Torque = 290, TorqueAt = 0.5, IdleRpm = 750, RedlineRpm = 4300, Gears = [8.5, 15.5, 24, 34, 46], DriveFront = 0, Drag = 0.62, WindFactor = 1.2, SandGrip = 1.2, MaxLat = 6, SteerRate = 1.6, ShiftTime = 0.35 },
+        CarModel.Van => new("Van", 5.20, 2.00, 3.12, 2300, 5950, 1.40, 1.72, 0.90, 0.80, 1.5)
+            { BrakeFactor = 0.92, Torque = 270, TorqueAt = 0.5, IdleRpm = 750, RedlineRpm = 4300, Gears = [8.5, 15.5, 24, 34, 45], Drag = 0.75, WindFactor = 1.9, MaxLat = 5.5, SteerRate = 1.5, ShiftTime = 0.35 },
+        // A rigid lorry of the 3.5-12 t class, part loaded.
+        CarModel.Truck => new("Truck", 7.50, 2.40, 4.30, 7500, 38750, 1.95, 2.35, 1.30, 0.62, 4.6)
+            { TyreGrip = 0.82, Licence = "C", BrakeFactor = 0.72, BrakeLag = 0.22, BrakeHeat = 5, AirBrakes = true, Retarder = true, Torque = 520, TorqueAt = 0.55, IdleRpm = 600, RedlineRpm = 2700,
+              Gears = [5, 8.5, 13, 19, 26, 31], ShiftTime = 0.55, DriveFront = 0, Drag = 3.0, WindFactor = 1.8, AquaKmh = 115, MaxSteer = 0.75, SteerRate = 0.95, MaxLat = 4, ReverseTop = 3,
+              OpenRoadLimit = 90, MotorwayLimit = 100, Heavy = true },
+        // Over 12 t, loaded: eight gears, and brakes that must be spared on the way down.
+        CarModel.HeavyTruck => new("Heavy truck", 9.60, 2.50, 6.20, 16000, 150000, 3.50, 2.70, 1.60, 0.5, 9.5)
+            { TyreGrip = 0.8, Licence = "C", BrakeFactor = 0.66, FrontBrake = 0.5, BrakeLag = 0.3, BrakeHeat = 4, AirBrakes = true, Retarder = true, Torque = 950, TorqueAt = 0.55, IdleRpm = 550, RedlineRpm = 2300,
+              Gears = [3.8, 5.8, 8.4, 11.8, 16, 21, 26, 30.5], ShiftTime = 0.65, DriveFront = 0, Drag = 3.6, WindFactor = 1.6, AquaKmh = 120, MaxSteer = 0.78, SteerRate = 0.75, MaxLat = 3.4, ReverseTop = 2.5,
+              OpenRoadLimit = 90, MotorwayLimit = 100, Heavy = true },
+        // Public transport of 3.5-10 t.
+        CarModel.Minibus => new("Minibus", 8.00, 2.40, 4.20, 7000, 40700, 1.90, 2.30, 1.15, 0.66, 4.4)
+            { TyreGrip = 0.85, Licence = "D", BrakeFactor = 0.75, BrakeLag = 0.18, BrakeHeat = 5, AirBrakes = true, Retarder = true, Torque = 520, TorqueAt = 0.55, IdleRpm = 600, RedlineRpm = 2800,
+              Gears = [5, 8.5, 13, 19, 26, 31], ShiftTime = 0.5, DriveFront = 0, Drag = 2.6, WindFactor = 1.9, AquaKmh = 110, MaxSteer = 0.75, SteerRate = 1.0, MaxLat = 4, ReverseTop = 3,
+              OpenRoadLimit = 90, MotorwayLimit = 100, Heavy = true, Passengers = true },
+        // A city bus: the engine behind, the driver ahead of the front wheels.
+        CarModel.CityBus => new("City bus", 10.50, 2.50, 5.50, 12500, 118000, 3.15, 2.35, 1.25, 0.55, 8.0)
+            { TyreGrip = 0.82, Licence = "D", BrakeFactor = 0.7, FrontBrake = 0.5, BrakeLag = 0.24, BrakeHeat = 4.5, AirBrakes = true, Retarder = true, Torque = 850, TorqueAt = 0.5, IdleRpm = 600, RedlineRpm = 2500,
+              Gears = [5, 8.5, 13, 18.5, 25, 30], ShiftTime = 0.45, DriveFront = 0, Drag = 3.2, WindFactor = 1.8, AquaKmh = 115, MaxSteer = 0.82, SteerRate = 0.85, MaxLat = 3.4, ReverseTop = 2.5,
+              OpenRoadLimit = 90, MotorwayLimit = 100, Heavy = true, Passengers = true },
+        // Mass and inertia include the rider.
+        CarModel.Motorcycle => new("Motorcycle", 2.10, 0.80, 1.40, 260, 60, 0.67, 0.73, 0.60, 1.8, 0.3)
+            { Licence = "A", FrontBrake = 0.7, Torque = 40, TorqueAt = 0.7, IdleRpm = 1200, RedlineRpm = 9500, Gears = [17, 25, 33, 40, 47, 54], ShiftTime = 0.16, DriveFront = 0, Drag = 0.30,
+              WindFactor = 1.4, AquaKmh = 95, SandGrip = 0.85, MaxLean = 0.78, LeanRate = 4.2, SteerRate = 2.4, ReverseTop = 1.2, TwoWheeler = true },
+        CarModel.Scooter => new("Scooter", 1.90, 0.75, 1.30, 205, 42, 0.72, 0.58, 0.58, 1.2, 0.24)
+            { Licence = "A1", BrakeFactor = 0.85, FrontBrake = 0.55, Abs = false, Esc = false, Cvt = true, Power = 8800, IdleRpm = 1600, RedlineRpm = 9000, Gears = [28], ShiftTime = 0, DriveFront = 0,
+              Drag = 0.34, WindFactor = 1.6, AquaKmh = 90, SandGrip = 0.8, MaxLean = 0.66, LeanRate = 4.6, SteerRate = 2.6, ReverseTop = 1.2, TwoWheeler = true },
+        CarModel.SportBike => new("Sport bike", 2.05, 0.75, 1.40, 275, 62, 0.66, 0.74, 0.60, 2.2, 0.34)
+            { TyreGrip = 1.12, Licence = "A", FrontBrake = 0.74, Torque = 62, TorqueAt = 0.78, IdleRpm = 1300, RedlineRpm = 12000, Gears = [25, 34, 42, 50, 57, 64], ShiftTime = 0.1, DriveFront = 0, Drag = 0.22,
+              WindFactor = 1.2, AquaKmh = 90, SandGrip = 0.72, MaxLean = 0.80, LeanRate = 5, SteerRate = 2.2, MaxSteer = 0.48, ReverseTop = 1.2, TwoWheeler = true },
+        CarModel.AdventureBike => new("Adventure bike", 2.25, 0.92, 1.55, 330, 88, 0.76, 0.79, 0.68, 1.9, 0.36)
+            { Licence = "A", FrontBrake = 0.68, Torque = 78, TorqueAt = 0.6, IdleRpm = 1150, RedlineRpm = 8500, Gears = [19, 28, 36, 44, 51, 58], ShiftTime = 0.16, DriveFront = 0, Drag = 0.42,
+              WindFactor = 1.6, AquaKmh = 95, SandGrip = 1.1, MaxLean = 0.75, LeanRate = 3.6, SteerRate = 2.2, ReverseTop = 1.2, TwoWheeler = true },
+        CarModel.Cruiser => new("Cruiser", 2.38, 0.92, 1.65, 385, 115, 0.88, 0.77, 0.52, 1.5, 0.42)
+            { Licence = "A", FrontBrake = 0.58, Torque = 75, TorqueAt = 0.5, IdleRpm = 950, RedlineRpm = 6500, Gears = [17, 25, 33, 41, 49], ShiftTime = 0.24, DriveFront = 0, Drag = 0.45,
+              WindFactor = 1.1, AquaKmh = 85, SandGrip = 0.8, MaxLean = 0.58, LeanRate = 3, SteerRate = 1.9, ReverseTop = 1.2, TwoWheeler = true },
         _ => throw new ArgumentOutOfRangeException(nameof(model))
     };
 }
@@ -243,6 +361,7 @@ public sealed class PlayerCar : IRoadUser
 {
     public const double MaxForward = 26;   // ~94 km/h (a reference speed, not a hard limit)
     public CarModel Model { get; private set; } = CarModel.Sedan;
+    public CarModelProfile Profile { get; private set; } = null!;
     public double Wheelbase { get; private set; }
     public double Mass { get; private set; }
     public double Inertia { get; private set; }
@@ -260,6 +379,8 @@ public sealed class PlayerCar : IRoadUser
     {
         var profile = CarModels.Get(model);
         Model = model;
+        Profile = profile;
+        Rpm = profile.IdleRpm;
         Length = profile.Length;
         Width = profile.Width;
         Wheelbase = profile.Wheelbase;
@@ -278,14 +399,32 @@ public sealed class PlayerCar : IRoadUser
     public double Speed { get => U; set { U = value; V = 0; R = 0; } }
     public double U, V, R;               // body-frame forward and rightward velocity (m/s), yaw rate (rad/s)
     public double Throttle, BrakePedal;  // pedal positions 0..1 (keyboard input is ramped onto them)
-    public int Gear = 1;                 // -1 reverse, 1..5
+    public double RearBrake;             // a motorcycle's foot brake, 0..1
+    public double BrakeForce;            // what the brakes apply now: follows the pedal, late on air brakes
+    public Transmission Transmission = Transmission.Automatic;
+    public int Gear = 1;                 // -1 reverse, 0 neutral, 1.. forward
+    public double ClutchPedal;           // 0 engaged .. 1 pressed
     public double Rpm = 850, ShiftTimer;
+    public bool Stalled;                 // the engine has been stalled (clutch let up without enough throttle)
+    public double GrindAt = -99;         // a gear refused because the clutch was not pressed
+    public bool Retarder;                // slowing on the retarder
+    public double Air = 8.5;             // brake air pressure, bar
+    public double BrakeTemp = 40;        // °C
+    public double BrakeFade => 0.6 * MathUtil.Clamp((BrakeTemp - 270) / 280, 0, 1);
+    public bool AbsActive, EscActive;
+    public double AbsAt = -99, EscAt = -99;   // when they last cut in (the warning lights stay on a moment)
+    public double Lean, LeanVel;         // a two-wheeler's lean, rad (positive to the right), and its rate
+    public double BarSteer;              // a two-wheeler's handlebars at walking pace, rad
+    public double FallenTimer;           // the motorcycle is on its side, s left
+    public bool Fallen => FallenTimer > 0;
+    public double Water, Sand;           // standing water and loose sand under the wheels, 0..1
+    public bool Aquaplaning;
     public double LongAcc, LatAcc;       // for the body's pitch and roll in the renderer, m/s²
     public double Slip;                  // tyre slip 0..1 (squeal)
     public Vec2 Velocity => Heading * U + Heading.Right * V;
     public double Steer;
     public int Signal;       // -1 left, +1 right, 0 none
-    public bool Belt;
+    public bool Belt;                    // seat belt fastened (on a motorcycle: helmet on)
     public bool Braking;
     public bool Lights;                  // dipped headlights
     public readonly Damage Damage = new();
@@ -300,8 +439,12 @@ public enum InputKeys
     None = 0, Up = 1, Down = 2, Left = 4, Right = 8, Brake = 16,
     SignalLeft = 32, SignalRight = 64, Horn = 128, Seatbelt = 256, Lights = 512,
     /// <summary>The driver's head is turned left / right (cockpit view), and the view is the driver's seat.</summary>
-    LookLeft = 1024, LookRight = 2048, Cockpit = 4096
+    LookLeft = 1024, LookRight = 2048, Cockpit = 4096,
+    ShiftUp = 8192, ShiftDown = 16384, Clutch = 32768, Retarder = 65536
 }
+
+/// <summary>Analog controls (a gamepad's stick and triggers): steering -1..1, pedals 0..1. Zero means "use the keys".</summary>
+public readonly record struct DriveAxes(double Steer, double Throttle, double Brake);
 
 public enum Severity { Pass = 0, Info = 1, Minor = 2, Serious = 3, Eliminatory = 4 }
 

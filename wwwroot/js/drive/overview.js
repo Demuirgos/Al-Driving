@@ -72,12 +72,13 @@ export function drawRouteOverview(canvas, frame) {
     for (let i = 2; i + 1 < route.length; i += 2) ctx.lineTo(X(route[i]), Y(route[i + 1]));
     ctx.stroke();
 
-    const dx = frame.d?.[0] ?? route[route.length - 2];
-    const dy = frame.d?.[1] ?? route[route.length - 1];
+    if (frame.d?.length) {
+    const [dx, dy] = frame.d;
     ctx.fillStyle = '#2ecc71';
     ctx.beginPath();
     ctx.arc(X(dx), Y(dy), 7 * dpr, 0, Math.PI * 2);
     ctx.fill();
+    }
 
     ctx.save();
     ctx.translate(X(frame.p[0]), Y(frame.p[1]));

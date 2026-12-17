@@ -96,6 +96,17 @@ export function audioStart() {
     const gustG = gain(0);
     loopNoise(ctx, noise).connect(gustF).connect(gustG);
 
+    // Sand and gravel hissing under the tyres; the judder of ABS; the growl of a retarder.
+    const sandF = ctx.createBiquadFilter(); sandF.type = 'bandpass'; sandF.frequency.value = 3400; sandF.Q.value = 0.5;
+    const sandG = gain(0);
+    loopNoise(ctx, white).connect(sandF).connect(sandG);
+    const absF = ctx.createBiquadFilter(); absF.type = 'lowpass'; absF.frequency.value = 140;
+    const absG = gain(0);
+    loopNoise(ctx, noise).connect(absF).connect(absG);
+    const retF = ctx.createBiquadFilter(); retF.type = 'bandpass'; retF.frequency.value = 170; retF.Q.value = 2;
+    const retG = gain(0);
+    loopNoise(ctx, noise).connect(retF).connect(retG);
+
     const bedF = ctx.createBiquadFilter(); bedF.type = 'lowpass'; bedF.frequency.value = 300;
     const bedG = gain(0.05);
     loopNoise(ctx, noise).connect(bedF).connect(bedG);
@@ -122,7 +133,7 @@ export function audioStart() {
 
     A = {
         ctx, master, noise, o1, o2, engFilter, engGain, rumbleF, rumbleG, roadG, windG, bedG,
-        siren, sirenG, sirenPan, scoot, scootG, scootPan, hornG, squealG, squealF, rainG, roofG, wetG, gustG, gustF,
+        siren, sirenG, sirenPan, scoot, scootG, scootPan, hornG, squealG, squealF, sandG, absG, retG, retF, brakeWas: false, stalledWas: false, grindWas: false, rainG, roofG, wetG, gustG, gustF,
         lastBlink: false, lastSpeed: 0, nextHorn: ctx.currentTime + 3, rpm: 900, lastThud: 0
     };
 }
@@ -179,6 +190,30 @@ function thud(vol) {
 
 const GEARS = [0, 17, 33, 52, 74, 400];
 
+/** The brakes and the gearbox: ABS, retarder, sand under the tyres, the sigh of air brakes, a stall, a refused gear. */
+function machineSounds(player, v, t, set) {
+    const flags = player.flags ?? 0;
+    set(A.sandG.gain, Math.min(0.14, (player.sand ?? 0) * v * 0.014), 0.05);
+    set(A.absG.gain, (flags & 1) && Math.floor(t * 24) % 2 ? 0.9 : 0, 0.008);
+    set(A.retG.gain, flags & 4 ? 0.5 : 0, 0.08);
+    A.retF.frequency.setTargetAtTime(90 + v * 8, A.ctx.currentTime, 0.1);
+    if (A.brakeWas && !player.braking && (flags & 512)) airSigh();
+    A.brakeWas = !!player.braking;
+    if ((flags & 8) && !A.stalledWas) thud(0.12);
+    A.stalledWas = !!(flags & 8);
+    if ((flags & 256) && !A.grindWas) blip(95, 0.22, 0.1, { filter: 900 });
+    A.grindWas = !!(flags & 256);
+}
+
+/** Air let out of the brake chambers as the pedal comes up. */
+function airSigh() {
+    const { ctx } = A, now = ctx.currentTime, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = A.noise; f.type = 'highpass'; f.frequency.value = 2600;
+    g.gain.setValueAtTime(0.3, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+    src.connect(f).connect(g).connect(A.master);
+    src.start(now, Math.random()); src.stop(now + 0.5);
+}
+
 /**
  * Per-frame update. player: {x, y, a, speed, signal, keys}; vehicles: Map of tracked vehicles with
  * kind, x, y, speed, flags; listenerYaw: where the camera looks (sim angle).
@@ -188,13 +223,14 @@ export function audioUpdate(dt, t, player, vehicles, listenerYaw, paused) {
     const { ctx } = A, now = ctx.currentTime;
     const set = (param, v, tc = 0.06) => param.setTargetAtTime(v, now, tc);
     if (paused) {
-        for (const g of [A.engGain, A.rumbleG, A.roadG, A.windG, A.sirenG, A.scootG, A.hornG, A.squealG, A.rainG, A.roofG, A.wetG, A.gustG]) set(g.gain, 0);
+        for (const g of [A.engGain, A.rumbleG, A.roadG, A.windG, A.sirenG, A.scootG, A.hornG, A.squealG, A.sandG, A.absG, A.retG, A.rainG, A.roofG, A.wetG, A.gustG]) set(g.gain, 0);
         return;
     }
     const v = Math.abs(player.speed), kmh = v * 3.6;
     // The simulation's gearbox gives the revs and the throttle when it sends them.
     const throttle = player.throttle !== undefined ? player.throttle > 0.15 : (player.keys & 1) !== 0 || (player.keys & 2) !== 0 && player.speed < 0.3;
-    set(A.squealG.gain, Math.min(0.09, (player.slip ?? 0) * 0.1 * Math.min(1, v / 6)), 0.05);
+    set(A.squealG.gain, Math.min(0.09, (player.slip ?? 0) * 0.1 * Math.min(1, v / 6)) * (1 - 0.7 * (player.weather?.wet ?? 0)) * (1 - (player.sand ?? 0)), 0.05);
+    machineSounds(player, v, t, set);
     A.squealF.frequency.setTargetAtTime(1150 + (player.slip ?? 0) * 400, now, 0.1);
 
     // Engine rpm from a simple five-speed box.
@@ -203,15 +239,16 @@ export function audioUpdate(dt, t, player, vehicles, listenerYaw, paused) {
     const lo = GEARS[g - 1], hi = GEARS[g];
     const frac = Math.min(1, (kmh - lo) / (hi - lo));
     const target = kmh < 3 ? 850 + (throttle ? 900 : 0) : 1050 + frac * 2700 + (throttle ? 250 : 0);
-    if (player.rpm) A.rpm = player.rpm;
+    if (player.rpm !== undefined) A.rpm = player.rpm;
     else A.rpm += (target - A.rpm) * Math.min(1, dt * (target > A.rpm ? 5 : 3));
-    const fire = A.rpm / 60 * 2;                 // four cylinders: two firings per revolution
+    const fire = A.rpm / 60 * 2 * (player.enginePitch ?? 1);   // four cylinders: two firings per revolution
     set(A.o1.frequency, fire, 0.03);
     set(A.o2.frequency, fire * 0.5, 0.03);
     set(A.engFilter.frequency, 180 + A.rpm * 0.12 + (throttle ? 520 : 0));
-    set(A.engGain.gain, 0.05 + (throttle ? 0.05 : 0) + Math.min(0.04, A.rpm / 100000));
+    const running = Math.min(1, A.rpm / 400);   // a stalled engine is silent
+    set(A.engGain.gain, (0.05 + (throttle ? 0.05 : 0) + Math.min(0.04, A.rpm / 100000)) * running);
     set(A.rumbleF.frequency, fire * 1.5);
-    set(A.rumbleG.gain, 0.15 + (throttle ? 0.2 : 0));
+    set(A.rumbleG.gain, (0.15 + (throttle ? 0.2 : 0)) * running);
     set(A.roadG.gain, Math.min(0.5, v * 0.025));
     set(A.windG.gain, Math.min(0.12, v * v * 0.00018));
 
@@ -251,7 +288,7 @@ export function audioUpdate(dt, t, player, vehicles, listenerYaw, paused) {
     for (const o of vehicles.values()) {
         const d = Math.hypot(o.x - player.x, o.y - player.y);
         if ((o.flags & 1) && d < sd) { sd = d; sir = o; }
-        if (o.kind === 6 && d < scd) { scd = d; sc = o; }
+        if ((o.kind === 6 || o.kind === 10) && d < scd) { scd = d; sc = o; }
     }
     const panOf = o => {
         const a = Math.atan2(o.y - player.y, o.x - player.x) - listenerYaw;

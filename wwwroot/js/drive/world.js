@@ -2,9 +2,10 @@
 // shopfronts with bilingual signs, green-tiled cornices and a minaret.
 
 import { THREE, S, Builder, UNIT_BOX, CAR_COLORS, hash, shade, addMesh, material, cachedTexture, trs } from './core.js';
-import { materials, staticCarTemplate } from './models.js';
+import { materials, staticCarTemplate, addDistantCar } from './models.js';
 import { buildingHeight, buildingBase, isShopTile } from './buildings.js';
-import { groundAt, palmTree } from './terrain.js';
+import { groundAt } from './terrain.js';
+import { palmTree, broadTree, treeMaterial } from './plants.js';
 import { G, ZONE, roadInfo, edgeZ } from './worlddata.js';
 
 // ---------------------------------------------------------------- reflections
@@ -116,7 +117,7 @@ function onStreet(x, z, margin) {
  * Parked cars of every built region, drawn as instances: the full model within NEAR metres of the
  * driver, a simple box car further away (a busy city region parks several hundred cars).
  */
-const NEAR = 75, DETAIL_MAX = 200, SIMPLE_MAX = 6000;
+const NEAR = 48, DETAIL_MAX = 200, SIMPLE_MAX = 6000;
 const PARK = { lists: new Map(), meshes: null, at: null, dirty: true };
 
 function parkedMeshes() {
@@ -137,10 +138,7 @@ function parkedMeshes() {
             .filter(([k]) => t[k]).map(([k, mat]) => inst(t[k], mat, DETAIL_MAX, k === 'paint', k !== 'glass'));
     });
     const body = new Builder(), dark = new Builder();
-    body.box(0, 0.62, 0, 4.1, 0.62, 1.72, '#ffffff');
-    body.box(-0.25, 1.43, 0, 1.95, 0.1, 1.46, '#ffffff');
-    dark.box(-0.25, 1.17, 0, 2.2, 0.42, 1.55, '#2a333c');
-    for (const [x, z] of [[1.3, 0.78], [1.3, -0.78], [-1.3, 0.78], [-1.3, -0.78]]) dark.box(x, 0.33, z, 0.66, 0.66, 0.24, '#1b1b1d');
+    addDistantCar(body, dark, 4.2, 1.75);
     const simple = [inst(body.build(), M.paint, SIMPLE_MAX, true, true), inst(dark.build(), M.trim, SIMPLE_MAX, false, true)];
     PARK.meshes = { detail, simple };
     return PARK.meshes;
@@ -198,8 +196,6 @@ export function updateParked(px, py) {
 
 // ---------------------------------------------------------------- street trees
 
-const TRUNK = new THREE.CylinderGeometry(0.11, 0.17, 1, 7).translate(0, 0.5, 0);
-const BLOB = new THREE.IcosahedronGeometry(1, 1);
 const FRUIT = new THREE.OctahedronGeometry(1, 0);
 
 /** Orange trees and ficus along town pavements, palms down the boulevards' central reservations. */
@@ -229,20 +225,17 @@ export function buildStreetTrees(R) {
                 pits.box(x, gy + 0.03, z, 1.1, 0.06, 1.1, '#6b5a48');
                 pits.box(x, gy + 0.05, z, 0.9, 0.06, 0.9, '#4b3b2c');
                 const h = 2.2 + hash(x, z) * 1.1;
-                trees.add(TRUNK, trs(x, gy, z, 0, 1, h, 1), '#6e5640');
                 const r = orange ? 1.3 + hash(z, x) * 0.4 : 1.7 + hash(z, x) * 0.6;
-                const leaf = orange ? '#3f7a34' : '#4f8a3c';
-                trees.add(BLOB, trs(x, gy + h + r * 0.55, z, hash(x) * 3, r, r * 0.8, r), leaf);
-                trees.add(BLOB, trs(x + 0.4, gy + h + r * 0.95, z - 0.2, hash(z) * 3, r * 0.7, r * 0.6, r * 0.7), shade(leaf, 0.05));
-                if (orange) for (let k = 0; k < 6; k++) {
-                    const a = k * 1.05 + hash(x, k), y2 = gy + h + r * (0.3 + 0.5 * hash(z, k));
-                    trees.add(FRUIT, trs(x + Math.cos(a) * r * 0.92, y2, z + Math.sin(a) * r * 0.92, 0, 0.1, 0.1, 0.1), '#f08a1c');
+                broadTree(trees, x, gy, z, h, r, orange ? '#3f7a34' : '#568c42');
+                if (orange) for (let k = 0; k < 9; k++) {
+                    const a = k * 0.7 + hash(x, k), y2 = gy + h + r * (0.15 + 0.5 * hash(z, k));
+                    trees.add(FRUIT, trs(x + Math.cos(a) * r * 0.97, y2, z + Math.sin(a) * r * 0.97, 0, 0.09, 0.09, 0.09), '#f08a1c');
                 }
             }
         }
     }
     if (pits.count) addMesh(pits.build(), material('pits', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })), { receive: true });
-    if (trees.count) addMesh(trees.build(), material('streetTrees', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, flatShading: true })), { cast: true, receive: true });
+    if (trees.count) addMesh(trees.build(), treeMaterial(), { cast: true, receive: true });
 }
 
 // ---------------------------------------------------------------- shopfronts, cornices, minaret

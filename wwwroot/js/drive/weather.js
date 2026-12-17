@@ -5,7 +5,7 @@
 import { THREE, S, existingMaterial } from './core.js';
 
 /** The weather now, from the last frame: read by daylight.js (sky) and audio.js (rain, thunder). */
-export const WX = { kind: 0, rain: 0, fog: 0, dust: 0, wind: 0, wet: 0, vis: 3000, flashAt: -1, windA: 0, flash: 0, newFlash: false };
+export const WX = { standing: 0, sand: 0, kind: 0, rain: 0, fog: 0, dust: 0, wind: 0, wet: 0, vis: 3000, flashAt: -1, windA: 0, flash: 0, newFlash: false };
 
 const RAIN_N = 4200, DUST_N = 2600;
 const BOX = 36, TOP = 26, BELOW = 8;   // particles live in a box around the camera, metres
@@ -17,7 +17,7 @@ const OVERCAST = new THREE.Color('#8d939b'), SAND = new THREE.Color('#c79a63'), 
 export function readWeather(w) {
     if (!w || w.length < 10) return;
     WX.kind = w[0]; WX.rain = w[1]; WX.fog = w[2]; WX.dust = w[3]; WX.wind = w[4]; WX.wet = w[5]; WX.vis = w[6];
-    WX.windA = w[8];
+    WX.windA = w[8]; WX.standing = w[10] ?? 0; WX.sand = w[11] ?? 0;
     WX.newFlash = false;
     if (w[7] >= 0 && w[7] !== lastFlashSeen) {
         // A flash only counts if it is fresh (not one replayed after a pause or a reload).
@@ -191,5 +191,5 @@ export function resetWeather() {
     for (const o of [rain?.lines, dust?.pts]) { if (!o) continue; o.parent?.remove(o); o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); }
     rain = dust = null;
     lastFlashSeen = -1;
-    WX.flash = 0; WX.rain = WX.fog = WX.dust = WX.wet = 0; WX.vis = 3000;
+    WX.flash = 0; WX.rain = WX.fog = WX.dust = WX.wet = WX.standing = WX.sand = 0; WX.vis = 3000;
 }
