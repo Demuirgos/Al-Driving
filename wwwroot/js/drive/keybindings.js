@@ -11,6 +11,10 @@ const DEFAULTS = {
     belt: ['KeyB'],
     horn: ['KeyH'],
     lights: ['KeyF'],
+    shiftUp: ['KeyR', 'PageUp'],
+    shiftDown: ['KeyV', 'PageDown'],
+    clutch: ['KeyX'],
+    retarder: ['KeyG'],
     pause: ['Escape', 'KeyP'],
     map: ['KeyM'],
     camera: ['KeyC'],
@@ -38,6 +42,10 @@ function loadBindings() {
                 ? [...new Set(codes)].slice(0, 4)
                 : [...defaults];
         }
+        // Keys saved before a control existed: the driver's own choice wins over the new control's default.
+        const taken = new Set(Object.keys(DEFAULTS).filter(a => Array.isArray(parsed[a])).flatMap(a => loaded[a]));
+        for (const action of Object.keys(DEFAULTS))
+            if (!Array.isArray(parsed[action])) loaded[action] = loaded[action].filter(code => !taken.has(code));
         return loaded;
     } catch (error) {
         console.warn('Saved drive key bindings could not be read; using defaults.', error);

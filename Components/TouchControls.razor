@@ -1,0 +1,76 @@
+@using ElDriving.Services
+@inject LocalizationService Localization
+
+@* On-screen controls for phones and tablets: a steering wheel, tilt steering or arrow buttons (the player picks),
+   analog pedals, the page's own switches, and an invitation to turn the phone sideways. Behaviour lives in
+   wwwroot/js/drive/touch.js; this markup is hidden on devices with a fine pointer. *@
+<div class="touch-controls" style="@Style" data-steer="wheel">
+    <div class="rotate-hint" role="dialog" aria-modal="true" aria-labelledby="rotate-hint-title">
+        <div class="rotate-card">
+            <div class="rotate-phone" aria-hidden="true"><span>📱</span></div>
+            <h2 id="rotate-hint-title">@T("Turn your phone sideways")</h2>
+            <p>@T("Driving works best in landscape: the road gets the whole screen, the wheel sits under your left thumb and the pedals under your right.")</p>
+            <div class="row gap">
+                <button class="btn btn-primary rotate-go" data-touch="landscape">@T("Play in landscape")</button>
+                <button class="btn" data-touch="portrait">@T("Stay in portrait")</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="touch-left">
+        <div class="touch-wheel" data-touch="wheel" role="slider" aria-label="@T("Steering wheel")" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
+            <svg viewBox="-50 -50 100 100" aria-hidden="true">
+                <circle r="44" class="rim" />
+                <circle r="44" class="rim-grip" />
+                <path class="spoke" d="M-41 4 L-12 8 L-9 18 L9 18 L12 8 L41 4 L41 -4 L12 -4 Q0 -10 -12 -4 L-41 -4 Z" />
+                <path class="spoke" d="M-8 17 L-6 42 L6 42 L8 17 Z" />
+                <circle r="12" class="hub" />
+                <rect x="-3" y="-48" width="6" height="9" rx="2" class="mark" />
+            </svg>
+        </div>
+        <div class="touch-arrows">
+            <button data-key="left" aria-label="@T("Steer left")">◀</button>
+            <button data-key="right" aria-label="@T("Steer right")">▶</button>
+        </div>
+        <button class="touch-tilt" data-touch="recentre" aria-label="@T("Tilt the phone to steer. Tap to set the straight-ahead position.")">
+            <span class="tilt-gauge" aria-hidden="true"><i></i></span>
+            <span class="tilt-label">@T("Tilt to steer")</span>
+            <span class="tilt-sub">@T("Tap to recentre")</span>
+        </button>
+    </div>
+
+    <div class="touch-mid">
+        <button class="small-btn steer-mode" data-touch="mode" aria-label="@T("Change steering: wheel, tilt or buttons")">
+            <span class="m-wheel" aria-hidden="true">☸</span><span class="m-tilt" aria-hidden="true">📱</span><span class="m-buttons" aria-hidden="true">◀▶</span>
+        </button>
+        @Switches
+        <button class="small-btn touch-fs" data-touch="fullscreen" aria-label="@T("Full screen")">⛶</button>
+    </div>
+
+    @if (Gears is not null)
+    {
+        <div class="touch-gears">@Gears</div>
+    }
+
+    <div class="touch-right">
+        <button class="pedal pedal-brake" data-pedal="brake" aria-label="@T("Brake")"><i></i><span>@T("Brake")</span></button>
+        <button class="pedal pedal-gas" data-pedal="gas" aria-label="@T("Accelerator")"><i></i><span>@T("Gas")</span></button>
+    </div>
+
+    <div class="steer-toast" aria-live="polite">
+        <span class="m-wheel">@T("Steering: wheel — drag it round with your thumb")</span>
+        <span class="m-tilt">@T("Steering: tilt — turn the phone like a wheel")</span>
+        <span class="m-buttons">@T("Steering: buttons")</span>
+        <span class="m-notilt">@T("This device does not share its tilt with the browser.")</span>
+    </div>
+</div>
+
+@code {
+    /// <summary>The page's small switches (indicators, lights…), shown in a row between the wheel and the pedals.</summary>
+    [Parameter] public RenderFragment? Switches { get; set; }
+    /// <summary>Handbrake, gears and the like, stacked above the pedals.</summary>
+    [Parameter] public RenderFragment? Gears { get; set; }
+    [Parameter] public string? Style { get; set; }
+
+    private string T(string source) => Localization.Translate(source);
+}
