@@ -239,6 +239,7 @@ public sealed partial class City
     /// <summary>Settlement class of the region (None if the region is outside its super-cell's settlement).</summary>
     public Settlement RegionSettlement(int ri, int rj)
     {
+        if (Course != null) return Course.Urban && ri == 0 && rj == 0 ? Settlement.Town : Settlement.None;
         var s = SettlementForRegion(ri, rj);
         return ri >= s.R0i && ri <= s.R1i && rj >= s.R0j && rj <= s.R1j ? s.Kind : Settlement.None;
     }
@@ -251,6 +252,7 @@ public sealed partial class City
 
     public Settlement UrbanAt(int i, int j)
     {
+        if (Course != null) return CourseUrbanAt(i, j);
         var s = SettlementForRegion(FloorDiv(i, RS), FloorDiv(j, RS));
         if (s.Kind == Settlement.None) return Settlement.None;
         var (i0, j0, i1, j1) = Footprint(s);
@@ -261,6 +263,7 @@ public sealed partial class City
     /// <summary>Centre (node coordinates) of the settlement that owns node (i, j), if any.</summary>
     public (double ci, double cj) SettlementCentre(int i, int j)
     {
+        if (Course != null) return ((Course.I0 + Course.I1) / 2.0, (Course.J0 + Course.J1) / 2.0);
         var s = SettlementForRegion(FloorDiv(i, RS), FloorDiv(j, RS));
         var (i0, j0, i1, j1) = Footprint(s);
         return ((i0 + i1) / 2.0, (j0 + j1) / 2.0);
@@ -272,6 +275,7 @@ public sealed partial class City
     /// </summary>
     public District DistrictAt(int i, int j)
     {
+        if (Course != null) return IsUrban(i, j) ? District.Residential : District.Outside;
         var s = SettlementForRegion(FloorDiv(i, RS), FloorDiv(j, RS));
         if (s.Kind == Settlement.None) return District.Outside;
         var (i0, j0, i1, j1) = Footprint(s);
@@ -319,6 +323,7 @@ public sealed partial class City
     /// <summary>A made-up name for the settlement of super-cell (si, sj).</summary>
     public string SettlementName(int i, int j)
     {
+        if (Course != null) return "Practice area";
         int si = FloorDiv(FloorDiv(i, RS), SC), sj = FloorDiv(FloorDiv(j, RS), SC);
         if (si == 0 && sj == 0) return "Dar Lbida";
         return Prefix[H(si, sj, 7, 7) % Prefix.Length] + Root[H(si, sj, 8, 7) % Root.Length];
@@ -327,6 +332,7 @@ public sealed partial class City
     /// <summary>Mountain massif? Big and medium cities are always on the plain.</summary>
     public bool RegionMountain(int ri, int rj)
     {
+        if (Course != null) return Course.Kind == CourseKind.Mountain;
         int si = FloorDiv(ri, SC), sj = FloorDiv(rj, SC);
         if (si == 1 && sj == 1) return true;
         if ((si == 0 || si == 1) && sj == 0) return false;
@@ -351,6 +357,7 @@ public sealed partial class City
 
     public Zone NodeZone(int i, int j)
     {
+        if (Course != null) return CourseZone(i, j);
         if (IsUrban(i, j)) return Zone.City;
         int rj = FloorDiv(j, RS);
         if (Mod(j, RS) == 4 && MotorwayRow(rj)) return Zone.Motorway;
@@ -360,6 +367,7 @@ public sealed partial class City
     /// <summary>Landscape of the block whose top-left node is (i, j).</summary>
     public Zone CellZone(int i, int j)
     {
+        if (Course != null) return CourseCellZone(i, j);
         if (IsUrban(i, j) && IsUrban(i + 1, j + 1)) return Zone.City;
         return RegionMountain(FloorDiv(i, RS), FloorDiv(j, RS)) ? Zone.Mountain
              : MotorwayRow(FloorDiv(j, RS)) && Mod(j, RS) is 3 or 4 ? Zone.Motorway : Zone.Rural;
@@ -448,6 +456,7 @@ public sealed partial class City
 
     private Cat ComputeCat(int i, int j, int dir)
     {
+        if (Course != null) return Course.Roads.GetValueOrDefault((i, j, dir), Cat.None);
         int bi = i + (dir == 0 ? 1 : 0), bj = j + (dir == 1 ? 1 : 0);
         var ua = UrbanAt(i, j); var ub = UrbanAt(bi, bj);
         var za = NodeZone(i, j); var zb = NodeZone(bi, bj);
@@ -497,6 +506,7 @@ public sealed partial class City
 
     private int OneWayOf(int i, int j, int dir)
     {
+        if (Course != null) return 0;
         // One-way couplets: two parallel streets in opposite directions, so the block between them is a loop
         // and the network stays strongly connected.
         if (dir == 1 && Mod(j, 4) == 2 && Mod(i, 4) is 2 or 3)
@@ -552,6 +562,7 @@ public sealed partial class City
     {
         int id = NodeId(i, j);
         if (_z.TryGetValue(id, out var z)) return z;
+        if (Course != null) return _z[id] = CourseZ(i, j);
         var (m, c, r) = Weights(i, j);
         z = 8 * (0.5 + 0.5 * Noise(i / 38.0, j / 38.0, 61))
           + m * 42 * (0.5 + 0.5 * Noise(i / 30.0, j / 30.0, 62))
@@ -617,6 +628,7 @@ public sealed partial class City
             return n;
         }
         if (inc.Count < 3) return n;
+        if (Course != null) { ApplyCourse(n); return n; }
 
         bool allTwoWay = inc.All(x => OneWayOf(NodeIJ(x.id >> 1).i, NodeIJ(x.id >> 1).j, x.id & 1) == 0);
         if (n.Zone == Zone.City)
@@ -754,12 +766,13 @@ public sealed partial class City
         }
 
         // Single-lane sections on steep mountain roads (a rock cut, an old bridge): uphill traffic has priority.
-        if (cat == Cat.Mountain && Math.Abs(za - zb) >= 2.0 && R(i, j, dir, 86) < 0.4
+        if (Course == null && cat == Cat.Mountain && Math.Abs(za - zb) >= 2.0 && R(i, j, dir, 86) < 0.4
             && Incident(i, j).Count() == 2 && Incident(bi, bj).Count() == 2)
         {
             e.Narrow0 = e.Length / 2 - 11; e.Narrow1 = e.Length / 2 + 11;
             e.PriorityFrom = za < zb ? e.A : e.B;
         }
+        if (Course != null) ApplyCourse(e, i, j, dir);
         return e;
     }
 

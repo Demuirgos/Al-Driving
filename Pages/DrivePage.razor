@@ -40,15 +40,7 @@
                     <ol class="drill-steps">
                         @foreach (var st in _drill.Steps) { <li>@T(st)</li> }
                     </ol>
-                    <label class="field">
-                        <span>@T("Training car")</span>
-                        <select @bind="_carModel">
-                            <option value="@CarModel.Hatchback">@T("Hatchback · compact and easy to manoeuvre")</option>
-                            <option value="@CarModel.Sedan">@T("Sedan · balanced everyday car")</option>
-                            <option value="@CarModel.Suv">@T("SUV · larger body and higher centre of gravity")</option>
-                            <option value="@CarModel.Pickup">@T("Pickup · long wheelbase and wider body")</option>
-                        </select>
-                    </label>
+                    <VehicleSelect Label="Training vehicle" @bind-Value="_carModel" @bind-Gearbox="_gearbox" AllowHeavy="_drill.Parking == 0" />
                     <p class="muted small">
                         @T("The examiner only marks what this drill is about: three stars for no fault on it.")
                         @T("Basic rules (speed, lanes, belt, collisions) still show up as remarks.")
@@ -119,15 +111,7 @@
                             <option value="2">@T("Busier than usual")</option>
                         </select>
                     </label>
-                    <label class="field">
-                        <span>@T("Your car")</span>
-                        <select @bind="_carModel">
-                            <option value="@CarModel.Hatchback">@T("Hatchback · compact and easy to manoeuvre")</option>
-                            <option value="@CarModel.Sedan">@T("Sedan · balanced everyday car")</option>
-                            <option value="@CarModel.Suv">@T("SUV · larger body and higher centre of gravity")</option>
-                            <option value="@CarModel.Pickup">@T("Pickup · long wheelbase and wider body")</option>
-                        </select>
-                    </label>
+                    <VehicleSelect @bind-Value="_carModel" @bind-Gearbox="_gearbox" />
                     <label class="field">
                         <span>@T("Route")</span>
                         <select @bind="TourChoice">
@@ -238,7 +222,7 @@
                                 <span>@Localization.Format("Stage {0}/{1} · {2} · ",
                                     _sim.LegsTotal - _sim.Waypoints.Count, _sim.LegsTotal, T(_sim.LegName))</span>
                             }
-                            @($"{_sim.RemainingDistance:0} m")
+                            @if (!_sim.OnCircuit) { <text>@($"{_sim.RemainingDistance:0} m")</text> }
                         </div>
                     </div>
                 </div>
@@ -276,14 +260,30 @@
                     </div>
                     <div class="tells">
                         <span class="tell @(_sim.Player.Signal == -1 ? "blink" : "")">◀</span>
-                        <span class="tell belt @(_sim.Player.Belt ? "ok" : "warn")" title="@T("Seat belt")">🔒</span>
+                        <span class="tell belt @(_sim.Player.Belt ? "ok" : "warn")" title="@T(_sim.Player.Profile.TwoWheeler ? "Helmet" : "Seat belt")">@BeltIcon</span>
                         <span class="tell lights @(_sim.Player.Lights ? "on" : _sim.Darkness > 0.5 ? "warn" : "")" title="@T("Headlights")">💡</span>
-                        @if (_sim.Player.Speed < -0.1) { <span class="tell gear">R</span> }
                         @if (_sim.Player.Damage.Total > 0.05)
                         {
                             <span class="tell damage @(_sim.Player.Disabled ? "warn" : "")" title="@T("Damage")">🔧 @($"{Math.Min(100, _sim.Player.Damage.Total * 100):0}%")</span>
                         }
                         <span class="tell @(_sim.Player.Signal == 1 ? "blink" : "")">▶</span>
+                    </div>
+                    @{ var pl = _sim.Player; var revs = Math.Clamp(pl.Rpm / pl.Profile.RedlineRpm, 0, 1); }
+                    <div class="hud-engine">
+                        <span class="hud-gear @(_sim.Time - pl.GrindAt < 0.5 ? "refused" : "")" title="@T("Gear")">@GearLabel(pl)</span>
+                        <span class="hud-revs" title="@T("Engine speed")"><i class="@(revs > 0.88 ? "red" : "")" style="width:@((revs * 100).ToString("0"))%"></i></span>
+                        <span class="hud-rpm">@((pl.Rpm / 1000).ToString("0.0"))</span>
+                    </div>
+                    <div class="hud-lamps">
+                        @if (pl.Stalled) { <span class="lamp bad">@T("STALLED")</span> }
+                        @if (_sim.Time - pl.AbsAt < 0.6) { <span class="lamp warn">ABS</span> }
+                        @if (_sim.Time - pl.EscAt < 0.6) { <span class="lamp warn">ESC</span> }
+                        @if (pl.Retarder) { <span class="lamp good">@T("Retarder")</span> }
+                        @if (pl.Aquaplaning) { <span class="lamp bad">@T("Aquaplaning")</span> }
+                        else if (pl.Water > 0.2) { <span class="lamp cool">@T("Puddle")</span> }
+                        @if (pl.Sand > 0.15) { <span class="lamp sand">@T("Sand")</span> }
+                        @if (pl.Profile.AirBrakes) { <span class="lamp @(pl.Air < 5 ? "bad" : "")" title="@T("Brake air pressure")">@pl.Air.ToString("0.0") bar</span> }
+                        @if (pl.BrakeTemp > 220) { <span class="lamp @(pl.BrakeFade > 0.05 ? "bad" : "warn")" title="@T("Brake temperature")">@pl.BrakeTemp.ToString("0") °C</span> }
                     </div>
                 </div>
 
@@ -310,22 +310,24 @@
                     <button class="btn btn-small btn-danger" @onclick="EndDrive" aria-label="@T("End drive")"><Icon Name="stop" Size="16" /><span class="hud-btn-label">@T("End drive")</span></button>
                 </div>
 
-                <div class="touch-controls">
-                    <div class="touch-left">
-                        <button data-key="left">◀</button>
-                        <button data-key="right">▶</button>
-                    </div>
-                    <div class="touch-mid">
-                        <button data-key="sigL" class="small-btn">⇦</button>
-                        <button data-key="belt" class="small-btn">🔒</button>
-                        <button data-key="lights" class="small-btn">💡</button>
-                        <button data-key="sigR" class="small-btn">⇨</button>
-                    </div>
-                    <div class="touch-right">
-                        <button data-key="down">▼</button>
-                        <button data-key="up">▲</button>
-                    </div>
-                </div>
+                <TouchControls>
+                    <Switches>
+                        <button data-key="sigL" class="small-btn" aria-label="@T("Left indicator")">⇦</button>
+                        <button data-key="belt" class="small-btn" aria-label="@T(_sim.Player.Profile.TwoWheeler ? "Helmet" : "Seat belt")">@BeltIcon</button>
+                        <button data-key="lights" class="small-btn" aria-label="@T("Headlights")">💡</button>
+                        <button data-key="sigR" class="small-btn" aria-label="@T("Right indicator")">⇨</button>
+                    </Switches>
+                    <Gears>
+                        <button data-key="brake" class="small-btn" aria-label="@T("Handbrake")">🅿</button>
+                        @if (_sim.Player.Profile.Retarder) { <button data-key="retarder" class="small-btn" aria-label="@T("Retarder")">RET</button> }
+                        @if (_sim.Player.Transmission != Transmission.Automatic)
+                        {
+                            @if (_sim.Player.Transmission == Transmission.Clutch) { <button data-key="clutch" class="small-btn" aria-label="@T("Clutch")">C</button> }
+                            <button data-key="shiftDown" class="small-btn" aria-label="@T("Change down")">−</button>
+                            <button data-key="shiftUp" class="small-btn" aria-label="@T("Change up")">+</button>
+                        }
+                    </Gears>
+                </TouchControls>
 
                 @if (_paused)
                 {
@@ -533,6 +535,7 @@
     private readonly HashSet<string> _selected = new();
     private int _traffic = 1;
     private CarModel _carModel = CarModel.Sedan;
+    private Transmission _gearbox = Transmission.Automatic;
     private bool _tour = true;
     private string TourChoice { get => _tour ? "tour" : "city"; set => _tour = value == "tour"; }
     private int _tod = 5;
@@ -557,6 +560,9 @@
     private bool _paused, _finishing;
     private bool _fullMapOpen, _fullMapWasPaused, _fullMapCanvasPending, _fullMapCanvasClearPending;
 
+    private string BeltIcon => _sim?.Player.Profile.TwoWheeler == true ? "🪖" : "🔒";
+    private static string GearLabel(PlayerCar p) =>
+        p.Gear < 0 ? "R" : p.Gear == 0 ? "N" : p.Profile.Cvt ? "D" : p.Transmission == Transmission.Automatic ? $"D{p.Gear}" : $"{p.Gear}";
     private double SpeedKmh => Math.Abs(_sim?.Player.Speed ?? 0) * 3.6;
 
     protected override async Task OnParametersSetAsync()
@@ -593,7 +599,7 @@
         await StopLoop();
         var config = new DriveConfig
         {
-            Seed = seed, Drill = _drill?.Id, CarModel = _carModel, Traffic = _traffic, LiveFeedback = Live, Tour = _tour, TimeOfDay = _tod, Behaviour = _behaviour, Probationary = _probationary,
+            Seed = seed, Drill = _drill?.Id, CarModel = _carModel, Transmission = _gearbox, Traffic = _traffic, LiveFeedback = Live, Tour = _tour, TimeOfDay = _tod, Behaviour = _behaviour, Probationary = _probationary,
             DayNight = _dayNight, Parking = _parking, Weather = _weather, Day = _day, Season = _season,
             Lessons = new HashSet<string>(_selected)
         };
@@ -613,11 +619,11 @@
 
     /// <summary>Called by the JS render loop every animation frame.</summary>
     [JSInvokable]
-    public string? Tick(double dt, int keys)
+    public string? Tick(double dt, int keys, double steer, double throttle, double brake)
     {
         if (_sim is null || _phase != Phase.Driving) return null;
         if (_sim.Finished) return null;
-        _sim.Tick(dt, (InputKeys)keys);
+        _sim.Tick(dt, (InputKeys)keys, new DriveAxes(steer, throttle, brake));
         foreach (var e in _sim.NewEvents)
         {
             if (e.Code == "arrived") continue;

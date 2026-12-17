@@ -71,8 +71,8 @@ public sealed partial class Simulation
             "sidewalk" or "wrong-side" or "line" or "keep-right" or "straddle" or "centre" or "cut-corner" or "turn-lane" or "weaving" or "one-way" or "emergency-lane" or "exit-lane" => Competence.Position,
             "stop" or "red-light" or "yield" or "priority-right" or "box" or "box-block" or "roundabout-yield" or "left-turn" or "narrow"
                 or "hesitation" or "stop-line" or "stop-position" or "priority-taken" or "emergency" or "oncoming" or "obstacle" or "amber-light" or "merge-yield" => Competence.Priorities,
-            "harsh-brake" or "corner-speed" or "skid" or "rollback" or "reverse-road" or "disabled" => Competence.Control,
-            "seatbelt" or "lights" or "no-lights" or "horn-town" or "horn-long" or "motorway-stop" or "motorway-uturn" => Competence.Safety,
+            "harsh-brake" or "corner-speed" or "skid" or "rollback" or "reverse-road" or "disabled" or "bike-fall" or "passengers" or "stalled" or "brake-fade" or "air-low" or "neutral" => Competence.Control,
+            "seatbelt" or "helmet" or "lights" or "no-lights" or "horn-town" or "horn-long" or "motorway-stop" or "motorway-uturn" => Competence.Safety,
             "overtake" or "undertake" or "cut-in" or "overtake-crossing" or "being-overtaken" or "cut-in-calm" => Competence.Manoeuvres,
             _ when code.StartsWith("anticipated") || code is "red-runner" => Competence.Priorities,
             _ => Competence.Priorities
@@ -164,7 +164,8 @@ public sealed partial class Simulation
     {
         _exitTime = Time;
         bool multiOut = edge.Zone == Zone.Motorway || edge.Lanes >= 2;
-        _exitTwoWay = edge.OneWay == 0 && !multiOut;
+        // Only after a real turn: passing a joint in the road (while overtaking, say) is not a corner.
+        _exitTwoWay = edge.OneWay == 0 && !multiOut && Nav.EnteredFromEdge >= 0 && Math.Abs(Vec2.Dot(Nav.EnteredDir, dirOut)) < 0.7;
         if (node.Roundabout || Nav.EnteredFromEdge < 0 || _parkPhase) return;
         var dirIn = Nav.EnteredDir;
         double dot = Vec2.Dot(dirIn, dirOut);
@@ -218,6 +219,7 @@ public sealed partial class Simulation
     // ------------------------------------------------------------------ continuous judging
 
     /// <summary>Car handling, everywhere (car parks included).</summary>
+    private double _comfortTime;
     private void JudgeControl(double dt, double speed)
     {
         var p = Player;
@@ -254,13 +256,24 @@ public sealed partial class Simulation
         }
         else _brakeTime = 0;
 
+        // Passengers, some of them standing, feel every movement.
+        if (p.Profile.Passengers && speed > 2 && !knocked && (_accF < -3.0 || Math.Abs(_latF) > 2.6))
+        {
+            _comfortTime += dt;
+            if (_comfortTime > 0.35 && !HazardAhead(40))
+                Fault("passengers", Severity.Minor, "Passengers thrown about",
+                    "People are standing in the bus. Brake early and gently, on the retarder first, and take turns slowly.", "speed", 25);
+        }
+        else _comfortTime = 0;
+
         // Cornering: too fast round a turn, or a skid.
         if (speed > 4 && !knocked)
         {
             if (_slipF > 0.6)
-                Fault("skid", Severity.Serious, "Lost grip: the car skidded",
+                Fault("skid", Severity.Serious, "Lost grip: the vehicle skidded",
                     "The tyres slid. Brake before the bend, in a straight line, and keep steering and pedals smooth.", "speed", 15);
-            if (Math.Abs(_latF) > 5.0)
+            // A tall, loaded vehicle shifts its load or tips long before its tyres slide.
+            if (Math.Abs(_latF) > (p.Profile.Heavy ? 3.5 : 5.0))
             {
                 _cornerTime += dt;
                 if (_cornerTime > 0.3 && _cornerTime - dt <= 0.3)
@@ -274,7 +287,7 @@ public sealed partial class Simulation
         }
 
         // Rolling backwards on a slope (not reversing on purpose).
-        if (p.U < -0.25 && p.Gear >= 0 && (_keys & InputKeys.Down) == 0)
+        if (p.U < -0.25 && p.Gear >= 0 && ((_keys & InputKeys.Down) == 0 || p.Transmission != Transmission.Automatic))
         {
             _rollBack += -p.U * dt;
             if (_rollBack > 0.6)
@@ -634,9 +647,9 @@ public sealed partial class Simulation
         bool bad = false;
         if (_alongsideGap.Remove(v.Id, out var gap))
         {
-            bool vulnerable = v.Kind is VehicleKind.Scooter or VehicleKind.Cart;
+            bool vulnerable = v.Kind is VehicleKind.Scooter or VehicleKind.Cart or VehicleKind.Motorcycle;
             if (vulnerable && gap < 1.0)
-                bad |= Fault("close-pass", Severity.Serious, $"Passed the {(v.Kind == VehicleKind.Scooter ? "scooter" : "cart")} too close ({Math.Max(0, gap):0.0} m)",
+                bad |= Fault("close-pass", Severity.Serious, $"Passed the {(v.Kind switch { VehicleKind.Scooter => "scooter", VehicleKind.Motorcycle => "motorcycle", _ => "cart" })} too close ({Math.Max(0, gap):0.0} m)",
                     "Never pass a two-wheeler, an animal-drawn cart, a rider or a pedestrian with less than 1 m to the side. A wobble or a gust is enough to bring them down.",
                     "vulnerable", 10);
             else if (gap < 0.45)

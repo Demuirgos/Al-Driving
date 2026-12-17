@@ -1,0 +1,602 @@
+@page "/guided"
+@using ElDriving.Sim
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject ProgressService Progress
+@inject LocalizationService Localization
+
+<PageTitle>@T("Guided drive") — ElDriving</PageTitle>
+
+@switch (_screen)
+{
+    case Screen.Setup:
+        <div class="drive-setup">
+            <section class="drive-hero">
+                <div class="drive-hero-copy">
+                    <div class="eyebrow">@T("The exam questions, on the road")</div>
+                    <h1>@T("Guided drive")</h1>
+                    <p class="lead">@T("The car drives by itself into the situations the code exam asks about. Just before each decision everything stops. Choose an answer and watch what happens, or take the wheel and show the examiner.")</p>
+                </div>
+                <div class="drive-hero-panel">
+                    <div class="drive-hero-panel-icon"><Icon Name="exam" Size="28" /></div>
+                    <div>
+                        <div class="eyebrow">@T("Your progress")</div>
+                        <strong>@Situations.All.Count(s => Progress.SituationResult(s.Id) > 0) / @Situations.All.Count</strong>
+                        <span>@T("situations handled correctly")</span>
+                    </div>
+                </div>
+            </section>
+
+            @if (_failed) { <p class="note">@T("This situation could not be set up. Please start again.")</p> }
+
+            <div class="setup-grid">
+                <div class="card drive-card">
+                    <h2>@T("Choose the topics")</h2>
+                    <div class="checklist">
+                        @foreach (var c in Situations.Chapters)
+                        {
+                            var all = Situations.All.Where(s => s.Chapter == c.Id).ToList();
+                            <label class="check">
+                                <input type="checkbox" checked="@_chapters.Contains(c.Id)" @onchange="e => ToggleChapter(c.Id, (bool)e.Value!)" />
+                                <span>@c.Emoji @T(c.Name)</span>
+                                <span class="pill small @(all.All(s => Progress.SituationResult(s.Id) > 0) ? "pill-ok" : "")">@all.Count(s => Progress.SituationResult(s.Id) > 0)/@all.Count</span>
+                            </label>
+                        }
+                    </div>
+                </div>
+                <div class="card drive-card">
+                    <h2>@T("How long?")</h2>
+                    <div class="chips guided-lengths" role="group" aria-label="@T("How long?")">
+                        <button class="chip @(_length == 10 ? "active" : "")" aria-pressed="@(_length == 10 ? "true" : "false")" @onclick="() => _length = 10">@T("10 situations")</button>
+                        <button class="chip @(_length == 20 ? "active" : "")" aria-pressed="@(_length == 20 ? "true" : "false")" @onclick="() => _length = 20">@T("20 situations")</button>
+                        <button class="chip @(_length == 0 ? "active" : "")" aria-pressed="@(_length == 0 ? "true" : "false")" @onclick="() => _length = 0">@T("All of them")</button>
+                    </div>
+                    <p class="muted small">@T("Situations you have missed or not seen yet come first.")</p>
+                    <ol class="drill-steps">
+                        <li>@T("Watch the road while the car drives. You can look around with the mouse.")</li>
+                        <li>@T("When it stops, pick an answer, or choose “I’ll drive”.")</li>
+                        <li>@T("If you take the wheel, the examiner watches what you do. Like an instructor, they brake if you are about to hit something.")</li>
+                    </ol>
+                </div>
+            </div>
+            <DriveSettings />
+            <div class="start-bar drive-start-bar">
+                <span class="muted small">@Localization.Format("{0} situations selected", Planned)</span>
+                <button class="btn btn-primary btn-lg" @onclick="StartRound" disabled="@(_chapters.Count == 0)"><Icon Name="drive" Size="18" /> @T("Start the guided drive")</button>
+            </div>
+
+            <h2>@T("Or pick one situation")</h2>
+            @foreach (var c in Situations.Chapters)
+            {
+                <details class="card guided-list">
+                    <summary>@c.Emoji @T(c.Name)</summary>
+                    <div class="guided-list-items">
+                        @foreach (var sit in Situations.All.Where(x => x.Chapter == c.Id))
+                        {
+                            <button class="chip" @onclick="() => Launch([sit])">@sit.Emoji @T(sit.Title)@(Progress.SituationResult(sit.Id) > 0 ? " ✓" : "")</button>
+                        }
+                    </div>
+                </details>
+            }
+        </div>
+        break;
+
+    case Screen.Drive:
+        <div class="drive-wrap guided" @onkeydown="OnKey">
+            <canvas @ref="_canvas" class="drive-canvas" tabindex="0"></canvas>
+
+            @if (_sim is { Situation: { } s } sim)
+            {
+                <div class="hud-street guided-head">
+                    <SignIcon Code="@($"speed-{sim.CurrentLimit}")" Size="46" />
+                    <div>
+                        <div class="street-name">@Localization.Format("Situation {0} of {1}", _index + 1, _round.Count)</div>
+                        <div class="muted small">@ChapterOf(s).Emoji @T(ChapterOf(s).Name)</div>
+                    </div>
+                </div>
+
+                <div class="hud-gps guided-who @(Learner ? "mine" : "")" role="status">
+                    @if (Learner)
+                    {
+                        <div class="gps-icon">@GpsGlyph(sim.InstructionIcon)</div>
+                        <div>
+                            <div class="gps-kicker">@T("You are driving")</div>
+                            <div class="gps-text">@RouteHint(sim.InstructionIcon)</div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="gps-icon">🤖</div>
+                        <div>
+                            <div class="gps-kicker">@T(sim.TimeStandsStill ? "Time stands still" : "The car is driving itself")</div>
+                            <div class="gps-text">@T(_showing ? "This is the right way to do it" : sim.GuidedPhase switch { GuidedPhase.Playing => "Watch what your answer does", GuidedPhase.Decision => "Your turn", GuidedPhase.Countdown => "Get ready to drive", GuidedPhase.Verdict => "The examiner's verdict", _ => "Watch the road" })</div>
+                        </div>
+                    }
+                </div>
+
+                <div class="hud-dash">
+                    <div class="speed @(SpeedKmh > sim.CurrentLimit + 5 ? "over" : "")">
+                        <span class="speed-value">@SpeedKmh.ToString("0")</span><span class="speed-unit">km/h</span>
+                    </div>
+                    <div class="tells">
+                        <span class="tell @(sim.Player.Signal == -1 ? "blink" : "")">◀</span>
+                        <span class="tell belt @(sim.Player.Belt ? "ok" : "warn")" title="@T("Seat belt")">🔒</span>
+                        <span class="tell lights @(sim.Player.Lights ? "on" : sim.Darkness > 0.5 ? "warn" : "")" title="@T("Headlights")">💡</span>
+                        <span class="tell @(sim.Player.Signal == 1 ? "blink" : "")">▶</span>
+                    </div>
+                </div>
+
+                <div class="hud-actions">
+                    <button class="btn btn-small" @onclick="TogglePauseClick" aria-label="@T("Pause")"><Icon Name="pause" Size="16" /><span class="hud-btn-label">@T("Pause")</span></button>
+                    <button class="btn btn-small btn-danger" @onclick="EndRound" aria-label="@T("End")"><Icon Name="stop" Size="16" /><span class="hud-btn-label">@T("End")</span></button>
+                </div>
+
+                <TouchControls Style="@(Learner || sim.GuidedPhase == GuidedPhase.Countdown ? "" : "display:none")">
+                    <Switches>
+                        <button data-key="sigL" class="small-btn" aria-label="@T("Left indicator")">⇦</button>
+                        <button data-key="horn" class="small-btn" aria-label="@T("Horn")">📣</button>
+                        <button data-key="lights" class="small-btn" aria-label="@T("Headlights")">💡</button>
+                        <button data-key="sigR" class="small-btn" aria-label="@T("Right indicator")">⇨</button>
+                    </Switches>
+                </TouchControls>
+
+                @if (!_loading && sim.GuidedPhase == GuidedPhase.Decision && !_showing)
+                {
+                    <section @ref="_panel" class="guided-panel" tabindex="-1" aria-labelledby="guided-q">
+                        <div class="eyebrow">@s.Emoji @T(s.Title)</div>
+                        <h2 id="guided-q">@T(s.Question)</h2>
+                        <div class="options">
+                            @for (int i = 0; i < 3; i++)
+                            {
+                                int k = i;
+                                <button class="option" @onclick="() => Answer(k)"><span class="option-letter">@(k + 1)</span><span>@T(s.Answer(_order[k]))</span></button>
+                            }
+                        </div>
+                        @if (s.ChoiceOnly)
+                        {
+                            <p class="muted small">@T("This one is only a question: what the law says cannot be practised at the wheel.")</p>
+                        }
+                        else
+                        {
+                            <button class="btn btn-primary guided-wheel" @onclick="TakeTheWheel"><Icon Name="wheel" Size="18" /> @T("I’ll drive: take the wheel") <kbd>4</kbd></button>
+                        }
+                    </section>
+                }
+                else if (sim.GuidedPhase == GuidedPhase.Countdown)
+                {
+                    <div class="guided-count" role="status">
+                        <strong>@Math.Max(1, Math.Ceiling(sim.Countdown))</strong>
+                        <span>@T("Get ready: hands on the wheel")</span>
+                        <small>@T("↑ accelerate · ↓ brake · ← → steer · Q / E indicators · F lights · H horn")</small>
+                    </div>
+                }
+                else if (sim.GuidedPhase == GuidedPhase.Playing && _picked >= 0 && !_showing)
+                {
+                    <div class="guided-chosen">@T("Your answer:") <strong>@T(s.Answer(_picked))</strong></div>
+                }
+                else if (Learner && _toasts.Count > 0)
+                {
+                    <div class="hud-toasts">
+                        @foreach (var t in _toasts)
+                        {
+                            <div class="toast sev-@t.Event.Severity.ToString().ToLowerInvariant()">
+                                <div class="toast-title">@SeverityIcon(t.Event.Severity) @T(t.Event.Title)</div>
+                            </div>
+                        }
+                    </div>
+                }
+
+                @if (!_loading && sim is { GuidedPhase: GuidedPhase.Verdict, Outcome: { } o })
+                {
+                    <section @ref="_panel" class="guided-panel guided-verdict @(_showing ? "shown" : o.Correct ? "good" : "bad")" tabindex="-1" aria-labelledby="guided-v">
+                        <div class="eyebrow">@s.Emoji @T(s.Title)</div>
+                        <h2 id="guided-v">@T(_showing ? "That is how it is done" : o.Correct ? o.Answer < 0 ? "Well driven" : "Right answer" : o.Answer < 0 ? "Not like that" : "Wrong answer")</h2>
+
+                        @if (!o.Correct && o.Answer > 0)
+                        {
+                            <p class="explain explain-bad"><strong>@T(s.Answer(o.Answer))</strong><br />@T(s.Why(o.Answer))</p>
+                        }
+                        @if (o.Braked)
+                        {
+                            <p class="explain explain-bad">🦶 @T(o.Answer < 0 ? "The instructor had to brake for you, just before the impact." : "The car was stopped just before the impact.")</p>
+                        }
+                        @if (o.Answer < 0)
+                        {
+                            foreach (var e in o.Faults) { @FaultLine(e) }
+                        }
+                        <p class="explain explain-ok"><strong>@T(s.Right)</strong><br />@T(s.Explain)</p>
+                        @if (o.Answer < 0 && o.Remarks.Count > 0)
+                        {
+                            <details class="guided-remarks">
+                                <summary>@Localization.Format("The examiner also noted ({0})", o.Remarks.Count)</summary>
+                                @foreach (var e in o.Remarks) { @FaultLine(e) }
+                            </details>
+                        }
+                        <div class="row gap guided-buttons">
+                            <button class="btn btn-primary" @onclick="Next">@T(_index + 1 < _round.Count ? "Continue" : "See the report") <kbd>↵</kbd></button>
+                            @if (!o.Correct && !_showing && !s.Instant && !s.ChoiceOnly)
+                            {
+                                <button class="btn" @onclick="ShowRight" @onkeydown:stopPropagation="true">▶ @T("Show me the right way")</button>
+                            }
+                            <button class="btn btn-ghost" @onclick="Again" @onkeydown:stopPropagation="true">↺ @T("Same situation again")</button>
+                            <a class="btn btn-ghost" href="lessons/@s.Lesson" target="_blank" rel="noopener" @onkeydown:stopPropagation="true">📘 @T(Lessons.Get(s.Lesson)?.Title ?? "Lessons")</a>
+                        </div>
+                    </section>
+                }
+            }
+
+            @if (_loading)
+            {
+                <div class="guided-loading" role="status"><span>@T("On the way to the next situation…")</span></div>
+            }
+
+            @if (_paused)
+            {
+                <div class="overlay">
+                    <div class="overlay-card">
+                        <h2>@T("Paused")</h2>
+                        <p>@T("The car drives by itself until a question comes up. Answer it, or take the wheel.")</p>
+                        <div class="row gap">
+                            <button class="btn btn-primary" @onclick="TogglePauseClick">@T("Resume")</button>
+                            <button class="btn btn-danger" @onclick="EndRound">@T("End and see the report")</button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+        break;
+
+    case Screen.Report:
+        <div class="report">
+            <div class="report-head @(Percent >= 80 ? "pass" : "fail")">
+                <div class="score-ring" style="--p:@Percent"><span>@Right/@_results.Count</span></div>
+                <div>
+                    <h1>@T(Percent == 100 ? "Every situation handled correctly" : Percent >= 80 ? "Good round" : "More practice needed")</h1>
+                    <p class="lead">@Localization.Format("{0} of {1} situations correct · {2} driven by you", Right, _results.Count, _results.Count(r => r.Drove))</p>
+                    <p class="muted small">@T("Only your first try counts. The theory exam asks for 32 right answers out of 40, which is 80%.")</p>
+                </div>
+            </div>
+
+            @foreach (var g in _results.GroupBy(r => r.Situation.Chapter))
+            {
+                var c = Situations.Chapters.First(c => c.Id == g.Key);
+                <h2>@c.Emoji @T(c.Name) <span class="muted">@g.Count(r => r.Correct)/@g.Count()</span></h2>
+                <div class="timeline">
+                    @foreach (var r in g)
+                    {
+                        <div class="tl-item sev-@(r.Correct ? "pass" : "serious")">
+                            <div class="tl-time">@(r.Correct ? "✅" : "❌") @(r.Drove ? "🚗" : "")</div>
+                            <div class="tl-body">
+                                <div class="tl-title">@r.Situation.Emoji @T(r.Situation.Title)</div>
+                                @if (!r.Correct)
+                                {
+                                    <div class="tl-detail"><strong>@T(r.Situation.Right).</strong> @T(r.Situation.Explain)</div>
+                                    <a class="small" href="lessons/@r.Situation.Lesson">📘 @T(Lessons.Get(r.Situation.Lesson)?.Title ?? "")</a>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+
+            <div class="row gap report-actions">
+                @if (_results.Any(r => !r.Correct))
+                {
+                    <button class="btn btn-primary btn-lg" @onclick="() => Launch(_results.Where(r => !r.Correct).Select(r => r.Situation))">@T("Repeat the ones I missed")</button>
+                }
+                <button class="btn btn-ghost btn-lg" @onclick="() => _screen = Screen.Setup">@T("New round")</button>
+                <a class="btn btn-ghost btn-lg" href="practice">@T("Practice drills")</a>
+                <a class="btn btn-ghost btn-lg" href="exam">@T("Mock exam")</a>
+            </div>
+        </div>
+        break;
+}
+
+@code {
+    private enum Screen { Setup, Drive, Report }
+    private sealed record Result(Situation Situation, bool Correct, bool Drove);
+    private sealed record Toast(DriveEvent Event, double Expires);
+
+    private Screen _screen = Screen.Setup;
+    private readonly HashSet<string> _chapters = Situations.Chapters.Select(c => c.Id).ToHashSet();
+    private int _length = 10;
+
+    private List<Situation> _round = new();
+    private readonly List<Result> _results = new();
+    private int _index, _seed, _sceneSeed, _picked = -1;
+    private Vec2? _sceneNear;
+    private int[] _order = [0, 1, 2];
+    /// <summary>The right way is being shown (nothing to answer, nothing counted).</summary>
+    private bool _showing;
+    private bool _recorded, _loading, _paused, _failed, _focusPanel;
+
+    private Simulation? _sim;
+    private GuidedPhase _seenPhase;
+    private ElementReference _canvas, _panel;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<GuidedPage>? _ref;
+    private System.Threading.Timer? _hudTimer;
+    private readonly List<Toast> _toasts = new();
+
+    private bool Learner => _sim?.GuidedPhase == GuidedPhase.Driving;
+    private double SpeedKmh => Math.Abs(_sim?.Player.Speed ?? 0) * 3.6;
+    private int Right => _results.Count(r => r.Correct);
+    private int Percent => _results.Count == 0 ? 0 : 100 * Right / _results.Count;
+    private int Planned
+    {
+        get
+        {
+            int n = Situations.All.Count(s => _chapters.Contains(s.Chapter));
+            return _length == 0 ? n : Math.Min(n, _length);
+        }
+    }
+
+    private string T(string source) => Localization.Translate(source);
+    private static SituationChapter ChapterOf(Situation s) => Situations.Chapters.First(c => c.Id == s.Chapter);
+
+    private void ToggleChapter(string id, bool on)
+    {
+        if (on) _chapters.Add(id); else _chapters.Remove(id);
+    }
+
+    // ------------------------------------------------------------------ the round
+
+    private Task StartRound()
+    {
+        // Missed ones first, then new ones, then the rest; driven in a mixed order.
+        var picked = Situations.All.Where(s => _chapters.Contains(s.Chapter))
+            .OrderBy(s => Progress.SituationResult(s.Id) switch { 0 => 0, -1 => 1, _ => 2 })
+            .ThenBy(_ => Random.Shared.Next())
+            .Take(Planned).ToArray();
+        Random.Shared.Shuffle(picked);
+        return Launch(picked);
+    }
+
+    private async Task Launch(IEnumerable<Situation> situations)
+    {
+        _round = situations.ToList();
+        await StopLoop();
+        _results.Clear();
+        _index = 0;
+        _seed = Random.Shared.Next(1, 99999);
+        _sim = null;
+        _failed = _paused = false;
+        _screen = Screen.Drive;
+        await Stage(again: false, show: false);
+    }
+
+    /// <summary>Puts the car into the current situation. The city stays the same from one to the next.</summary>
+    private async Task Stage(bool again, bool show)
+    {
+        if (_loading) return;
+        _loading = true;
+        StateHasChanged();
+        await Task.Delay(60);   // let the curtain appear: setting up a situation keeps the page busy for a moment
+        var previous = _sim;
+        if (!again)
+        {
+            _sceneSeed = Random.Shared.Next(1, 99999);
+            _sceneNear = previous?.Player.Pos;
+            _recorded = false;
+        }
+        Simulation? sim = null;
+        for (int attempt = 0; attempt < 3 && sim is null; attempt++)
+        {
+            try
+            {
+                var config = new DriveConfig { Seed = previous is null ? _seed : _sceneSeed, Situation = _round[_index].Id, Near = _sceneNear };
+                sim = new Simulation(config, previous?.City, previous?.NextId ?? 1);
+            }
+            catch (InvalidOperationException ex)
+            {
+                // No suitable place: try elsewhere in the same city, or another city when there is none yet.
+                Console.Error.WriteLine(ex.Message);
+                _seed = Random.Shared.Next(1, 99999);
+                _sceneSeed = Random.Shared.Next(1, 99999);
+                _sceneNear = null;
+            }
+        }
+        if (_screen != Screen.Drive) { _loading = false; return; }   // ended meanwhile
+        if (sim is null)
+        {
+            _loading = false;
+            _failed = true;
+            await StopLoop();
+            _screen = _results.Count > 0 ? Screen.Report : Screen.Setup;
+            StateHasChanged();
+            return;
+        }
+        _sim = sim;
+        _seenPhase = GuidedPhase.Approach;
+        _showing = show;
+        _picked = -1;
+        _toasts.Clear();
+        if (!again) Random.Shared.Shuffle(_order);
+
+        if (_hudTimer is null)
+        {
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/drive.js");
+            _ref ??= DotNetObjectReference.Create(this);
+            await _module.InvokeVoidAsync("start", _canvas, _ref, sim.WorldJson(SignSvg.Render));
+            _hudTimer = new System.Threading.Timer(_ => InvokeAsync(HudTick), null, 100, 100);
+        }
+        else await _module!.InvokeVoidAsync("cut");
+        _loading = false;
+        StateHasChanged();
+        await _canvas.FocusAsync();
+    }
+
+    private async Task Answer(int k)
+    {
+        if (_sim is null || _sim.GuidedPhase != GuidedPhase.Decision || _showing) return;
+        _picked = _order[k];
+        _sim.AnswerSituation(_picked);
+        await _canvas.FocusAsync();
+    }
+
+    private async Task TakeTheWheel()
+    {
+        if (_sim is null || _showing || _sim.Situation?.ChoiceOnly == true) return;
+        _sim.TakeTheWheel();
+        await _canvas.FocusAsync();
+    }
+
+    private Task ShowRight() => Stage(again: true, show: true);
+    private Task Again() => Stage(again: true, show: false);
+
+    private async Task Next()
+    {
+        if (_loading || _sim?.GuidedPhase != GuidedPhase.Verdict) return;
+        if (_index + 1 >= _round.Count) { await EndRound(); return; }
+        _index++;
+        await Stage(again: false, show: false);
+    }
+
+    private async Task EndRound()
+    {
+        await StopLoop();
+        _paused = false;
+        _screen = _results.Count > 0 ? Screen.Report : Screen.Setup;
+        StateHasChanged();
+        try { await JS.InvokeVoidAsync("scrollTo", 0, 0); } catch (JSException) { }
+    }
+
+    private async Task Record(GuidedOutcome o)
+    {
+        if (_showing || _sim?.Situation is not { } s) return;
+        // A second try is practice: the report keeps the first one.
+        if (!_recorded) _results.Add(new Result(s, o.Correct, o.Answer < 0));
+        _recorded = true;
+        await Progress.RecordSituationAsync(s.Id, o.Correct ? o.Answer < 0 ? 2 : 1 : 0);
+        StateHasChanged();
+    }
+
+    // ------------------------------------------------------------------ called by the renderer
+
+    /// <summary>Called by the JS render loop every animation frame.</summary>
+    [JSInvokable]
+    public string? Tick(double dt, int keys, double steer, double throttle, double brake)
+    {
+        if (_sim is null || _loading || _screen != Screen.Drive) return null;
+        _sim.Tick(dt, (InputKeys)keys, new DriveAxes(steer, throttle, brake));
+        if (Learner)
+            foreach (var e in _sim.NewEvents)
+            {
+                if (e.Severity == Severity.Info) continue;
+                _toasts.Add(new Toast(e, _sim.Time + 4));
+                if (_toasts.Count > 2) _toasts.RemoveAt(0);
+            }
+        if (_sim.GuidedPhase != _seenPhase)
+        {
+            _seenPhase = _sim.GuidedPhase;
+            // Showing the right way: the autopilot answers by itself.
+            if (_seenPhase == GuidedPhase.Decision && _showing) _sim.AnswerSituation(0);
+            else _focusPanel = _seenPhase is GuidedPhase.Decision or GuidedPhase.Verdict;
+            if (_seenPhase == GuidedPhase.Verdict) { var o = _sim.Outcome!; _ = InvokeAsync(() => Record(o)); }
+            _ = InvokeAsync(StateHasChanged);
+        }
+        return _sim.FrameJson();
+    }
+
+    /// <summary>Called by the JS streamer: the roads, buildings and signs of one region of the endless world.</summary>
+    [JSInvokable]
+    public string? Region(int ri, int rj) => _sim?.RegionJson(ri, rj);
+
+    [JSInvokable]
+    public async Task TogglePause()
+    {
+        if (_screen != Screen.Drive || _loading) return;
+        _paused = !_paused;
+        if (_module is not null) await _module.InvokeVoidAsync("setPaused", _paused);
+        StateHasChanged();
+    }
+
+    /// <summary>The renderer asks for this only when the full map is open; this page has none.</summary>
+    [JSInvokable]
+    public Task CloseFullMap() => Task.CompletedTask;
+
+    private async Task TogglePauseClick()
+    {
+        await TogglePause();
+        if (!_paused) await _canvas.FocusAsync();
+    }
+
+    private async Task OnKey(KeyboardEventArgs e)
+    {
+        if (_paused || _loading || _sim is null || e.Repeat || _showing) return;
+        if (_sim.GuidedPhase == GuidedPhase.Decision)
+        {
+            if (e.Key is "1" or "2" or "3") await Answer(e.Key[0] - '1');
+            else if (e.Key == "4") await TakeTheWheel();
+        }
+        else if (_sim.GuidedPhase == GuidedPhase.Verdict && e.Key == "Enter") await Next();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusPanel || _panel.Context is null) return;
+        if (_sim?.GuidedPhase is not (GuidedPhase.Decision or GuidedPhase.Verdict)) return;
+        _focusPanel = false;
+        try { await _panel.FocusAsync(preventScroll: true); } catch (JSException) { /* the panel is already gone */ }
+    }
+
+    private void HudTick()
+    {
+        if (_sim is null || _screen != Screen.Drive) return;
+        _toasts.RemoveAll(t => t.Expires < _sim.Time);
+        StateHasChanged();
+    }
+
+    private async Task StopLoop()
+    {
+        _hudTimer?.Dispose();
+        _hudTimer = null;
+        if (_module is not null)
+        {
+            try { await _module.InvokeVoidAsync("stop"); } catch (JSDisconnectedException) { }
+        }
+    }
+
+    // ------------------------------------------------------------------ texts
+
+    private RenderFragment<DriveEvent> FaultLine => e =>
+        @<div class="tl-item sev-@e.Severity.ToString().ToLowerInvariant()">
+            <div class="tl-body">
+                <div class="tl-title">@SeverityIcon(e.Severity) @T(e.Title)</div>
+                <div class="tl-detail">@T(e.Detail)</div>
+                @if (Simulation.ArticleOf(e.Code) is { } article)
+                {
+                    <div class="tl-law small muted">📖 Décret 2-10-420, @article</div>
+                }
+            </div>
+        </div>;
+
+    private static string SeverityIcon(Severity s) => s switch
+    {
+        Severity.Pass => "✅",
+        Severity.Minor => "⚠️",
+        Severity.Serious => "🟠",
+        Severity.Eliminatory => "⛔",
+        _ => "ℹ️"
+    };
+
+    private static string GpsGlyph(string icon) => icon switch { "left" => "↰", "right" => "↱", "roundabout" => "⟳", _ => "↑" };
+    private string RouteHint(string icon) => T(icon switch
+    {
+        "left" => "Turn left at the junction",
+        "right" => "Turn right at the junction",
+        "roundabout" => "Follow the blue line round the roundabout",
+        _ => "Follow the road"
+    });
+
+    public async ValueTask DisposeAsync()
+    {
+        _screen = Screen.Setup;
+        await StopLoop();
+        if (_module is not null)
+        {
+            try { await _module.DisposeAsync(); } catch (JSDisconnectedException) { }
+        }
+        _ref?.Dispose();
+    }
+}

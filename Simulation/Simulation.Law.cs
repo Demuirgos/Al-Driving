@@ -9,7 +9,7 @@ public sealed partial class Simulation
 {
     private static readonly Dictionary<string, string> Articles = new()
     {
-        ["seatbelt"] = "Art. 7",
+        ["seatbelt"] = "Art. 7", ["helmet"] = "Art. 110",
         ["lights"] = "Art. 50", ["no-lights"] = "Art. 50",
         ["lot-speed"] = "Art. 129",
         ["hesitation"] = "Art. 23 (no abnormal slowing) — test practice",
@@ -64,6 +64,7 @@ public sealed partial class Simulation
         ["harsh-brake"] = "Art. 2, 11 — test practice",
         ["corner-speed"] = "Art. 12",
         ["skid"] = "Art. 12",
+        ["bike-fall"] = "Art. 12",
         ["rollback"] = "Art. 2 — test practice",
         ["reverse-road"] = "Art. 5, 152",
         ["weaving"] = "Art. 3 — test practice",
@@ -130,6 +131,19 @@ public sealed partial class Simulation
         return Vec2.Dot(Nav.TravelDir, dOut) < 0.5 && Vec2.Cross(Nav.TravelDir, dOut) < 0;
     }
 
-    /// <summary>The speed limit that applies to the learner on an edge: the sign, capped at 90 km/h on probation (Art. 16).</summary>
-    public int LimitFor(Edge e) => Config.Probationary ? Math.Min(e.SpeedLimit, 90) : e.SpeedLimit;
+    /// <summary>
+    /// The speed limit that applies to the learner on an edge: the sign, capped for the class of vehicle outside towns
+    /// (Art. 17) and on the motorway (Art. 18), and at 90 km/h on probation (Art. 16).
+    /// </summary>
+    public int LimitFor(Edge e)
+    {
+        int cap = e.Zone switch
+        {
+            Zone.City => int.MaxValue,
+            Zone.Motorway => Player.Profile.MotorwayLimit,
+            _ => Player.Profile.OpenRoadLimit
+        };
+        if (Config.Probationary) cap = Math.Min(cap, 90);
+        return Math.Min(e.SpeedLimit, cap);
+    }
 }

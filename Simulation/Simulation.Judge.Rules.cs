@@ -94,7 +94,7 @@ public sealed partial class Simulation
     /// <summary>From JudgeEnterNode: entering on amber (or at the very start of red) when stopping was easy.</summary>
     private void JudgeAmberEntry(Node node, Vec2 dirIn)
     {
-        if (City.ControlFor(node, dirIn) != ApproachControl.Light || _amberNode != node.Id) return;
+        if (City.ControlFor(node, dirIn) != ApproachControl.Light || _amberNode != node.Id || node.Id == _officerNode) return;
         var c = City.LightFor(node, dirIn, Time);
         bool late = c == LightColor.Amber || (c == LightColor.Red && City.RedFor(node, dirIn, Time) <= 0.6);
         if (late && _amberCouldStop)
@@ -153,6 +153,7 @@ public sealed partial class Simulation
             return;
         }
         if (_stopJudged || _stillTime < 8 || Nav.InNode >= 0 || Nav.Edge < 0 || InCarPark || Player.Disabled || Finished) return;
+        if (Rail is { Busy: true } || _officerNode >= 0) return;   // waiting for a train, or where a police officer says
         var e = City.Edges[Nav.Edge];
         if (OneOfMotorway(e)) return;   // see JudgeMotorway
         // Not a stop the traffic imposes: nobody right in front, no light or sign holding us, no siren, no pedestrian crossing.

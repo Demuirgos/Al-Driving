@@ -205,6 +205,7 @@ public sealed partial class Simulation
 
     private bool CanGo(Vehicle v, PathStop stop, double distStop)
     {
+        if (IsPilot(v) && Plan.IgnorePriority) return true;
         var node = City.Nodes[stop.Node];
         bool straight = Vec2.Dot(stop.DirIn, stop.DirOut) > 0.9;
         if (node.Roundabout)
@@ -323,7 +324,7 @@ public sealed partial class Simulation
                 }
             }
         }
-        if (!ReferenceEquals(ignore, Player)) Check(Player);
+        if (!ReferenceEquals(ignore, Player) && !IsPilot(v)) Check(Player);
         foreach (var o in Vehicles) if (!ReferenceEquals(o, v) && !ReferenceEquals(o, ignore)) Check(o);
         foreach (var p in Pedestrians) if (p.State == PedState.Crossing) Check(p);
         return (best, bestGap);
@@ -394,6 +395,7 @@ public sealed partial class Simulation
                 else if (grade > 0.03) target *= 0.85;
             }
         }
+        if (IsPilot(v)) target = PilotTarget(v, target);
 
         // Rendezvous with the player (scenario cars): adjust speed so both arrive together.
         if (v.RendezvousNode >= 0)
@@ -427,6 +429,7 @@ public sealed partial class Simulation
 
         double leadRange = Math.Max(50, v.Speed * 3.6 + 16);
         var (lead, gap) = FindLead(v, leadRange);
+        if (IsPilot(v) && (Plan.IgnoreTraffic && lead is Vehicle || Plan.IgnorePeople && lead is Pedestrian)) (lead, gap) = (null, double.MaxValue);
         // Two vehicles nose to nose where their paths merge, each waiting for the other: the one further ahead goes first.
         if (lead is Vehicle mw && mw.LeadId == v.Id && v.StoppedTime > 5 && mw.StoppedTime > 5)
         {
@@ -467,6 +470,7 @@ public sealed partial class Simulation
                 target = Math.Min(target, Math.Sqrt(vBend * vBend + 2 * 1.5 * Math.Max(0, d - 3)));
             }
         }
+        if (IsPilot(v) && !double.IsNaN(Plan.SpeedSet) && Time >= Plan.HoldUntil) target = Plan.SpeedSet;   // told to keep its speed, bends or not
         var stop = v.Path.NextStop(v.S);
         double distBox = stop == null ? 999 : stop.BoxS - v.S;
         if ((v.Habits & Habit.Erratic) != 0) target = UpdateErratic(v, dt, target, distBox);
@@ -488,7 +492,7 @@ public sealed partial class Simulation
             if (v.S + v.Length / 2 < stop.StopS + 0.3)
             {
                 double distStop = stop.StopS - v.S - v.Length / 2;
-                if (distStop < Math.Max(35, v.Speed * v.Speed / 5 + 12) && (!CanGo(v, stop, distStop) || !ExitClear(v, stop, lead, gap)))
+                if (distStop < Math.Max(35, v.Speed * v.Speed / 5 + 12) && (!CanGo(v, stop, distStop) || !(ExitClear(v, stop, lead, gap) || IsPilot(v) && Plan.IgnorePriority)))
                     stopGap = Math.Max(0, distStop - 0.4);
                 if (v.Speed < 0.3 && distStop < 4)
                 {
@@ -505,7 +509,7 @@ public sealed partial class Simulation
             if (toEnter < -0.5 || toEnter > 60) continue;
             // Wait before the taper (it starts 12 m out), where the full-width road leaves room for whoever comes out.
             // Past that point stopping would plug the section, so carry on.
-            if (toEnter < 11.5) break;
+            if (toEnter < 11.5 || IsPilot(v) && Plan.IgnorePriority) break;
             if (!NarrowClear(v, City.Edges[nw.Edge], nw.FromNode, nw.Priority))
                 stopGap = Math.Min(stopGap, Math.Max(0, toEnter - 13));
             break;
@@ -524,7 +528,7 @@ public sealed partial class Simulation
 
             // Go around a parked obstacle or a taxi stopped with its hazards on (or overtake, for emergency vehicles)
             // when the opposite lane is clear. Assertive drivers decide sooner.
-            if (v.Bypass == null && distBox > 18 && lead is not Pedestrian)
+            if (v.Bypass == null && distBox > 18 && lead is not Pedestrian && (!IsPilot(v) || Plan.MayPass))
             {
                 bool parkedAhead = lead is Vehicle lv && IsObstacle(lv) && gap < 10 && v.Speed < 1.5
                                    && (lv.Kind == VehicleKind.Parked || lv.PulloverTimer > 2.5 - v.Aggression * 2);
@@ -609,6 +613,12 @@ public sealed partial class Simulation
             }
         }
 
+        if (IsPilot(v))
+        {
+            PilotLateral(v);
+            stopGap = Math.Min(stopGap, PilotStopGap(v));
+        }
+
         // Emergency-braking test (scenario).
         switch (v.BrakeTest)
         {
@@ -642,10 +652,11 @@ public sealed partial class Simulation
         // for the vehicle ahead and for a stop line we may not cross.
         double acc = Idm(v, target, leadGap, leadSpeed, leadS0);
         if (stopGap < double.MaxValue) acc = Math.Min(acc, Idm(v, target, stopGap, 0, 0.4));
-        if (turnDecel > 0.3) acc = Math.Min(acc, -turnDecel * 1.15);
+        if (turnDecel > 0.3 && !(IsPilot(v) && !double.IsNaN(Plan.SpeedSet))) acc = Math.Min(acc, -turnDecel * 1.15);
         if (v.BrakeTest == BrakeTestState.Braking) acc = -7;
+        if (IsPilot(v) && Plan.BrakeNow > 0) acc = -Plan.BrakeNow;
         // Never closer than physics allows: hard braking if the gap is collapsing.
-        double hardGap = Math.Min(leadGap - 1.2, stopGap);
+        double hardGap = Math.Min(leadGap - 1.2 + (IsPilot(v) ? leadSpeed * leadSpeed / 14 : 0), stopGap);   // (the learner's car may follow closely)
         if (hardGap < double.MaxValue / 2 && v.Speed > Math.Sqrt(2 * 7 * Math.Max(0, hardGap))) acc = Math.Min(acc, -8);
         if (v.Erratic == ErraticMode.PhantomBrake) acc = Math.Min(acc, -4.5);
         acc = MathUtil.Clamp(acc, -9, v.Erratic == ErraticMode.Surge ? 3.6 : v.Accel);
@@ -916,7 +927,7 @@ public sealed partial class Simulation
     {
         int n = VehicleTarget;
         for (int k = 0; k < n; k++) SpawnAmbient(initial: true);
-        for (int k = 0; k < 2; k++) SpawnAmbientPedestrian();
+        if (Situation == null) for (int k = 0; k < 2; k++) SpawnAmbientPedestrian();
         int w = WalkerTargetNow;
         for (int k = 0; k < w; k++) SpawnWalker(initial: true);
     }
@@ -936,7 +947,7 @@ public sealed partial class Simulation
             if (p.Ambient) walkers++;
             else if (!p.Scenario) crossers++;
         }
-        if (crossers < 1 && _rng.NextDouble() < 0.01) SpawnAmbientPedestrian();
+        if (Situation == null && crossers < 1 && _rng.NextDouble() < 0.01) SpawnAmbientPedestrian();
         if (walkers < WalkerTargetNow) SpawnWalker(initial: false);
         CheckMistakeWatch();
     }
@@ -1062,7 +1073,8 @@ public sealed partial class Simulation
         double lo = WalkLo(e), hi = WalkHi(e);
 
         // Passing a zebra crossing: sometimes cross the road here.
-        if (e.HasCrosswalk && p.LastCrossedEdge != e.Id
+        if (Situation != null) { }   // in a guided drive only the people in the script cross
+        else if (e.HasCrosswalk && p.LastCrossedEdge != e.Id
             && (before - e.CrosswalkS) * (p.WalkS - e.CrosswalkS) <= 0)
         {
             p.LastCrossedEdge = e.Id;
@@ -1135,7 +1147,7 @@ public sealed partial class Simulation
             }
 
         bool lights = n.Control == NodeControl.Light && n.Degree >= 3;
-        if (side != null && ahead != null && (side.Lanes < 2 || lights || p.Reckless) && _rng.NextDouble() < 0.4)
+        if (Situation == null && side != null && ahead != null && (side.Lanes < 2 || lights || p.Reckless) && _rng.NextDouble() < 0.4)
         {
             var e2 = side;
             // Just outside the box: clear of the first car waiting at the stop line (1 m before the box).
@@ -1224,6 +1236,8 @@ public sealed partial class Simulation
             var kind = RandomKind(e.Zone);
             var allowed = AllowedFor(kind);
             if (!allowed(e)) continue;
+            // On the motorway course a tractor, cart or scooter would come to a dead end at the slip road, and block it.
+            if (City.Course is { Kind: CourseKind.Motorway } && kind is (VehicleKind.Tractor or VehicleKind.Cart or VehicleKind.Scooter)) continue;
             int from = e.OneWay switch { 1 => e.A, -1 => e.B, _ => _rng.Next(2) == 0 ? e.A : e.B };
             int to = e.Other(from);
             var walk = City.RandomWalk(_rng, to, from, 10, allowed);
@@ -1262,14 +1276,16 @@ public sealed partial class Simulation
         double r = _rng.NextDouble();
         // Rush hour: more buses and scooters in town; at midday more vans making deliveries.
         double bus = Rush ? 0.12 : 0.09, van = Hour > 10.5 && Hour < 16 ? 0.19 : 0.15;
+        // Fewer riders set out in the rain, the fog or a sand wind.
+        double moto = (zone == Zone.Motorway ? 0.07 : 0.12) * (Precip > 0.1 || Dust > 0.3 || FogLevel > 0.4 ? 0.4 : 1);
         return zone switch
         {
-            Zone.Motorway => r < 0.16 ? VehicleKind.Truck : r < 0.24 ? VehicleKind.Bus : r < 0.34 ? VehicleKind.Van : VehicleKind.Car,
+            Zone.Motorway => r < 0.16 ? VehicleKind.Truck : r < 0.24 ? VehicleKind.Bus : r < 0.34 ? VehicleKind.Van : r < 0.34 + moto ? VehicleKind.Motorcycle : VehicleKind.Car,
             Zone.Rural => r < 0.16 ? VehicleKind.Truck : r < 0.22 ? VehicleKind.Bus : r < 0.32 ? VehicleKind.Van : r < 0.42 ? VehicleKind.Tractor
-                        : r < 0.48 ? VehicleKind.Cart : r < 0.54 ? VehicleKind.Scooter : VehicleKind.Car,
-            Zone.Mountain => r < 0.3 ? VehicleKind.Truck : r < 0.36 ? VehicleKind.Bus : r < 0.48 ? VehicleKind.Van : r < 0.54 ? VehicleKind.Cart : VehicleKind.Car,
+                        : r < 0.48 ? VehicleKind.Cart : r < 0.54 ? VehicleKind.Scooter : r < 0.54 + moto ? VehicleKind.Motorcycle : VehicleKind.Car,
+            Zone.Mountain => r < 0.3 ? VehicleKind.Truck : r < 0.36 ? VehicleKind.Bus : r < 0.48 ? VehicleKind.Van : r < 0.54 ? VehicleKind.Cart : r < 0.54 + moto ? VehicleKind.Motorcycle : VehicleKind.Car,
             _ => r < 0.05 ? VehicleKind.Truck : r < bus ? VehicleKind.Bus : r < van ? VehicleKind.Van : r < van + (Rush ? 0.14 : 0.11) ? VehicleKind.Scooter
-               : r < van + 0.27 ? VehicleKind.Taxi : VehicleKind.Car
+               : r < van + 0.27 ? VehicleKind.Taxi : r < van + 0.27 + moto ? VehicleKind.Motorcycle : VehicleKind.Car
         };
     }
 
@@ -1280,7 +1296,7 @@ public sealed partial class Simulation
     {
         var model = kind is VehicleKind.Car or VehicleKind.Taxi
             ? kind == VehicleKind.Taxi ? CarModel.Sedan : (CarModel)_rng.Next(4)
-            : CarModel.Sedan;
+            : kind == VehicleKind.Motorcycle ? CarModels.Motorcycles[_rng.Next(CarModels.Motorcycles.Length)] : CarModel.Sedan;
         var v = new Vehicle
         {
             Id = NewId(), Kind = kind, Model = model, Color = color, Path = path, S = s, Cruise = cruise, IsScenario = scenario,
@@ -1313,6 +1329,7 @@ public sealed partial class Simulation
             case VehicleKind.Cart: v.Length = 3.8; v.Width = 1.5; v.Cruise = Math.Min(cruise, 3.6); v.Accel = 0.7; v.Headway = 1.4; v.MinGap = 1.8; break;
             case VehicleKind.Van: v.Length = 5.2; v.Width = 2.0; v.Accel = Math.Min(v.Accel, 1.8); break;
             case VehicleKind.Scooter: v.Length = 1.9; v.Width = 0.8; v.Accel = 2.8; v.MinGap = 1.6; v.Headway = 0.9; v.Reaction = 0.3; break;
+            case VehicleKind.Motorcycle: v.Length = CarModels.Get(model).Length; v.Width = CarModels.Get(model).Width; v.Accel = 3.2; v.MinGap = 1.8; v.Headway = Math.Min(v.Headway, 1.2); v.Reaction = 0.35; break;
             case VehicleKind.Ambulance: v.Length = 5.6; v.Width = 2.1; v.Siren = true; v.Accel = 2.6; v.Reaction = 0.2; break;
             case VehicleKind.Parked: v.Length = 7; v.Width = 2.4; v.Hazard = true; v.Speed = 0; break;
         }

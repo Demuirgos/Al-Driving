@@ -20,6 +20,14 @@
     <a class="btn btn-primary" href="adaptive">@T("Start smart practice")</a>
 </section>
 
+<section class="card adaptive-prompt">
+    <div>
+        <strong>🤖 @T("Guided drive")</strong>
+        <p class="muted small">@Localization.Format("The car drives itself into {0} exam situations and stops before each decision. Answer, or take the wheel.", Situations.All.Count)</p>
+    </div>
+    <a class="btn btn-primary" href="guided">@T("Start the guided drive")</a>
+</section>
+
 <div class="practice-summary">
     <div class="stat"><div class="stat-value">@Stars3<span class="muted">/@Drills.All.Count</span></div><div class="stat-label">@T("drills with three stars")</div></div>
     <div class="stat"><div class="stat-value">@TotalStars<span class="muted">/@(Drills.All.Count * 3)</span></div><div class="stat-label">@T("stars earned")</div></div>
@@ -33,7 +41,7 @@
             <p class="muted small">@T("Pick a familiar road setting and practise one skill in a few minutes.")</p>
         </div>
     </div>
-    <div class="drill-grid">
+    <Deck TrackClass="drill-grid" Label="@Scenes.Say(Localization.CurrentLanguage, "Drills")">
         @foreach (var experience in LocalExperiences)
         {
             var drill = Drills.All.First(drill => drill.Id == experience.DrillId);
@@ -50,7 +58,7 @@
                 </div>
             </a>
         }
-    </div>
+    </Deck>
     <p class="muted small">@T("These are generated practice scenarios inspired by Moroccan driving, not exact maps of real streets.")</p>
 </section>
 
@@ -62,9 +70,9 @@
             <h2>@lesson?.Emoji @T(lesson?.Title ?? "")</h2>
             <a class="link-accent small" href="lessons/@g.Key">@T("Read the lesson") <Icon Name="chevron-right" Size="14" /></a>
         </div>
-        <div class="drill-grid">
+        <Deck TrackClass="drill-grid" Label="@Scenes.Say(Localization.CurrentLanguage, "Drills")">
             @foreach (var d in g) { <DrillCard Drill="d" /> }
-        </div>
+        </Deck>
     </section>
 }
 

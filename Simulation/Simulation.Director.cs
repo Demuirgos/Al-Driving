@@ -406,11 +406,11 @@ public sealed partial class Simulation
         bool rural = edge.Zone == Zone.Rural && !edge.Slip;
 
         // A tractor, a donkey cart or (on the motorway) a slow lorry ahead.
-        if (Enabled(ScenarioType.SlowVehicle) && (rural || edge.Zone == Zone.Motorway) && speed > 7 && Route.Count >= 2)
+        if (Enabled(ScenarioType.SlowVehicle) && (rural && Drill?.Place != DrillPlace.Motorway || edge.Zone == Zone.Motorway) && speed > 7 && Route.Count >= 2)
             options.Add((ScenarioType.SlowVehicle, SetupSlowVehicle));
 
-        // A herd of sheep crossing the country road.
-        if (Enabled(ScenarioType.Animals) && rural && speed > 5 && !edge.HasNarrow)
+        // A herd of sheep crossing the country road (in the drill, also for a learner who stays behind a donkey cart).
+        if (Enabled(ScenarioType.Animals) && rural && speed > (Drill != null ? 3 : 5) && !edge.HasNarrow)
             options.Add((ScenarioType.Animals, SetupAnimals));
 
         // Meeting a lorry at a single-lane section on the mountain road.
@@ -546,10 +546,11 @@ public sealed partial class Simulation
     private ActiveScenario? SetupNarrow(Edge ne, int from, double ahead)
     {
         int far = ne.Other(from);
-        // The lorry comes from beyond the far end: start one block further back if there is room to time it.
-        var farNode = City.Nodes[far];
-        int farPrev = farNode.Edges.Select(id => City.Edges[id].Other(far)).FirstOrDefault(m => m != from, -1);
+        // The lorry comes from beyond the far end: start up to two blocks further back, so there is room to time it.
+        int Beyond(int node, int notTo) => City.Nodes[node].Edges.Select(id => City.Edges[id].Other(node)).FirstOrDefault(m => m != notTo, -1);
+        int farPrev = Beyond(far, from), farPrev2 = farPrev >= 0 ? Beyond(farPrev, far) : -1;
         var nodes = new List<int>();
+        if (farPrev2 >= 0 && farPrev2 != from) nodes.Add(farPrev2);
         if (farPrev >= 0) nodes.Add(farPrev);
         nodes.Add(far); nodes.Add(from);
         nodes.AddRange(City.RandomWalk(_rng, from, far, 4).Skip(1));

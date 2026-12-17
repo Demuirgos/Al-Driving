@@ -4,6 +4,8 @@ public sealed class DriveConfig
 {
     public int Seed { get; set; } = Environment.TickCount & 0xFFFF;
     public CarModel CarModel { get; set; } = CarModel.Sedan;
+    /// <summary>Who changes the gears (ignored on a scooter, which has none).</summary>
+    public Transmission Transmission { get; set; } = Transmission.Automatic;
     /// <summary>Lesson ids whose rules the hidden scenarios should test.</summary>
     public HashSet<string> Lessons { get; set; } = new();
     /// <summary>On top of the city's own rhythm (busy and quiet places and hours): 0 quieter, 1 as it is, 2 busier.</summary>
@@ -29,6 +31,10 @@ public sealed class DriveConfig
     public int Weather { get; set; }
     /// <summary>A practice drill (see <see cref="Drills"/>): a short drive about one concept. Overrides most options.</summary>
     public string? Drill { get; set; }
+    /// <summary>One staged situation of the guided drive (see <see cref="Situations"/>). Overrides most options.</summary>
+    public string? Situation { get; set; }
+    /// <summary>Guided drive: stage the situation near this place when there is a choice, so the scenery is already built.</summary>
+    public Vec2? Near { get; set; }
 }
 
 /// <summary>What the player is doing relative to the road network.</summary>
@@ -84,13 +90,24 @@ public sealed partial class Simulation
     private double _signalLeftAt = -99, _signalRightAt = -99;
     private InputKeys _prevKeys;
 
-    public Simulation(DriveConfig config)
+    /// <param name="city">The world to drive in, when it already exists (a guided drive goes through one city, scene after scene).</param>
+    /// <param name="firstId">Number the road users from here, so that the renderer does not mistake them for those of the scene before.</param>
+    public Simulation(DriveConfig config, City? city = null, int firstId = 1)
     {
         Config = config;
+        _nextId = firstId;
         Player.SetModel(config.CarModel);
         ApplyDrillConfig();
-        City = new City(config.Seed);
+        ApplySituationConfig();
+        if (Player.Profile.Heavy && Config.Parking != 0)
+        {
+            // The bays and kerb spaces are car-sized: a parking drill is driven in a car, other trips just end at the kerb.
+            if (Drill != null) Player.SetModel(CarModel.Sedan); else Config.Parking = 0;
+        }
+        Player.Transmission = Player.Profile.Cvt ? Transmission.Automatic : config.Transmission;
+        if (Player.Transmission != Transmission.Automatic) Player.Gear = 0;   // a manual starts in neutral
         _rng = new Random(config.Seed * 7919 + 13);
+        City = city ?? (Drill is null ? new City(config.Seed) : new City(config.Seed, Course.For(Drill, reversed: _rng.Next(2) == 1)));
         InitWeather();
         SetupTrip();
         City.UpdateStreaming(Player.Pos);
@@ -113,6 +130,7 @@ public sealed partial class Simulation
     private void SetupTrip()
     {
         if (Drill != null) { SetupDrillTrip(); return; }
+        if (Situation != null) { SetupSituation(); return; }
         // Start on a two-way street in the big city (Dar Lbida, the super-cell at the origin).
         bool Usable(Edge e) => e.Zone == Zone.City && e.OneWay == 0 && !e.School && !e.Boulevard
                                && !City.Nodes[e.A].Roundabout && !City.Nodes[e.B].Roundabout;
@@ -163,7 +181,6 @@ public sealed partial class Simulation
         var n = City.Nodes[node];
         if (n.Zone == Zone.Motorway) return "Motorway";
         if (n.Roundabout && n.Zone != Zone.City) return "Country roundabout";
-        if (n.Roundabout && Drill != null) return "Roundabout";
         string name = City.SettlementName(n.I, n.J);
         return n.Settlement switch
         {
@@ -177,9 +194,13 @@ public sealed partial class Simulation
 
     // ------------------------------------------------------------------ tick
 
-    public void Tick(double dt, InputKeys keys)
+    public void Tick(double dt, InputKeys keys, DriveAxes axes = default)
     {
         if (Finished) return;
+        if (Situation != null && !BeginSituationTick(dt, ref keys, ref axes)) return;
+        // For the examiner, a trigger that is pulled is a pedal that is pressed.
+        if (axes.Throttle > 0.03) keys |= InputKeys.Up;
+        if (axes.Brake > 0.03) keys |= InputKeys.Down;
         dt = MathUtil.Clamp(dt, 0, 0.05);
         Time += dt;
         NewEvents.Clear();
@@ -197,7 +218,7 @@ public sealed partial class Simulation
         if (Player.Signal == 1) _signalRightAt = Time;
         JudgeInputs(keys, dt);
 
-        UpdatePlayer(dt, keys);
+        UpdatePlayer(dt, keys, pressed, axes);
         UpdateNav(initial: false);
         City.UpdateStreaming(Player.Pos);
 
@@ -208,199 +229,12 @@ public sealed partial class Simulation
         Pedestrians.RemoveAll(p => p.State == PedState.Done && Vec2.Dist(p.Pos, Player.Pos) > 60);
 
         Evaluate(dt);
+        if (Situation != null) { EndSituationTick(dt); return; }
         Direct(dt);
         MaintainTraffic();
         UpdateGuidance();
         if (ParkTask != ParkKind.None) CheckParking(dt); else CheckArrival();
         CheckDrill();
-    }
-
-    // ------------------------------------------------------------------ player
-
-    // Gearbox: the speed (m/s) each gear reaches at 5600 rpm, its pulling power (m/s² at full throttle)
-    // and the speeds at which a gentle driver changes up (a heavy foot holds the gear longer).
-    private static readonly double[] GearTop = { 0, 9.5, 16, 24, 32, 43 };
-    private static readonly double[] GearPull = { 0, 3.3, 2.35, 1.6, 1.15, 0.85 };
-    private const double ReverseTop = 4.5;
-
-    private void UpdatePlayer(double dt, InputKeys keys)
-    {
-        var p = Player;
-        bool up = keys.HasFlag(InputKeys.Up), down = keys.HasFlag(InputKeys.Down);
-        bool hand = keys.HasFlag(InputKeys.Brake);
-
-        PlayerZ = City.HeightAt(p.Pos);
-        PlayerGrade = City.GradeAt(p.Pos, p.Heading);
-
-        // Pedals: keys press them progressively, as a foot would (a tap is a light touch, holding is firm).
-        // Down while rolling forward (or up while reversing) is the brake; from a standstill it selects the other direction.
-        bool wantFwd = up && !down, wantBack = down && !up;
-        bool brakeKey = (wantBack && p.U > 0.3) || (wantFwd && p.U < -0.3);
-        bool driveKey = (wantFwd && p.U >= -0.3) || (wantBack && p.U <= 0.3);
-        if (driveKey)
-        {
-            int dir = wantFwd ? 1 : -1;
-            if (dir < 0 && p.Gear > 0 && Math.Abs(p.U) < 0.3) { p.Gear = -1; p.Throttle = 0; }
-            if (dir > 0 && p.Gear < 0 && Math.Abs(p.U) < 0.3) { p.Gear = 1; p.Throttle = 0; }
-            p.Throttle = Math.Min(1, p.Throttle + 1.6 * dt);
-        }
-        else p.Throttle = Math.Max(0, p.Throttle - 4.5 * dt);
-        if (brakeKey) p.BrakePedal = Math.Max(0.3, Math.Min(1, p.BrakePedal + 1.8 * dt));
-        else p.BrakePedal = Math.Max(0, p.BrakePedal - 6 * dt);
-        p.Braking = p.BrakePedal > 0.05 || hand;
-
-        // Steering: full lock shrinks with speed so a tap at motorway speed is a lane change, not a spin.
-        int steerInput = (keys.HasFlag(InputKeys.Left) ? -1 : 0) + (keys.HasFlag(InputKeys.Right) ? 1 : 0);
-        double spd = Math.Abs(p.U), v2 = p.U * p.U;
-        double maxSteer = Math.Min(0.6 / (1 + spd / 14), Math.Atan(8.5 * p.Wheelbase / Math.Max(v2, 0.01)));
-        double target = steerInput * maxSteer;
-        double rate = (steerInput == 0 ? 3.2 : 2.0) / (1 + spd / 15);
-        // A knocked wheel pulls the car to the side that was hit.
-        target += MathUtil.Clamp((p.Damage.Right - p.Damage.Left) * 0.035 * Math.Min(1, p.Damage.Front + 0.4), -0.04, 0.04) * Math.Min(1, spd / 5);
-        p.Steer += MathUtil.Clamp(target - p.Steer, -rate * dt, rate * dt);
-
-        var old = (p.Pos, p.Angle, p.U, p.V, p.R);
-        double u0 = p.U, v0 = p.V;
-
-        // Integrate in short steps: the tyre forces are stiff at low speed.
-        int n = Math.Max(1, (int)Math.Ceiling(dt / 0.008));
-        double h = dt / n;
-        double slip = 0;
-        for (int k = 0; k < n; k++) slip = Math.Max(slip, StepCar(p, h, hand));
-        // A gust of side wind nudges the car across its lane at speed (open roads; see UpdateWeather).
-        if (p.U > 8 && GustAcc != 0) p.V += GustAcc * dt * MathUtil.Clamp((p.U - 8) / 14, 0, 1);
-        p.Slip += (slip - p.Slip) * Math.Min(1, dt * 8);
-
-        // Gearbox (for the engine note and the pull available).
-        UpdateGearbox(p, dt);
-
-        p.LongAcc = (p.U - u0) / Math.Max(dt, 1e-4) - p.V * p.R;
-        p.LatAcc = p.U * p.R + (p.V - v0) / Math.Max(dt, 1e-4);
-        DistanceDriven += Vec2.Dist(old.Pos, p.Pos);
-
-        ResolveWorldCollisions(old);
-    }
-
-    /// <summary>
-    /// One step of the car: a single-track (bicycle) model with tyre slip and a friction limit at speed,
-    /// blended into pure rolling geometry at walking pace, where slip angles are meaningless.
-    /// Returns how hard the tyres are sliding (0..1).
-    /// </summary>
-    private double StepCar(PlayerCar p, double h, bool hand)
-    {
-        const double g = 9.81, cornering = 62000;   // N/rad per axle
-        double mu = GripAt(Math.Abs(p.U));                    // 1 on dry asphalt; less when wet, sandy or flooded
-        double m = p.Mass, a = p.CgToFront, b = p.CgToRear, L = p.Wheelbase;
-        double u = p.U, v = p.V, r = p.R, delta = p.Steer;
-        int dirU = Math.Sign(u);
-
-        // Longitudinal forces along the body.
-        double drive = 0;
-        if (p.ShiftTimer <= 0 && p.Throttle > 0 && !p.Disabled)
-        {
-            if (p.Gear < 0) drive = u > -ReverseTop ? -p.Throttle * m * 2.4 * (1 - Math.Max(0, -u) / ReverseTop * 0.6) : 0;
-            else
-            {
-                double rpmFrac = p.Rpm / 6000;
-                double torque = rpmFrac < 0.95 ? 0.72 + 0.28 * Math.Sin(Math.PI * Math.Min(1, rpmFrac / 0.85)) : 0;   // limiter at 5700
-                // A crumpled front (radiator, engine mounts) costs power.
-                drive = p.Throttle * m * GearPull[Math.Clamp(p.Gear, 1, 5)] * torque * p.PowerFactor * (1 - 0.55 * p.Damage.Front);
-            }
-        }
-        double resist = 0.012 * m * g + 0.40 * u * u;                                       // rolling + air
-        if (p.Gear > 0 && p.Throttle < 0.05 && u > 1) resist += m * (0.12 + 0.4 * (p.Rpm - 850) / 5000); // engine braking
-        double brake = p.BrakePedal * 0.96 * mu * m * g;
-        double gravity = -m * g * PlayerGrade;
-
-        // Hold: at a standstill with no throttle the brakes (or the driver's foot) keep the car still.
-        if (Math.Abs(u) < 0.25 && Math.Abs(drive) < 1 && (p.BrakePedal > 0 || hand || Math.Abs(v) < 0.3))
-        {
-            p.U = 0; p.V *= 0.8; p.R *= 0.8;
-            if (Math.Abs(p.V) < 0.05) p.V = 0;
-            if (Math.Abs(p.R) < 0.02) p.R = 0;
-            p.Angle = MathUtil.WrapAngle(p.Angle + p.R * h);
-            p.Pos += p.Heading.Right * (p.V * h);
-            return 0;
-        }
-
-        // Normal loads, with weight shifting forward under braking.
-        double ax = p.LongAcc;
-        double fzF = m * (g * b - ax * p.CgHeight) / L, fzR = m * g - fzF;
-        fzF = Math.Max(fzF, 0.2 * m * g); fzR = Math.Max(fzR, 0.2 * m * g);
-
-        double fxF = 0, fxR = 0;
-        // Front-wheel drive; brakes split 65/35; the handbrake locks the rear wheels.
-        fxF += drive;
-        double resistF = (brake * 0.65 + resist * 0.5) * dirU, resistR = (brake * 0.35 + resist * 0.5) * dirU;
-        double rearMu = mu;
-        if (hand && Math.Abs(u) > 0.3) { resistR = Math.Max(Math.Abs(resistR), 0.75 * mu * fzR) * dirU; rearMu = 0.55 * mu; }
-
-        double fyF = 0, fyR = 0, slide = 0;
-        double wDyn = u > 0 ? MathUtil.Clamp((u - 3) / 4, 0, 1) : 0;
-        if (wDyn > 0)
-        {
-            double alphaF = delta - Math.Atan2(v + a * r, u);
-            double alphaR = -Math.Atan2(v - b * r, u);
-            // Friction circle: braking or driving hard leaves less grip for cornering.
-            double capF = Math.Sqrt(Math.Max(0, Math.Pow(mu * fzF, 2) - Math.Pow(fxF - resistF, 2)));
-            double capR = Math.Sqrt(Math.Max(0, Math.Pow(rearMu * fzR, 2) - Math.Pow(resistR, 2)));
-            capF = Math.Max(capF, 0.15 * mu * fzF); capR = Math.Max(capR, 0.1 * mu * fzR);
-            fyF = capF * Math.Tanh(cornering * p.HandlingFactor * alphaF / capF);
-            fyR = capR * Math.Tanh(cornering * p.HandlingFactor * alphaR / capR);
-            slide = Math.Max(Math.Abs(fyF) / capF, Math.Abs(fyR) / capR);
-            slide = MathUtil.Clamp((slide - 0.75) * 4, 0, 1) * wDyn;
-        }
-
-        double fx = fxF - resistF - resistR + gravity;
-        double cos = Math.Cos(delta), sin = Math.Sin(delta);
-        double du = (fx - fyF * sin) / m + v * r;
-        // Brakes and resistance only ever stop the car; they never push it backwards.
-        double uNew = u + du * h;
-        if (dirU != 0 && Math.Sign(uNew) != dirU && Math.Abs(drive) < 1 && Math.Abs(gravity) < (brake + resist) ) uNew = 0;
-
-        // Rolling geometry: the yaw rate settles on what the steering asks for, and any sideways slip of the
-        // rear axle (left by a knock) dies away; neither feeds the other.
-        double rKin = uNew * Math.Tan(delta) / L;
-        double decay = Math.Exp(-h * 10);
-        double rLow = rKin + (r - rKin) * decay;
-        double vLow = (v - r * b) * decay + rLow * b;
-        if (wDyn > 0)
-        {
-            double dv = (fyF * cos + fyR) / m - u * r;
-            double dr = (a * fyF * cos - b * fyR) / p.Inertia;
-            double vDyn = v + dv * h, rDyn = r + dr * h;
-            p.R = rLow + (rDyn - rLow) * wDyn;
-            p.V = vLow + (vDyn - vLow) * wDyn;
-        }
-        else { p.R = rLow; p.V = vLow; }
-        // A last guard: nothing a car does on the road spins it faster than this.
-        p.R = MathUtil.Clamp(p.R, -4, 4);
-        p.V = MathUtil.Clamp(p.V, -15, 15);
-        p.U = uNew;
-        p.Angle = MathUtil.WrapAngle(p.Angle + p.R * h);
-        var hd = p.Heading;
-        p.Pos += hd * (p.U * h) + hd.Right * (p.V * h);
-        return slide;
-    }
-
-    private static void UpdateGearbox(PlayerCar p, double dt)
-    {
-        if (p.ShiftTimer > 0) p.ShiftTimer -= dt;
-        double u = Math.Abs(p.U);
-        if (p.Gear < 0)
-        {
-            p.Rpm += (Math.Max(850 + p.Throttle * 700, 850 + u / ReverseTop * 3500) - p.Rpm) * Math.Min(1, dt * 6);
-            return;
-        }
-        double rpmAt(int gear) => 850 + u / GearTop[gear] * 4750;
-        double upAt = 2500 + 2300 * p.Throttle;
-        if (p.Gear < 5 && rpmAt(p.Gear) > upAt && rpmAt(p.Gear + 1) > 1300) { p.Gear++; p.ShiftTimer = 0.3; }
-        else if (p.Gear > 1 && (rpmAt(p.Gear) < 1250 || (p.Throttle > 0.9 && rpmAt(p.Gear - 1) < 3800 && rpmAt(p.Gear) < 2000)))
-        { p.Gear--; p.ShiftTimer = 0.25; }
-        // Clutch slipping off the line: the revs rise with the throttle until the car catches up.
-        double target = Math.Max(rpmAt(p.Gear), p.Gear == 1 && u < 4 ? 850 + p.Throttle * 1400 : 0);
-        if (p.ShiftTimer > 0) target = p.Rpm * 0.9;
-        p.Rpm += (Math.Min(6000, target) - p.Rpm) * Math.Min(1, dt * 8);
     }
 
     // ------------------------------------------------------------------ collisions
@@ -492,9 +326,10 @@ public sealed partial class Simulation
         }
 
         // Parked cars (immovable) and moving traffic (they take part of the blow, then stop with their hazards on).
-        foreach (var pc in City.ParkedNear(p.Pos, 7))
+        double reach = (p.Length + ParkedCar.Length) / 2 + 2;
+        foreach (var pc in City.ParkedNear(p.Pos, reach))
         {
-            if (Vec2.Dist(pc.Pos, p.Pos) > 6.5) continue;
+            if (Vec2.Dist(pc.Pos, p.Pos) > reach) continue;
             var c = BoxContact(p.Pos, p.Heading, p.Length, p.Width, pc.Pos, Vec2.FromAngle(pc.Angle), ParkedCar.Length, ParkedCar.Width);
             if (c == null) continue;
             var (nrm, depth, pt) = c.Value;
@@ -519,7 +354,7 @@ public sealed partial class Simulation
             var (nrm, depth, pt) = c.Value;
             p.Pos += nrm * (depth + 0.02);
             bool fixedObj = IsObstacle(v) || v.Kind == VehicleKind.Parked;
-            double mo = fixedObj ? 0 : 1.0 / (v.Heavy ? 9000 : v.Kind == VehicleKind.Scooter ? 220 : 1250);
+            double mo = fixedObj ? 0 : 1.0 / (v.Heavy ? 9000 : v.Kind == VehicleKind.Scooter ? 220 : v.Kind == VehicleKind.Motorcycle ? 300 : 1250);
             var (imp, rel) = ApplyContact(pt, nrm, v.Heading * v.Speed, mo, 0.22, 0.4);
             DamagePlayer(pt, rel);
             v.Damage.Hit(Vec2.Dot(pt - v.Pos, v.Heading), Vec2.Dot(pt - v.Pos, v.Heading.Right), rel, v.Length, v.Width, Time);
@@ -548,10 +383,12 @@ public sealed partial class Simulation
     {
         var p = Player;
         p.Damage.Hit(Vec2.Dot(pt - p.Pos, p.Heading), Vec2.Dot(pt - p.Pos, p.Heading.Right), rel, p.Length, p.Width, Time);
+        // A rider does not stay on a motorcycle that hits something.
+        if (p.Profile.TwoWheeler && rel > 3.5) DropBike();
         if (p.Disabled && !_disabledNoted)
         {
             _disabledNoted = true;
-            AddEvent(new DriveEvent(Time, Severity.Info, "disabled", "The car is too damaged to drive on",
+            AddEvent(new DriveEvent(Time, Severity.Info, "disabled", "The vehicle is too damaged to drive on",
                 "Switch on the hazard lights, get everyone out behind the barrier and call for help (protect, alert, help).", "emergency"));
         }
     }
@@ -661,6 +498,8 @@ public sealed partial class Simulation
 
     private void RecomputeRoute()
     {
+        if (SituationRoute()) return;
+        if (OnCircuit) FillLap();
         var dest = City.Edges[DestEdge];
         int cur = Nav.Toward, prev = Nav.From;
         var full = new List<int> { cur };
@@ -816,7 +655,7 @@ public sealed partial class Simulation
 
     private IEnumerable<IRoadUser> MovingUsers()
     {
-        yield return Player;
+        if (!_pilotThinking) yield return Player;   // the autopilot does not wait for itself
         foreach (var v in Vehicles) if (v.Kind != VehicleKind.Parked) yield return v;
     }
 }

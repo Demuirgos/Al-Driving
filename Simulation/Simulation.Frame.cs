@@ -73,6 +73,8 @@ public sealed class FrameDto
     public double[] P { get; set; } = [];
     public double[] V { get; set; } = [];
     public double[] Ped { get; set; } = [];
+    /// <summary>Puddles and sand drifts near the player (see RoadPatch), sent only when the set changes.</summary>
+    public double[]? Sp { get; set; }
     public double[] L { get; set; } = [];
     public double[] R { get; set; } = [];
     public double[] D { get; set; } = [];
@@ -86,6 +88,12 @@ public sealed class FrameDto
     public double[] Pk { get; set; } = [];
     /// <summary>Weather: kind, rain, fog, dust, wind, wetness, visibility (m), last lightning (s), wind angle, time.</summary>
     public double[] W { get; set; } = [];
+    /// <summary>Guided drive: 1 while time stands still (question, countdown, verdict).</summary>
+    public int Fz { get; set; }
+    /// <summary>Guided drive: the road user the question is about: x, y, height (m).</summary>
+    public double[] Mk { get; set; } = [];
+    /// <summary>Guided drive: a railway or tram line, see <see cref="Track.Frame"/>.</summary>
+    public double[] Rw { get; set; } = [];
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
@@ -169,6 +177,15 @@ public sealed partial class Simulation
 
     private readonly List<double> _buf = new(512);
 
+    /// <summary>1 ABS, 2 stability control, 4 retarder, 8 stalled, 16 fallen, 32 aquaplaning, 64 low air, 128 hot brakes, 256 gear refused, 512 has ABS/air gauges.</summary>
+    private int MachineFlags()
+    {
+        var p = Player;
+        return (Time - p.AbsAt < 0.4 ? 1 : 0) | (Time - p.EscAt < 0.4 ? 2 : 0) | (p.Retarder ? 4 : 0) | (p.Stalled ? 8 : 0) | (p.Fallen ? 16 : 0)
+            | (p.Aquaplaning ? 32 : 0) | (p.Profile.AirBrakes && p.Air < 5 ? 64 : 0) | (p.BrakeFade > 0.05 ? 128 : 0) | (Time - p.GrindAt < 0.4 ? 256 : 0)
+            | (p.Profile.AirBrakes ? 512 : 0);
+    }
+
     public string FrameJson()
     {
         var f = new FrameDto
@@ -177,7 +194,10 @@ public sealed partial class Simulation
             P = new[] { Player.Pos.X, Player.Pos.Y, Player.Angle, Player.Speed, Player.Signal, Player.Braking ? 1 : 0, Player.Belt ? 1 : 0, Math.Round(Player.Steer, 3),
                         Math.Round(City.HeightAt(Player.Pos), 3), Math.Round(Math.Atan(City.GradeAt(Player.Pos, Player.Heading)), 4), (int)CurrentZone,
                         Math.Round(Player.LongAcc, 2), Math.Round(Player.LatAcc, 2), Math.Round(Player.Rpm), Player.Gear, Math.Round(Player.Slip, 2),
-                        Math.Round(Player.Throttle, 2), Math.Round(Player.V, 2), Player.Lights ? 1 : 0, Math.Round(Player.Damage.Total, 2), Player.Disabled ? 1 : 0 }
+                        Math.Round(Player.Throttle, 2), Math.Round(Player.V, 2), Player.Lights ? 1 : 0, Math.Round(Player.Damage.Total, 2), Player.Disabled ? 1 : 0,
+                        // 21.. lean, water and sand under the wheels, warning lights, air pressure, brake heat, red line, clutch
+                        Math.Round(Player.Lean, 3), Math.Round(Player.Water, 2), Math.Round(Player.Sand, 2), MachineFlags(),
+                        Math.Round(Player.Air, 1), Math.Round(Player.BrakeTemp), Player.Profile.RedlineRpm, Math.Round(Player.ClutchPedal, 2) }
         };
 
         _buf.Clear();
@@ -216,12 +236,15 @@ public sealed partial class Simulation
         _buf.Clear();
         _buf.Add(Player.Pos.X); _buf.Add(Player.Pos.Y);
         foreach (var r in Route) { var rp = City.Nodes[r].Pos; _buf.Add(rp.X); _buf.Add(rp.Y); }
-        _buf.Add(DestPoint.X); _buf.Add(DestPoint.Y);
+        if (!OnCircuit) { _buf.Add(DestPoint.X); _buf.Add(DestPoint.Y); }
         f.R = _buf.ToArray();
-        f.D = new[] { DestPoint.X, DestPoint.Y };
+        f.D = OnCircuit ? [] : new[] { DestPoint.X, DestPoint.Y };   // a lap has no destination to mark
+        if (Situation != null) { f.Fz = TimeStandsStill ? 1 : 0; f.Mk = MarkFrame(); f.Rw = Rail?.Frame() ?? []; }
         f.H = Math.Round(SolarHour, 4);
         f.W = new[] { (double)(int)Weather, Math.Round(Precip, 3), Math.Round(FogLevel, 3), Math.Round(Dust, 3), Math.Round(Wind, 3),
-            Math.Round(Wetness, 3), Math.Round(Visibility), Math.Round(LightningAt, 2), Math.Round(WindAngle, 3), Math.Round(Time, 2) };
+            Math.Round(Wetness, 3), Math.Round(Visibility), Math.Round(LightningAt, 2), Math.Round(WindAngle, 3), Math.Round(Time, 2),
+            Math.Round(StandingWater, 2), Math.Round(SandCover, 2) };
+        f.Sp = PatchFrame();
         f.Pk = ParkTask == ParkKind.None || Waypoints.Count > 0 ? []
             : new[] { (double)(int)ParkTask, ParkPos.X, ParkPos.Y, ParkAngle, ParkLength, ParkWidth };
 

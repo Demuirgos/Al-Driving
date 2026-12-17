@@ -131,8 +131,8 @@ public sealed partial class Simulation
     private double TrafficChoice => Config.Traffic switch { 0 => 0.55, 2 => 1.45, _ => 1.0 };
 
     /// <summary>Ambient vehicles wanted around the player now (capped to keep the simulation fast).</summary>
-    public int VehicleTarget => (int)Math.Min(64, Math.Round(30 * TrafficChoice * ActivityAround.veh));
-    public int WalkerTargetNow => (int)Math.Min(72, Math.Round(34 * TrafficChoice * ActivityAround.ped));
+    public int VehicleTarget => Situation != null ? 0 : (int)Math.Min(City.Course?.MaxVehicles ?? 64, Math.Round(30 * TrafficChoice * ActivityAround.veh));
+    public int WalkerTargetNow => (int)Math.Min(City.Course?.MaxWalkers ?? 72, Math.Round(34 * TrafficChoice * ActivityAround.ped));
 
     /// <summary>Should a vehicle (or walker) be put on this edge? Busy streets get more of them.</summary>
     private bool AcceptSpawnOn(Edge e, bool peds)

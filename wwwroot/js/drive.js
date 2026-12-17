@@ -7,7 +7,8 @@
 // so every model is built facing +X with its right-hand side on +Z.
 
 import { THREE, setState, KEY, UP, UNIT_BOX, Builder, roundRect, canvasTexture, clearMaterials } from './drive/core.js';
-import { carGeom, loft } from './drive/models.js';
+import { carGeom, loft, PLAYER_VEHICLES } from './drive/models.js';
+import { Parts, pod } from './drive/hull.js';
 import { initActors, makeVehicle, setLamps, poseVehicle, clipCabin, updateVehicles, updatePeds, beginFrame, endFrame } from './drive/actors.js';
 import { buildEnvironment, buildClouds, updateParked, resetParked } from './drive/world.js';
 import { resetStaticCars } from './drive/models.js';
@@ -15,13 +16,16 @@ import { groundAt } from './drive/terrain.js';
 import { skyAt, applyDaylight, buildNightSky } from './drive/daylight.js';
 import { updateDamage, resetDamage, updateBeams, initBeams, resetBeams } from './drive/damage.js';
 import { initParkingTarget, updateParkingTarget, resetParkingTarget } from './drive/parking.js';
+import { initRail, updateRail } from './drive/rail.js';
 import { G, ZONE, initWorld, cellInfo } from './drive/worlddata.js';
 import { initStreamer, streamTick, allLights, placeName, disposeRegions } from './drive/stream.js';
 import { setLight, resetLamps } from './drive/streets.js';
 import { audioStart, audioStop, audioUpdate, toggleMute } from './drive/audio.js';
 import { readWeather, updateWeather, resetWeather, WX } from './drive/weather.js';
+import { initRoadFx, updateRoadFx, resetRoadFx } from './drive/roadfx.js';
 import { actionForCode } from './drive/keybindings.js';
 import { drawRouteOverview } from './drive/overview.js';
+import { initTouch, disposeTouch, touchAxes, touchHold, minimapSlot } from './drive/touch.js';
 
 const CAMERA_MODES = ['cockpit', 'chase', 'top']; // first-person by default
 
@@ -51,7 +55,7 @@ export async function start(canvas, dotnet, worldJson) {
     S = {
         canvas, dotnet, world, renderer,
         keys: 0, touch: 0, paused: false, last: performance.now(), frame: null, fullMapCanvas: null,
-        raf: 0, showMap: true, camMode: 0, pad: 0, padPrev: 0, frameNo: 0,
+        raf: 0, showMap: true, camMode: 0, pad: 0, axes: { steer: 0, gas: 0, brake: 0 }, padPrev: 0, frameNo: 0,
         cam: { yaw: 0, init: false, pos: new THREE.Vector3(), lean: 0 },
         textures: [], tod: skyAt(G.hour),
         look: { yaw: 0, pitch: 0, lastMove: 0 }, lookKeys: 0, mirrorTick: 0
@@ -68,7 +72,7 @@ export async function start(canvas, dotnet, worldJson) {
     window.addEventListener('blur', onBlur);
     canvas.addEventListener('click', onCanvasClick);
     document.addEventListener('mousemove', onMouseMove);
-    bindTouch();
+    initTouch(KEY, audioStart);
     S.raf = requestAnimationFrame(loop);
 }
 
@@ -77,6 +81,7 @@ export function stop() {
     if (fallback) { fallback.stop(); fallback = null; }
     if (!S) return;
     audioStop();
+    disposeTouch();
     cancelAnimationFrame(S.raf);
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
@@ -98,6 +103,7 @@ export function stop() {
     resetStaticCars();
     resetDamage();
     resetWeather();
+    resetRoadFx();
     resetBeams();
     resetParkingTarget();
     S.renderer.dispose();
@@ -132,6 +138,17 @@ export function toggleCamera() {
     if (CAMERA_MODES[S.camMode] !== 'cockpit' && document.pointerLockElement === S.canvas) document.exitPointerLock();
 }
 
+/** The car is suddenly somewhere else (the next scene of the guided drive): look from there at once, nothing glides over. */
+export function cut() {
+    if (fallback) return fallback.cut();
+    if (!S) return;
+    S.keys = 0; S.touch = 0; S.tap = 0; S.lookKeys = 0;
+    S.look.yaw = S.look.pitch = 0;
+    S.cam.init = false; S.cam.z = undefined;
+    S.last = performance.now();
+    S.cutTo = true;   // the first frame there builds the land around the car before it is shown
+}
+
 /** Tells the player why they see the 2D map instead of the 3D driver's seat. */
 function showFallbackNotice(canvas) {
     const n = document.createElement('div');
@@ -149,6 +166,7 @@ function showFallbackNotice(canvas) {
 function onKeyDown(e) {
     if (!S) return;
     audioStart();
+    if (onQuestionButton(e)) return;
     if (S.fullMapCanvas && e.code === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
@@ -168,8 +186,12 @@ function onKeyDown(e) {
     S.tap = (S.tap ?? 0) | KEY[k]; // a tap shorter than a frame still reaches the simulation
     e.preventDefault();
 }
+/** While a question is on screen (guided drive), Space and the arrows belong to the button that has the focus. */
+const onQuestionButton = e => !!S.frame?.fz && e.target instanceof HTMLElement && e.target.closest('.guided-panel') !== null
+    && actionForCode(e.code) !== 'pause';
 function onKeyUp(e) {
     if (!S) return;
+    if (onQuestionButton(e)) return;
     const k = actionForCode(e.code);
     if (k === 'lookL') S.lookKeys &= ~1;
     if (k === 'lookR') S.lookKeys &= ~2;
@@ -179,7 +201,7 @@ function onBlur() { if (S) { S.keys = 0; S.touch = 0; S.lookKeys = 0; } }
 
 // First-person mouse look: click the view to capture the mouse, Esc to release.
 function onCanvasClick() {
-    if (!S || S.paused || CAMERA_MODES[S.camMode] !== 'cockpit' || document.pointerLockElement === S.canvas) return;
+    if (!S || S.paused || S.frame?.fz || CAMERA_MODES[S.camMode] !== 'cockpit' || document.pointerLockElement === S.canvas) return;
     try { const r = S.canvas.requestPointerLock(); r?.catch?.(() => { }); } catch { /* not supported */ }
 }
 function onMouseMove(e) {
@@ -190,18 +212,6 @@ function onMouseMove(e) {
     L.lastMove = performance.now();
 }
 
-function bindTouch() {
-    document.querySelectorAll('[data-key]').forEach(el => {
-        const bit = KEY[el.dataset.key];
-        const down = e => { if (!S) return; S.touch |= bit; el.classList.add('pressed'); e.preventDefault(); };
-        const up = e => { if (!S) return; S.touch &= ~bit; el.classList.remove('pressed'); e.preventDefault(); };
-        el.addEventListener('pointerdown', down);
-        el.addEventListener('pointerup', up);
-        el.addEventListener('pointerleave', up);
-        el.addEventListener('pointercancel', up);
-    });
-}
-
 // ---------------------------------------------------------------- loop
 
 function loop(now) {
@@ -210,9 +220,16 @@ function loop(now) {
     adaptResolution(now - S.last, now);
     S.last = now;
     pollGamepad(dt);
-    if (!S.paused) {
+    // Phone controls: the wheel or tilt and the pedals, unless a gamepad is already giving them.
+    const ta = touchAxes(dt);
+    S.touch = ta.keys;
+    S.tap = (S.tap ?? 0) | ta.tap;
+    if (!S.axes.steer) S.axes.steer = ta.steer;
+    S.axes.gas = Math.max(S.axes.gas, ta.gas);
+    S.axes.brake = Math.max(S.axes.brake, ta.brake);
+    if (!S.paused && !touchHold()) {
         try {
-            const json = S.dotnet.invokeMethod('Tick', dt, S.keys | S.touch | S.pad | (S.tap ?? 0) | lookBits());
+            const json = S.dotnet.invokeMethod('Tick', dt, S.keys | S.touch | S.pad | (S.tap ?? 0) | lookBits(), S.axes.steer, S.axes.gas, S.axes.brake);
             S.tap = 0;
             if (json) S.frame = JSON.parse(json);
         } catch (err) {
@@ -221,6 +238,8 @@ function loop(now) {
     }
     if (S) {
         resize();
+        // A question is on screen: give the mouse back, so that it can be answered.
+        if (S.frame?.fz && document.pointerLockElement === S.canvas) document.exitPointerLock();
         if (S.frame) render(S.frame, now / 1000, S.paused ? 0 : dt);
         S.raf = requestAnimationFrame(loop);
     }
@@ -234,21 +253,30 @@ function lookBits() {
 }
 
 /**
- * Standard-mapping gamepad: left stick steers, RT accelerates, LT brakes / reverses, A handbrake,
- * B horn, LB / RB indicators, Y seat belt, right stick looks around, View camera, Menu pause.
+ * Standard-mapping gamepad: left stick steers, RT accelerates, LT brakes (all three as far as they are moved),
+ * A handbrake (rear brake on a motorcycle), B horn, X lights, Y seat belt, LB / RB indicators, D-pad up / down changes
+ * gear, left stick click clutch, right stick click retarder, right stick looks around, View camera, Menu pause.
  */
 function pollGamepad(dt) {
     S.pad = 0;
+    S.axes.steer = S.axes.gas = S.axes.brake = 0;
     const pads = navigator.getGamepads?.() ?? [];
     const gp = [...pads].find(p => p && p.connected && p.mapping === 'standard') ?? [...pads].find(p => p && p.connected);
     if (!gp) return;
     const b = i => gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.25);
     const ax = i => { const v = gp.axes[i] ?? 0; return Math.abs(v) < 0.18 ? 0 : v; };
     let k = 0;
-    if (ax(0) < -0.3 || b(14)) k |= KEY.left;
-    if (ax(0) > 0.3 || b(15)) k |= KEY.right;
-    if (b(7) || b(12)) k |= KEY.up;
-    if (b(6) || b(13)) k |= KEY.down;
+    // Stick and triggers are analog: a small movement near the centre steers finely, the full travel gives full lock.
+    const x = gp.axes[0] ?? 0, dead = 0.08, push = Math.max(0, (Math.abs(x) - dead) / (1 - dead));
+    S.axes.steer = Math.sign(x) * Math.min(1, push) ** 1.6;
+    const pull = i => { const v = gp.buttons[i]?.value ?? 0; return v < 0.05 ? 0 : Math.min(1, v); };
+    S.axes.gas = pull(7); S.axes.brake = pull(6);
+    if (b(14)) k |= KEY.left;
+    if (b(15)) k |= KEY.right;
+    if (b(12)) k |= KEY.shiftUp;
+    if (b(13)) k |= KEY.shiftDown;
+    if (b(10)) k |= KEY.clutch;
+    if (b(11)) k |= KEY.retarder;
     if (b(0)) k |= KEY.brake;
     if (b(1)) k |= KEY.horn;
     if (b(4)) k |= KEY.sigL;
@@ -262,7 +290,7 @@ function pollGamepad(dt) {
     S.padPrev = edges;
     if (pressed & 1) toggleCamera();
     if (pressed & 2) S.dotnet.invokeMethodAsync('TogglePause');
-    if (k || pressed) audioStart();
+    if (k || pressed || S.axes.gas) audioStart();
     // Right stick: look around in the driver's seat.
     const lx = ax(2), ly = ax(3);
     if (lx || ly) {
@@ -383,10 +411,16 @@ function buildWorld() {
     S.dest = { group: dest, beam, ring, label };
 
     S.player = makeVehicle(0, 0, G.playerLength, G.playerWidth, 0, true, G.playerCarModel);
-    S.cockpit = makeCockpit(G.playerLength, G.playerWidth);
+    S.special = PLAYER_VEHICLES[G.playerCarModel] ?? null;
+    S.cockpit = S.special?.bike ? makeHandlebars(S.special.bars)
+        : S.special ? makeCockpit(S.special.cab.L, S.special.cab.W, S.special.cab) : makeCockpit(G.playerLength, G.playerWidth);
     S.player.group.add(S.cockpit.group);
     initBeams();
+    initRoadFx();
     initParkingTarget();
+    S.mark = makeMark();
+    S.scene.add(S.mark);
+    initRail();
 }
 
 
@@ -433,8 +467,36 @@ function buildSkyAndHills() {
 
 // ---------------------------------------------------------------- per-frame rendering
 
+/** The arrow over the road user a question is about. */
+function makeMark() {
+    const g = new THREE.Group();
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.8, 20), new THREE.MeshBasicMaterial({ color: '#ffd23f', fog: false }));
+    cone.rotation.x = Math.PI;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.8, 40),
+        new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08;
+    g.add(cone, ring);
+    g.visible = false;
+    g.userData = { cone, ring };
+    return g;
+}
+function updateMark(mk, t) {
+    const g = S.mark;
+    g.visible = mk?.length === 3;
+    if (!g.visible) return;
+    g.position.set(mk[0], groundAt(mk[0], mk[1]), mk[1]);
+    // Far away it grows a little, so that it stays easy to find.
+    const s = Math.max(1, Math.min(3, S.camera.position.distanceTo(g.position) / 28));
+    g.userData.cone.scale.setScalar(s);
+    g.userData.cone.position.y = mk[2] + 0.5 * s + 0.15 * Math.sin(t * 4);
+    g.userData.ring.scale.setScalar(1 + 0.08 * Math.sin(t * 4));
+}
+
 function render(f, t, dt) {
     const [px, py, pa, pspeed] = f.p;
+    const still = !!f.fz, look = dt;   // the world stands still behind a question; looking around still works
+    if (still) dt = 0;
+    if (S.cutTo) { S.cutTo = false; streamTick(px, py, 0, true); }
     const steer = f.p[7] ?? 0;
     const frameNo = ++S.frameNo;
     readWeather(f.w);
@@ -449,14 +511,18 @@ function render(f, t, dt) {
     // The body pitches and rolls on its springs (seen from outside; from the seat the horizon does the moving).
     const inSeat = CAMERA_MODES[S.camMode] === 'cockpit';
     S.pAcc = [f.p[11], f.p[12]];
+    if (S.player.bike) S.player.lean = f.p[21] ?? 0;
     poseVehicle(S.player, px, py, pa, pspeed, dt, steer, pz, ppitch, f.p[11] ?? 0, f.p[12] ?? 0, !inSeat);
     const plights = f.p[18] === 1, disabled = f.p[20] === 1;
     const pflags = (f.p[4] < 0 ? 8 : 0) | (f.p[4] > 0 ? 16 : 0) | (f.p[5] ? 4 : 0) | (plights ? 32 : 0) | (disabled ? 2 : 0);
     setLamps(S.player, pflags, t);
     updateDamage(f, t, dt);
+    updateRoadFx(f, { x: px, y: py, z: pz, ang: pa, speed: pspeed, slip: f.p[15] ?? 0, L: G.playerLength, W: G.playerWidth }, S.actors.vehicles, dt);
     endFrame();
     updateBeams(plights);
     updateParkingTarget(f.pk, t);
+    updateMark(f.mk, t);
+    updateRail(f.rw, t);
 
     // Build what comes into range, drop what is left behind.
     // (?debug3d: a test can stream somewhere else by setting S.debugAt = [x, y].)
@@ -473,7 +539,8 @@ function render(f, t, dt) {
     updateParked(px, py);
 
     updateRoute(f.r);
-    const [dx, dy] = f.d;
+    S.dest.group.visible = f.d.length > 0;   // a practice lap has no destination
+    const [dx, dy] = f.d.length ? f.d : [px, py];
     // The marker's ground is known once its region has streamed in: look again now and then.
     if (S.dest.x !== dx || S.dest.y !== dy || frameNo % 30 === 0) { S.dest.x = dx; S.dest.y = dy; S.dest.ground = groundAt(dx, dy); }
     S.dest.group.position.set(dx, S.dest.ground, dy);
@@ -481,7 +548,7 @@ function render(f, t, dt) {
     S.dest.ring.scale.setScalar(1 + 0.12 * Math.sin(t * 4));
     S.dest.label.position.y = 9 + Math.sin(t * 2) * 0.5;
 
-    updateCamera(px, py, pa, pspeed, dt, f.p[7] ?? 0, pz);
+    updateCamera(px, py, pa, pspeed, look, f.p[7] ?? 0, pz);
     if (S.debugCam) { const d = S.debugCam; S.camera.position.set(d[0], d[1], d[2]); S.camera.lookAt(d[3], d[4], d[5]); }
 
     // Keep the shadow map centred just ahead of the player.
@@ -501,8 +568,8 @@ function render(f, t, dt) {
     }
     S.renderer.render(S.scene, S.camera);
     audioUpdate(dt, t, { x: px, y: py, a: pa, speed: pspeed, signal: f.p[4], keys: S.paused ? 0 : (S.keys | S.touch | S.pad),
-        rpm: f.p[13], gear: f.p[14], slip: f.p[15], throttle: f.p[16], weather: WX, inside: CAMERA_MODES[S.camMode] === 'cockpit' },
-        S.actors.vehicles, pa + (CAMERA_MODES[S.camMode] === 'cockpit' ? S.look.yaw : 0), S.paused);
+        enginePitch: S.special?.pitch, sand: f.p[23], flags: f.p[24], braking: f.p[5] === 1, rpm: f.p[13], gear: f.p[14], slip: f.p[15], throttle: f.p[16], weather: WX, inside: inSeat && !S.special?.bike },
+        S.actors.vehicles, pa + (CAMERA_MODES[S.camMode] === 'cockpit' ? S.look.yaw : 0), S.paused || still);
     drawMinimap(f);
     drawRouteOverview(S.fullMapCanvas, f);
     drawHint();
@@ -546,6 +613,7 @@ function updateRoute(r) {
     geo.setDrawRange(0, n);
 }
 
+const AXIS_X = new THREE.Vector3(1, 0, 0);
 const tmpEye = new THREE.Vector3(), tmpDir = new THREE.Vector3();
 function updateCamera(px, py, pa, pspeed, dt, steer, pz = 0) {
     const cam = S.camera, c = S.cam;
@@ -562,7 +630,9 @@ function updateCamera(px, py, pa, pspeed, dt, steer, pz = 0) {
     let fov;
     cam.up.set(0, 1, 0);
     if (mode === 'chase') {
-        const back = 7.5 + spd * 0.08, height = 3.1 + spd * 0.03;
+        // Further back and higher for a long vehicle, closer for a motorcycle.
+        const extra = S.special ? G.playerLength - 4.6 : 0;
+        const back = 7.5 + spd * 0.08 + extra * 0.9, height = 3.1 + spd * 0.03 + Math.max(0, extra) * 0.5;
         const fx = Math.cos(c.yaw), fz = Math.sin(c.yaw);
         c.z = c.z === undefined || dt >= 1 ? pz : c.z + (pz - c.z) * (1 - Math.exp(-dt * 6));
         const target = new THREE.Vector3(px - fx * back, c.z + height, py - fz * back);
@@ -584,17 +654,24 @@ function updateCamera(px, py, pa, pspeed, dt, steer, pz = 0) {
         // Morocco drives on the right: the driver sits on the left (-Z side of the car).
         // Leaning slightly towards where you look, as a real driver checking a junction would.
         // The eye and gaze are in the car's frame, so the view tilts with the car on a slope.
-        const ex = -0.35 + c.surge + Math.abs(L.yaw) * 0.04, ez = -0.36 + Math.sin(L.yaw) * 0.09 + (c.sway ?? 0), ey = 1.2;
+        const [eyeX, eyeY, eyeZ] = S.cockpit.eye;
+        const ex = eyeX + c.surge + Math.abs(L.yaw) * 0.04, ez = eyeZ + Math.sin(L.yaw) * 0.09 + (c.sway ?? 0), ey = eyeY;
         const M = S.player.group.matrix;
-        cam.position.copy(tmpEye.set(ex, ey, ez).applyMatrix4(M));
+        // On a motorcycle the rider, the handlebars and (partly) the horizon lean with the machine.
+        const bank = S.special?.bike ? S.player.br : 0;
+        // ABS shudders through the pedal and the seat.
+        if ((f24() & 1) && Math.abs(pspeed) > 2) { c.shake = (c.shake ?? 0) + 1; } else c.shake = 0;
+        const judder = c.shake ? Math.sin(c.shake * 2.1) * 0.004 : 0;
+        S.cockpit.group.rotation.x = bank;
+        cam.position.copy(tmpEye.set(ex, ey + judder, ez).applyAxisAngle(AXIS_X, bank).applyMatrix4(M));
         // Eyes lead into a turn a little, as a driver looks where the car is going.
         c.lean += (steer * 0.25 * Math.min(1, Math.abs(pspeed) / 4) - c.lean) * (1 - Math.exp(-dt * 4));
-        const a = L.yaw + c.lean, p = L.pitch - 0.05;
+        const a = L.yaw + c.lean, p = L.pitch + (S.cockpit.gaze ?? -0.05);
         tmpDir.set(Math.cos(a) * Math.cos(p), Math.sin(p), Math.sin(a) * Math.cos(p)).transformDirection(M);
         cam.lookAt(cam.position.x + tmpDir.x, cam.position.y + tmpDir.y, cam.position.z + tmpDir.z);
+        if (bank) cam.rotateZ(-bank * 0.5 * Math.cos(a));
         fov = 60 + spd * 0.15;
-        // Steering wheel: about 150 degrees each way at full lock.
-        S.cockpit.wheelSpin.rotation.z = -(steer / 0.6) * 2.6;
+        S.cockpit.steer(steer);
     } else {
         cam.up.set(Math.cos(c.yaw), 0, Math.sin(c.yaw));
         cam.position.set(px + Math.cos(c.yaw) * 6, pz + 58, py + Math.sin(c.yaw) * 6);
@@ -603,6 +680,7 @@ function updateCamera(px, py, pa, pspeed, dt, steer, pz = 0) {
     }
     const P = S.player;
     if (P.roof) P.roof.visible = !inCar;
+    if (P.hideBody) P.body.visible = !inCar;
     clipCabin(P, inCar);
     if (P.roofSign) P.roofSign.visible = !inCar;
     S.cockpit.group.visible = inCar;
@@ -610,6 +688,9 @@ function updateCamera(px, py, pa, pspeed, dt, steer, pz = 0) {
     if (cam.near !== near) { cam.near = near; cam.updateProjectionMatrix(); }
     if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 4 + 0.05); cam.updateProjectionMatrix(); }
 }
+
+/** The warning lights of the frame being drawn. */
+const f24 = () => S.frame?.p[24] ?? 0;
 
 function updateLook(dt) {
     const L = S.look;
@@ -627,8 +708,9 @@ function updateLook(dt) {
 // ---------------------------------------------------------------- first-person cockpit
 
 /** Interior seen from the driver's seat, in car-local coordinates (forward +X, right +Z, up +Y).
- *  Pillars, headliner and mirrors follow the exterior body (carGeom), so inside and outside line up. */
-function makeCockpit(L, W) {
+ *  Pillars, headliner and mirrors follow the exterior body (carGeom), so inside and outside line up.
+ *  Vans, trucks and buses (cab, see PLAYER_VEHICLES) use the same interior, wider and moved up and forward. */
+function makeCockpit(L, W, cab = null) {
     const G = carGeom(L, W, false);
     const group = new THREE.Group();
     const b = new Builder();       // soft-touch plastics, fabric
@@ -651,7 +733,7 @@ function makeCockpit(L, W) {
     const zIn = G.hw(0) - 0.07;          // inside face of the doors at the belt
     const zRoof = zIn * 0.8;             // inside of the roof rail (the glass leans in)
     const yRoof = G.roof - 0.05;
-    const drv = -0.36;                   // driver's centre line
+    const drv = cab?.seat ?? -0.36;      // driver's centre line
 
     // Dashboard: a rounded slab from the windscreen base back towards the driver, lower knee roll beneath.
     const dashSt = [];
@@ -699,7 +781,8 @@ function makeCockpit(L, W) {
         upright(b, [0, 0.05, 0.5, 0.62, 0.66].map((x, i) => ({ x, yb: -0.07, yt: 0.07, hw: [0.25, 0.26, 0.24, 0.22, 0.2][i] })), -0.62, 0.56, z, 0.2, fabric);
         upright(b, [0, 0.03, 0.2, 0.23].map(x => ({ x, yb: -0.05, yt: 0.05, hw: 0.13 })), -0.77, 1.24, z, 0.12, fabric);   // headrest
     };
-    seat(0.36);                                                                     // passenger seat (the driver's own is behind the camera)
+    seat(-drv);                                                                     // passenger seat (the driver's own is behind the camera)
+    if (cab?.wall) b.box(-0.95, 0.9, 0, 0.04, 1.16, 2 * zIn, '#8d9095');            // bulkhead behind the seats
     part(b, [-1.4, -1.36, -0.98, -0.94].map((x, i) => ({ x, yb: 0.36, yt: [0.5, 0.56, 0.56, 0.52][i], hw: zIn - 0.05 })), fabric, 0, { n: 4 });  // rear bench
     upright(b, [0, 0.05, 0.5, 0.56].map(x => ({ x, yb: -0.07, yt: 0.07, hw: zIn - 0.08 })), -1.38, 0.55, 0, 0.3, fabric);
     b.box(-1.62, G.belt - 0.02, 0, 0.5, 0.02, 2 * zIn - 0.1, '#28292c');           // parcel shelf
@@ -734,11 +817,13 @@ function makeCockpit(L, W) {
     // Rear-view mirror, on a stalk glued to the top of the windscreen.
     const wsX = y => G.x1 + (G.r1 - G.x1) * (y - G.belt) / (G.roof - G.belt);   // windscreen inner face at height y
     const mx = wsX(1.33) - 0.09, my = 1.27;
-    gl.box(wsX(1.33) - 0.01, 1.33, 0.02, 0.03, 0.06, 0.07, '#1b1c1e');
-    beam(gl, [wsX(1.33) - 0.02, 1.32, 0.02], [mx + 0.01, my + 0.02, 0.02], 0.018, '#1b1c1e');
+    if (!cab?.wall) {
+        gl.box(wsX(1.33) - 0.01, 1.33, 0.02, 0.03, 0.06, 0.07, '#1b1c1e');
+        beam(gl, [wsX(1.33) - 0.02, 1.32, 0.02], [mx + 0.01, my + 0.02, 0.02], 0.018, '#1b1c1e');
+    }
     const mDir = new THREE.Vector3(-0.9, -0.1, -0.42).normalize();                // faces the driver
     const mQ = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(-1, 0, 0), mDir);
-    gl.add(UNIT_BOX, M4(mx, my, 0.02, mQ, new THREE.Vector3(0.035, 0.065, 0.23)), '#1b1c1e');
+    if (!cab?.wall) gl.add(UNIT_BOX, M4(mx, my, 0.02, mQ, new THREE.Vector3(0.035, 0.065, 0.23)), '#1b1c1e');
     // Door mirrors, where the exterior ones are (that part of the body is hidden from the seat).
     for (const s of [-1, 1]) {
         gl.box(G.x1 - 0.12, G.belt + 0.07, s * (G.hw(G.x1) + 0.09), 0.16, 0.11, 0.17, '#f4f4f1');
@@ -787,41 +872,130 @@ function makeCockpit(L, W) {
     group.add(mount);
 
     // Instrument cluster behind the wheel: a canvas redrawn when the speed changes.
-    const clusterCanvas = document.createElement('canvas');
-    clusterCanvas.width = 512; clusterCanvas.height = 192;
-    const clusterTex = new THREE.CanvasTexture(clusterCanvas);
-    clusterTex.colorSpace = THREE.SRGBColorSpace;
-    S.textures.push(clusterTex);
-    const cluster = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.13), new THREE.MeshBasicMaterial({ map: clusterTex, toneMapped: false }));
-    cluster.position.set(0.45, 0.95, drv);
-    cluster.quaternion.copy(mount.quaternion);
-    group.add(cluster);
+    const cluster = makeCluster(0.34, 0.13);
+    cluster.mesh.position.set(0.45, 0.95, drv);
+    cluster.mesh.quaternion.copy(mount.quaternion);
+    group.add(cluster.mesh);
 
     // Mirrors show a live rear view (rendered to a texture, flipped like a real mirror).
-    const rt = new THREE.WebGLRenderTarget(512, 140, { samples: 0 });
-    const mirrorMat = new THREE.MeshBasicMaterial({ map: rt.texture });
-    const mirrorGeo = (w, h) => {
-        const g = new THREE.PlaneGeometry(w, h);
-        const uv = g.attributes.uv;
-        for (let k = 0; k < uv.count; k++) uv.setX(k, 1 - uv.getX(k));
-        return g;
-    };
+    const rear = makeRearView();
     const glass = [];
-    const inner = new THREE.Mesh(mirrorGeo(0.21, 0.05), mirrorMat);
-    inner.position.set(mx, my, 0.02).addScaledVector(mDir, 0.0185);
-    inner.quaternion.copy(mQ).multiply(new THREE.Quaternion().setFromAxisAngle(UP, -Math.PI / 2));
-    glass.push(inner);
+    if (!cab?.wall) {
+        const inner = rear.mirror(0.21, 0.05);
+        inner.position.set(mx, my, 0.02).addScaledVector(mDir, 0.0185);
+        inner.quaternion.copy(mQ).multiply(new THREE.Quaternion().setFromAxisAngle(UP, -Math.PI / 2));
+        glass.push(inner);
+    }
     for (const s of [-1, 1]) {
-        const g = new THREE.Mesh(mirrorGeo(0.15, 0.095), mirrorMat);
+        const g = rear.mirror(0.15, 0.095);
         g.position.set(G.x1 - 0.202, G.belt + 0.07, s * (G.hw(G.x1) + 0.09));
         g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-0.96, 0, -s * 0.28).normalize());
         glass.push(g);
     }
     group.add(...glass);
 
-    const rearCam = new THREE.PerspectiveCamera(34, 512 / 140, 0.3, 260);
     group.visible = false;
-    return { group, wheelSpin: spin, cluster: { canvas: clusterCanvas, ctx: clusterCanvas.getContext('2d'), tex: clusterTex, key: '' }, rt, glass, rearCam };
+    const ox = cab?.x ?? 0, oy = cab?.y ?? 0;
+    group.position.set(ox, oy, 0);
+    return {
+        group, cluster, rt: rear.rt, glass, rearCam: rear.cam,
+        eye: [ox - 0.35, oy + 1.2, drv],
+        // The mirrors look back from the cabin of a car, and from the tail of a longer vehicle (its body is in the way).
+        rearEye: cab ? [-S.player.L / 2, 1.9, 0] : [-0.6, 1.32, 0],
+        // Steering wheel: about 150 degrees each way at full lock.
+        steer: a => { spin.rotation.z = -(a / 0.6) * 2.6; }
+    };
+}
+
+/** The rider's view of a motorcycle: tank, handlebars turning with the front wheel, instruments and mirrors. */
+function makeHandlebars(look = {}) {
+    // look: paint, tank (false on a scooter), width and height of the bars, screen: height of a windscreen, eye: the rider's.
+    const { paint = '#c8102e', tank = true, width = 0.72, rise = 0, screen = 0, eye = [-0.3, 1.46, 0] } = look, hw = width / 2;
+    const group = new THREE.Group(), bars = new THREE.Group();
+    const at = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z);
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.15 });
+    const fixed = new Parts();
+    if (tank) {
+        // Tank: broad shoulders, a raised spine and its filler cap; narrow at the knees.
+        fixed.add('trim', pod([[-0.14, 0.76, 0.85, 0.06], [0.0, 0.72, 0.94, 0.11], [0.2, 0.72, 1.0, 0.165], [0.34, 0.78, 0.97, 0.13], [0.42, 0.86, 0.91, 0.05]], { n: 2.5, M: 28, N: 20 }), new THREE.Matrix4(), paint);
+        fixed.add('trim', pod([[-0.02, 0.9, 0.935, 0.03], [0.14, 0.94, 0.99, 0.045], [0.3, 0.94, 0.986, 0.035]], { n: 2.4, M: 16 }), new THREE.Matrix4(), '#1c1d20');
+        fixed.add('trim', new THREE.CylinderGeometry(0.036, 0.04, 0.018, 20), at(0.17, 0.998, 0), '#c9ccd1');
+        fixed.add('trim', new THREE.CylinderGeometry(0.012, 0.012, 0.006, 12), at(0.17, 1.01, 0), '#3a3d42');
+    } else {
+        // A scooter's leg shield, seen from behind, with its glove box.
+        const up = new THREE.Matrix4().makeRotationZ(1.83).setPosition(0.46, 0.3, 0);
+        fixed.add('trim', pod([[0, -0.05, 0.03, 0.13], [0.2, -0.085, 0.035, 0.205], [0.45, -0.075, 0.03, 0.19], [0.7, -0.06, 0.04, 0.1]], { n: 3, M: 22 }), up, paint);
+        fixed.add('trim', pod([[0.02, 0.02, 0.05, 0.1], [0.2, 0.025, 0.06, 0.17], [0.45, 0.02, 0.055, 0.15], [0.62, 0.02, 0.05, 0.07]], { n: 4 }), up, '#2b2d31');
+    }
+    if (screen) {
+        const pane = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, screen, 18, 1, true, Math.PI / 2 - 0.62, 1.24), new THREE.MeshStandardMaterial({ color: '#9fb2bd', transparent: true, opacity: 0.2, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false }));
+        pane.position.set(0.34, 1.1 + rise + screen / 2, 0); pane.rotation.z = 0.38;
+        group.add(pane);
+        fixed.add('trim', pod([[0.5, 1.0, 1.1, 0.2], [0.6, 1.0, 1.12, 0.19], [0.72, 1.0, 1.06, 0.12]], { n: 3, M: 18 }), at(0, rise, 0), paint);
+    }
+    // Everything that turns with the fork, about the steering head.
+    bars.position.set(0.44, 1.04 + rise, 0);
+    const b = new Parts(), rear = makeRearView(), glass = [];
+    const sport = width < 0.6, sleeve = '#24303f', glove = '#1e2024';
+    b.block('trim', 0.02, -0.02, 0, 0.09, 0.035, 0.24, '#2a2c30', 0.012);      // top yoke, its nut and the fork caps
+    b.add('trim', new THREE.CylinderGeometry(0.02, 0.02, 0.02, 6), at(0.015, 0.006, 0), '#9aa0a7');
+    b.block('trim', 0.095, 0.075, 0, 0.075, 0.13, 0.31, '#17181b', 0.03);      // instrument housing
+    for (const s of [-1, 1]) {
+        b.add('trim', new THREE.CylinderGeometry(0.022, 0.022, 0.03, 14), at(0.02, 0.005, s * 0.095), '#9aa0a7');
+        const g = [-0.03, 0.0, s * (hw - 0.06)];                                // middle of the grip
+        b.tube('trim', [[0.0, 0.0, s * 0.03], [0.0, 0.012, s * 0.12], [0.005, 0.01, s * (hw - 0.16)], [-0.045, 0, s * (hw + 0.005)]], 0.0125, sport ? '#2a2c30' : '#9aa0a7', 14, 10);
+        b.rod('trim', [-0.012, 0.004, s * (hw - 0.13)], [-0.045, 0, s * (hw + 0.005)], 0.0185, '#131416', 0.0185, 12);
+        b.block('trim', 0.0, 0.008, s * (hw - 0.165), 0.045, 0.045, 0.05, '#1c1d20', 0.012);   // switchgear
+        b.box('trim', -0.024, 0.02, s * (hw - 0.165), 0.004, 0.012, 0.016, s > 0 ? '#c8302c' : '#d9a92b');
+        b.tube('trim', [[0.025, 0.0, s * (hw - 0.15)], [0.06, -0.004, s * (hw - 0.1)], [0.05, -0.01, s * (hw + 0.005)]], 0.0055, '#b9bec4', 8, 6);   // lever
+        // Gloved hand: back of the hand, four fingers over the grip, a thumb under it, and the cuff.
+        b.ball('trim', [g[0] - 0.012, g[1] + 0.018, g[2]], 0.04, glove, 0.95, 0.6, 1.05);
+        for (let k = 0; k < 4; k++) b.tube('trim', [[g[0] + 0.0, g[1] + 0.028, g[2] + (k - 1.5) * 0.02], [g[0] + 0.034, g[1] + 0.018, g[2] + (k - 1.5) * 0.02], [g[0] + 0.03, g[1] - 0.016, g[2] + (k - 1.5) * 0.02]], 0.0105, k % 2 ? glove : '#292c31', 5, 7);
+        b.tube('trim', [[g[0] - 0.02, g[1] + 0.01, g[2] - s * 0.035], [g[0] + 0.005, g[1] - 0.018, g[2] - s * 0.055], [g[0] + 0.025, g[1] - 0.012, g[2] - s * 0.06]], 0.012, glove, 5, 7);
+        b.rod('trim', [g[0] - 0.03, g[1] + 0.01, g[2]], [g[0] - 0.1, g[1] + 0.0, g[2] + s * 0.012], 0.034, '#2c2f35', 0.041, 12);
+        b.rod('trim', [g[0] - 0.085, g[1] + 0.002, g[2] + s * 0.01], [-0.46, -0.06 - rise * 0.5, s * (hw + 0.05)], 0.04, sleeve, 0.062, 14);
+        // Mirror on a curved stalk, in a rounded shell.
+        b.tube('trim', [[0.0, 0.02, s * (hw - 0.17)], [0.02, 0.1, s * 0.27], [0.03, 0.17, s * 0.3]], 0.006, '#1c1d20', 8, 7);
+        b.add('trim', pod([[0.004, -0.053, 0.053, 0.088], [0.02, -0.055, 0.055, 0.09], [0.045, -0.035, 0.035, 0.06]], { n: 3.4, M: 22, N: 8 }), at(0, 0.19, s * 0.3), '#1c1d20');
+        const m = rear.mirror(0.155, 0.085);
+        m.position.set(0.002, 0.19, s * 0.3);
+        m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0));
+        glass.push(m);
+    }
+    const cluster = makeCluster(0.28, 0.105);
+    cluster.mesh.position.set(0.055, 0.078, 0);
+    cluster.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0));
+    bars.add(new THREE.Mesh(b.groups.trim.build(), mat), cluster.mesh, ...glass);
+    group.add(new THREE.Mesh(fixed.groups.trim.build(), mat), bars);
+    group.visible = false;
+    return {
+        group, cluster, rt: rear.rt, glass, rearCam: rear.cam,
+        eye, gaze: -0.12, rearEye: [-1.1, 1.3, 0], steer: a => { bars.rotation.y = -a; }
+    };
+}
+
+/** The instrument panel: a canvas on a plane facing +Z, redrawn by updateCluster. */
+function makeCluster(w, h) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512; canvas.height = 192;
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    S.textures.push(tex);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+    return { mesh, canvas, ctx: canvas.getContext('2d'), tex, key: '' };
+}
+
+/** The rear-view camera, its texture, and mirror glasses (flipped planes facing +Z) that show it. */
+function makeRearView() {
+    const rt = new THREE.WebGLRenderTarget(512, 140, { samples: 0 });
+    const mat = new THREE.MeshBasicMaterial({ map: rt.texture });
+    const mirror = (w, h) => {
+        const g = new THREE.PlaneGeometry(w, h);
+        const uv = g.attributes.uv;
+        for (let k = 0; k < uv.count; k++) uv.setX(k, 1 - uv.getX(k));
+        return new THREE.Mesh(g, mat);
+    };
+    return { rt, mirror, cam: new THREE.PerspectiveCamera(34, 512 / 140, 0.3, 260) };
 }
 
 /** Renders what the mirrors show. Every other frame is plenty and halves the cost. */
@@ -830,8 +1004,8 @@ function renderMirror() {
     // Every third frame is plenty for a mirror; it sees only the near scene.
     if ((S.mirrorTick++ % 3) !== 0) return;
     const cam = C.rearCam, M = S.player.group.matrix;
-    cam.position.copy(tmpEye.set(-0.6, 1.32, 0).applyMatrix4(M));
-    const look = tmpDir.set(-20, 1.0, 0).applyMatrix4(M);
+    cam.position.copy(tmpEye.set(...C.rearEye).applyMatrix4(M));
+    const look = tmpDir.set(C.rearEye[0] - 19.4, 1.0, 0).applyMatrix4(M);
     cam.lookAt(look);
     for (const g of C.glass) g.visible = false;
     S.renderer.setRenderTarget(C.rt);
@@ -845,7 +1019,8 @@ function updateCluster(f, t) {
     const kmh = Math.round(Math.abs(f.p[3]) * 3.6);
     const blink = Math.floor(t * 2.5) % 2 === 0;
     const sig = f.p[4], belt = f.p[6] === 1, reverse = f.p[3] < -0.1, lights = f.p[18] === 1, harm = f.p[19] ?? 0;
-    const key = `${kmh}|${blink && sig !== 0 ? sig : 0}|${belt}|${reverse}|${lights}|${harm > 0.3}`;
+    const gear = f.p[14], flags = f.p[24] ?? 0, revs = Math.min(1, f.p[13] / (f.p[27] || 6000)), bars = Math.round(revs * 24);
+    const key = `${gear}|${bars}|${flags & 0x7f}|${kmh}|${blink && sig !== 0 ? sig : 0}|${belt}|${reverse}|${lights}|${harm > 0.3}`;
     if (key === C.key) return;
     C.key = key;
     const g = C.ctx, W = 512, H = 192;
@@ -867,16 +1042,27 @@ function updateCluster(f, t) {
     g.fillStyle = '#f2f4f7'; g.font = 'bold 72px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(String(kmh), 360, 92);
     g.fillStyle = '#8a94a3'; g.font = 'bold 24px Arial';
-    g.fillText('km/h', 360, 140);
-    g.fillStyle = reverse ? '#f2f4f7' : '#4a525d'; g.font = 'bold 30px Arial';
-    g.fillText(reverse ? 'R' : 'D', 470, 92);
+    g.fillText('km/h', 360, 136);
+    g.font = 'bold 34px Arial';
+    g.fillStyle = flags & 256 ? '#ff5a36' : '#f2f4f7';
+    g.fillText(gear < 0 ? 'R' : gear === 0 ? 'N' : String(gear), 470, 92);
+    // Rev counter: a bar that turns red near the limiter.
+    for (let i = 0; i < 24; i++) {
+        g.fillStyle = i < bars ? (i > 20 ? '#ff3b30' : i > 17 ? '#ffb020' : '#73efbd') : '#23292f';
+        g.fillRect(268 + i * 10, 152, 7, 8);
+    }
+    // Warning lights of the brakes, the stability control and the engine.
+    g.font = 'bold 20px Arial';
+    for (const [bit, text, color, x, y] of [[1, 'ABS', '#ffb020', 24, 22], [2, 'ESC', '#ffb020', 24 + 54, 22], [64, 'AIR', '#ff3b30', 24, 178], [8, 'STALL', '#ff3b30', 250, 178], [4, 'RET', '#33d17a', 78, 178]]) {
+        g.fillStyle = flags & bit ? color : '#23272c'; g.textAlign = 'left'; g.fillText(text, x, y); g.textAlign = 'center';
+    }
     // Tell-tales: indicators and seat belt.
     g.fillStyle = sig < 0 && blink ? '#33d17a' : '#24302a'; g.font = 'bold 36px Arial';
     g.fillText('◀', 268, 30);
     g.fillStyle = sig > 0 && blink ? '#33d17a' : '#24302a';
     g.fillText('▶', 452, 30);
     g.fillStyle = belt ? '#24302a' : '#ff3b30'; g.font = 'bold 22px Arial';
-    g.fillText('BELT', 360, 30);
+    g.fillText(S.special?.bike ? 'HELMET' : 'BELT', 360, 30);
     // Dipped headlights (green lamp) and the engine warning after a heavy knock.
     g.fillStyle = lights ? '#33d17a' : '#24302a'; g.font = 'bold 30px Arial';
     g.fillText('≣D', 360, 176);
@@ -936,8 +1122,9 @@ function drawMinimap(f) {
     if (!S.showMap) return;
     // On touch screens the map sits above the pedals and shrinks to leave the road visible.
     const touch = matchMedia('(pointer: coarse)').matches;
-    const size = touch ? Math.min(150 * dpr, W * 0.3, H * 0.3) : Math.min(260 * dpr, W * 0.3), span = 800, sc = size / span;
-    const ox = W - size - 16 * dpr, oy = H - size - (touch ? (H > W ? 150 : 100) : 16) * dpr; // portrait: above the row of switches
+    const slot = touch ? minimapSlot(W, H, dpr) : null;
+    const size = slot ? slot.size : Math.min(260 * dpr, W * 0.3), span = 800, sc = size / span;
+    const ox = slot ? slot.ox : W - size - 16 * dpr, oy = slot ? slot.oy : H - size - 16 * dpr;
     const [px, py, pa] = f.p;
     const X = x => ox + size / 2 + (x - px) * sc, Y = y => oy + size / 2 + (y - py) * sc;
     ctx.fillStyle = 'rgba(15, 23, 34, 0.78)';
@@ -970,10 +1157,12 @@ function drawMinimap(f) {
     }
     ctx.restore();
     // Destination: on the map, or pinned to its edge in the right direction.
+    if (f.d.length) {
     const ddx = f.d[0] - px, ddy = f.d[1] - py, far = Math.max(Math.abs(ddx), Math.abs(ddy)) / (half - 12 / sc);
     const k = far > 1 ? 1 / far : 1;
     ctx.fillStyle = '#2ecc71';
     ctx.beginPath(); ctx.arc(X(px + ddx * k), Y(py + ddy * k), 5 * dpr, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.save(); ctx.translate(X(px), Y(py)); ctx.rotate(pa);
     ctx.fillStyle = '#fff'; ctx.strokeStyle = '#c8102e'; ctx.lineWidth = 2 * dpr;
     ctx.beginPath(); ctx.moveTo(7 * dpr, 0); ctx.lineTo(-5 * dpr, -5 * dpr); ctx.lineTo(-2 * dpr, 0); ctx.lineTo(-5 * dpr, 5 * dpr); ctx.closePath();
@@ -984,7 +1173,8 @@ function drawMinimap(f) {
         ctx.font = `bold ${12 * dpr}px system-ui, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
         ctx.fillStyle = 'rgba(15, 23, 34, 0.78)';
         const w = ctx.measureText(name).width + 16 * dpr;
-        roundRect(ctx, ox - 8 * dpr, oy - 36 * dpr, w, 22 * dpr, 6 * dpr); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.fillText(name, ox, oy - 31 * dpr);
+        const ny = slot?.labelInside ? oy + 5 * dpr : oy - 31 * dpr;
+        roundRect(ctx, ox - 8 * dpr, ny - 5 * dpr, w, 22 * dpr, 6 * dpr); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.fillText(name, ox, ny);
     }
 }

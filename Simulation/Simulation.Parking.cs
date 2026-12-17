@@ -131,7 +131,7 @@ public sealed partial class Simulation
             Pass("parked", ParkTask == ParkKind.Bay ? "Parked neatly in the bay" : "Parallel parking (créneau) done well",
                 $"Inside the space, straight, in {Math.Max(1, _parkDirChanges + 1)} move(s). Handbrake on.", "basics");
         Finished = true;
-        AddEvent(new DriveEvent(Time, Severity.Pass, "arrived", "Parked at the destination",
+        if (Situation == null) AddEvent(new DriveEvent(Time, Severity.Pass, "arrived", "Parked at the destination",
             $"You reached the destination and parked after {DistanceDriven:0} m in {TimeSpan.FromSeconds(Time):mm\\:ss}.", "basics"));
     }
 

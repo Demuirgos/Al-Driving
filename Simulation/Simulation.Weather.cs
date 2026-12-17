@@ -43,11 +43,11 @@ public sealed partial class Simulation
     /// <summary>Grip of the tyres on the road (1 dry asphalt), at a given speed (standing water: aquaplaning).</summary>
     public double GripAt(double speed)
     {
-        double g = 1 - 0.32 * Wetness - 0.15 * Dust;
+        double g = 1 - 0.32 * Wetness - 0.17 * SandCover * (1 - 0.8 * Wetness) - Greasy;
         if (Precip > 0.55 && Wetness > 0.6)
         {
-            double kmh = MathUtil.Kmh(speed);
-            g *= 1 - 0.5 * MathUtil.Clamp((kmh - 80) / 45, 0, 1) * MathUtil.Clamp((Precip - 0.55) / 0.3, 0, 1);
+            double kmh = MathUtil.Kmh(Math.Abs(speed));
+            g *= 1 - 0.5 * MathUtil.Clamp((kmh - Player.Profile.AquaKmh) / 45, 0, 1) * MathUtil.Clamp((Precip - 0.55) / 0.3, 0, 1);
         }
         return Math.Max(0.35, g);
     }
@@ -78,6 +78,7 @@ public sealed partial class Simulation
         _rPrecip = t.precip; _rFog = t.fog; _rDust = t.dust; Wind = t.wind;
         UpdateLocalWeather(1e9);
         Wetness = Precip > 0.05 ? 0.9 : 0;
+        InitSurface();
         if (_wxTarget == WeatherKind.Storm) _nextFlash = 4 + _wxRng.NextDouble() * 8;
     }
 
@@ -112,6 +113,8 @@ public sealed partial class Simulation
         // The road wets within a minute of rain; it takes several to dry (faster in the sun and the wind).
         if (Precip > 0.05) Wetness += (1 - Wetness) * (1 - Math.Exp(-dt * Precip / 20));
         else Wetness = Math.Max(0, Wetness - dt * (1 - 0.6 * Darkness + Wind) / 400);
+
+        UpdateSurface(dt);
 
         // Lightning in a thunderstorm.
         if (Precip > 0.7 && Time > _nextFlash)

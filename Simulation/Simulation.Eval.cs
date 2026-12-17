@@ -47,11 +47,18 @@ public sealed partial class Simulation
         double speed = Math.Abs(Player.Speed);
         double kmh = MathUtil.Kmh(speed);
 
-        // Seat belt (checked once, when the car first gets going).
+        // Seat belt, or helmet (checked once, when the vehicle first gets going).
         if (!_beltChecked && speed > 2)
         {
             _beltChecked = true;
-            if (!Player.Belt)
+            if (Player.Profile.TwoWheeler)
+            {
+                if (!Player.Belt)
+                    Fault("helmet", Severity.Serious, "Rode off without your helmet",
+                        "An approved helmet is compulsory for the rider and the passenger of a motorcycle. Put it on (B) before moving off.", "safety");
+                else Pass("helmet", "Helmet on before moving off", "Good habit: helmet on and fastened before the motorcycle moves.", "safety");
+            }
+            else if (!Player.Belt)
                 Fault("seatbelt", Severity.Serious, "Drove off without your seat belt",
                     "The seat belt is compulsory for every occupant, front and rear. Buckle up (B) before moving off.", "safety");
             else Pass("seatbelt", "Seat belt fastened before moving off", "Good habit: belt on before the car moves.", "safety");
@@ -204,7 +211,8 @@ public sealed partial class Simulation
 
     private void OnEnterNode(Node node)
     {
-        if (Waypoints.Count > 0 && Waypoints[0] == node.Id)
+        if (OnCircuit && Drill != null) AdvanceLap(node.Id);
+        else if (Waypoints.Count > 0 && Waypoints[0] == node.Id)
         {
             string done = LegLabel(node.Id);
             Waypoints.RemoveAt(0);
@@ -257,7 +265,7 @@ public sealed partial class Simulation
             }
         }
 
-        if (ctrl == ApproachControl.Light)
+        if (ctrl == ApproachControl.Light && node.Id != _officerNode)   // a police officer's signals come before the lights
         {
             var color = City.LightFor(node, dirIn, Time);
             if (color == LightColor.Red && City.RedFor(node, dirIn, Time) > 0.6)
@@ -385,7 +393,9 @@ public sealed partial class Simulation
                 _speedFlagged = true;
                 Fault("speeding", kmh > limit + 20 ? Severity.Eliminatory : Severity.Serious,
                     $"Speeding: {kmh:0} km/h in a {limit} km/h zone",
-                    edge.School
+                    !edge.School && limit < edge.SpeedLimit && Player.Profile.Heavy
+                        ? $"Over 3.5 t, your limit is {Player.Profile.OpenRoadLimit} km/h outside towns and {Player.Profile.MotorwayLimit} km/h on the motorway, below the limit for cars."
+                        : edge.School
                         ? "Near schools the limit is lowered because children can appear suddenly. Respect the sign."
                         : edge.Zone switch
                         {
