@@ -72,12 +72,12 @@
 
 <div class="eyebrow">@T("How it works")</div>
 <h2 class="section-title">@T("Four steps to the road")</h2>
-<div class="steps">
+<Deck TrackClass="steps" Label="@Scenes.Say(Localization.CurrentLanguage, "Steps")">
     <a class="step" href="lessons"><div class="step-n">01</div><h3>@T("Study")</h3><p>@Localization.Format("{0} focused lessons, from signs and priorities to motorways, mountain roads, bad weather and parking.", Total)</p></a>
     <a class="step" href="lessons"><div class="step-n">02</div><h3>@T("Quiz")</h3><p>@T("Each lesson ends with a quiz that explains every answer. The mock exam draws 40 questions; 32 are needed to pass.")</p></a>
     <a class="step" href="practice"><div class="step-n">03</div><h3>@T("Practise")</h3><p>@Localization.Format("{0} short drills, each on one skill: priority to the right, roundabouts, fog, the motorway, parallel parking… Earn three stars in each.", ElDriving.Sim.Drills.All.Count)</p></a>
     <a class="step" href="drive"><div class="step-n">04</div><h3>@T("Drive")</h3><p>@T("Drive from A to B in a new city. The examiner hides tests along your route, and the debrief links every remark to its rule and lesson.")</p></a>
-</div>
+</Deck>
 
 @if (Progress.Data.Drives.Count > 0)
 {

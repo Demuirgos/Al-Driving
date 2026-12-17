@@ -1,0 +1,50 @@
+@* A list of cards: a swipe deck on phones (one card at a time, with a counter and dots), the usual grid on wider screens. *@
+@inject IJSRuntime JS
+@inject LocalizationService Localization
+@implements IAsyncDisposable
+
+<div class="deck @Class" @ref="_el" role="region" aria-label="@Label">
+    <div class="deck-nav">
+        <button type="button" class="deck-btn" data-deck="prev" aria-label="@Scenes.Say(Localization.CurrentLanguage, "Previous")">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
+        </button>
+        <div class="deck-dots"></div>
+        <span class="deck-count" aria-live="polite"></span>
+        <button type="button" class="deck-btn" data-deck="next" aria-label="@Scenes.Say(Localization.CurrentLanguage, "Next")">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+        </button>
+    </div>
+    <div class="deck-track @TrackClass">
+        @ChildContent
+    </div>
+</div>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>The grid class the cards use on wide screens (lesson-grid, sign-grid…).</summary>
+    [Parameter] public string? TrackClass { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+
+    private ElementReference _el;
+    private IJSObjectReference? _module;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/deck.js");
+            await _module.InvokeVoidAsync("attach", _el);
+        }
+        catch (JSException) { /* without the script the cards still scroll sideways */ }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is null) return;
+        try { await _module.InvokeVoidAsync("detach", _el); await _module.DisposeAsync(); }
+        catch (JSDisconnectedException) { }
+        catch (JSException) { }
+    }
+}

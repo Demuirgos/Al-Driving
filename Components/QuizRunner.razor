@@ -23,7 +23,7 @@
         <div class="quiz-card">
             @if (ExamMode)
             {
-                <LessonIllustration LessonId="@q.LessonId" Title="@(Lessons.Get(q.LessonId)?.Title ?? "Road rules")" />
+                <LessonIllustration LessonId="@q.LessonId" Title="@T(Lessons.Get(q.LessonId)?.Title ?? "Road rules")" Eager="true" />
             }
             @if (q.Sign is not null)
             {

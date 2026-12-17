@@ -72,7 +72,7 @@ public static class SignSvg
 
             // ---- prohibition
             "no-entry" => $"<circle cx='50' cy='50' r='46' fill='{Red}' stroke='#fff' stroke-width='3'/><rect x='18' y='41' width='64' height='18' fill='#fff'/>",
-            "speed-20" or "speed-30" or "speed-40" or "speed-50" or "speed-60" or "speed-80" or "speed-100" or "speed-120"
+            "speed-20" or "speed-30" or "speed-40" or "speed-50" or "speed-60" or "speed-80" or "speed-90" or "speed-100" or "speed-120"
                 => Circle(Text(code[6..], code.Length > 8 ? 33 : 40)),
             "no-overtaking" => Circle($"<rect x='24' y='34' width='20' height='34' rx='5' fill='{Red}'/><rect x='56' y='34' width='20' height='34' rx='5' fill='#111'/>"),
             "no-left-turn" => Circle("<path d='M62 82 V48 Q62 36 50 36 H38' fill='none' stroke='#111' stroke-width='9'/><path d='M40 24 L24 36 L40 48 Z' fill='#111'/>" + Slash),

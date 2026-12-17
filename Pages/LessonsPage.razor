@@ -8,11 +8,12 @@
 <h1>@T("Lessons")</h1>
 <p class="lead">@T("Work through them in order or jump to what you need. A lesson counts as studied once you've read it or passed its quiz — studied lessons are what the live drive will test you on.")</p>
 
-<div class="lesson-grid">
+<Deck TrackClass="lesson-grid" Label="@Scenes.Say(Localization.CurrentLanguage, "Lessons")">
     @foreach (var l in Lessons.All)
     {
         var best = Progress.QuizBest(l.Id);
         <a class="lesson-card @(Progress.IsStudied(l.Id) ? "done" : "")" href="lessons/@l.Id">
+            <img class="lesson-card-cover" src="@Scenes.Cover(l.Id)" alt="" width="640" height="360" loading="lazy" decoding="async" />
             <div class="lesson-card-top">
                 <span class="lesson-emoji">@l.Emoji</span>
                 <span class="lesson-index">@l.Order.ToString("00")</span>
@@ -35,4 +36,4 @@
             <div class="meter meter-thin"><div style="width:@(Progress.IsStudied(l.Id) ? 100 : Progress.Data.LessonsRead.Contains(l.Id) ? 50 : 0)%"></div></div>
         </a>
     }
-</div>
+</Deck>

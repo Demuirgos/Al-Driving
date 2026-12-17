@@ -1,0 +1,88 @@
+/* 3D lesson scenes (Components/LessonScene.razor, js/scenes/viewer.js) and their pictures. */
+
+.scene3d {
+    position: relative; margin: 1rem 0 1.2rem; border: 1px solid var(--line-strong); border-radius: var(--radius);
+    overflow: hidden; background: linear-gradient(180deg, #2c4e57, #14282d); box-shadow: var(--shadow);
+    direction: ltr; /* the scene and its controls read left to right in every language */
+}
+.lesson-section .scene3d { max-width: 760px; }
+.scene3d-view { position: relative; aspect-ratio: 16 / 9; cursor: grab; touch-action: pan-y; outline: none; }
+.scene3d-view:active { cursor: grabbing; }
+.scene3d-view:focus-visible { box-shadow: inset 0 0 0 3px var(--accent); }
+.scene3d-view > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.scene3d-view > canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; transition: opacity .12s linear; }
+.scene3d[data-state="live"] .scene3d-view > img { visibility: hidden; }
+
+.scene3d-bar {
+    display: flex; align-items: center; gap: .45rem; padding: .45rem .6rem;
+    background: rgba(9, 16, 17, .88); border-top: 1px solid var(--line);
+}
+.scene3d-btn {
+    display: inline-flex; align-items: center; gap: .4rem; flex: none; min-width: 40px; height: 40px; padding: 0 .6rem;
+    border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface-2); color: var(--ink); font: inherit; font-size: .85rem; cursor: pointer;
+}
+.scene3d-btn:hover { border-color: var(--accent-line); background: var(--surface-3); }
+.scene3d-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.scene3d-btn svg { width: 20px; height: 20px; fill: currentColor; }
+.scene3d-play { color: var(--accent); }
+.scene3d-seek { flex: 1; min-width: 60px; accent-color: var(--accent-2); }
+
+/* Which icon and which view name show, from the state the viewer writes on the figure. */
+.scene3d .when-playing, .scene3d[data-playing="true"] .when-paused { display: none; }
+.scene3d[data-playing="true"] .when-playing { display: inline; }
+.scene3d-view-name { display: none; }
+.scene3d[data-view="orbit"] [data-view-name="orbit"],
+.scene3d[data-view="follow"] [data-view-name="follow"],
+.scene3d[data-view="top"] [data-view-name="top"] { display: inline; }
+
+/* Until the scene is live, the controls wait (pressing one still wakes the scene). */
+.scene3d[data-state="poster"] .scene3d-bar { opacity: .62; }
+.scene3d[data-state="failed"] .scene3d-bar { display: none; }
+.scene3d[data-state="failed"] .scene3d-view { cursor: default; }
+
+.scene3d figcaption { padding: .55rem .9rem .7rem; color: var(--ink-2); font-size: .9rem; border-top: 1px solid var(--line); }
+
+.visually-hidden {
+    position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* Covers: stills without words, for headers, cards and the exam. */
+.scene-cover { aspect-ratio: 16 / 9; background: linear-gradient(180deg, #2c4e57, #14282d); }
+.scene-cover > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lesson-card-cover {
+    display: block; flex: none; width: calc(100% + 2.5rem); max-width: none; height: auto; aspect-ratio: 16 / 9; object-fit: cover;
+    margin: -1.2rem -1.25rem .9rem; border-radius: var(--radius) var(--radius) 0 0; border-bottom: 1px solid var(--line); background: #1d3a40;
+}
+
+/* Signs: a button on each card, and the sign's scene in a panel. */
+.sign-scene-btn { margin-top: .6rem; }
+.sign-detail-backdrop {
+    position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 1rem;
+    background: rgba(4, 8, 9, .72); backdrop-filter: blur(3px);
+}
+.sign-detail {
+    width: min(920px, 100%); max-height: calc(100dvh - 2rem); overflow: auto; padding: 1.1rem 1.2rem;
+    border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); box-shadow: 0 30px 80px rgba(0, 0, 0, .5);
+}
+.sign-detail-head { display: flex; gap: 1rem; align-items: center; }
+.sign-detail-head h2 { margin: 0 0 .2rem; }
+.sign-detail-head p { margin: 0; }
+.sign-detail-head .btn { margin-inline-start: auto; align-self: flex-start; }
+.sign-detail .scene3d { margin-bottom: .2rem; }
+
+@media (max-width: 720px) {
+    .scene3d { margin-inline: -.2rem; border-radius: var(--radius-sm); }
+    .scene3d-view-name { font-size: .78rem; }
+    .sign-detail { padding: .9rem; }
+    .sign-detail-head svg { width: 64px; height: 64px; }
+}
+
+html[data-high-contrast="true"] .scene3d,
+html[data-high-contrast="true"] .scene3d-btn { border-color: currentColor; }
+html[data-high-contrast="true"] .scene3d-bar { background: #000; }
+
+@media (forced-colors: active) {
+    .scene3d-btn { border: 1px solid ButtonText; }
+    .scene3d-btn svg { fill: ButtonText; }
+}

@@ -1,0 +1,84 @@
+@* A lesson diorama: its picture straight away, the live 3D scene once it scrolls into view (one at a time on the page). *@
+@inject IJSRuntime JS
+@inject LocalizationService Localization
+@implements IAsyncDisposable
+
+<figure class="scene3d @Class" @ref="_el" data-state="poster" data-view="orbit">
+    <div class="scene3d-view" tabindex="0" role="img" aria-label="@Localization.Format(Say("3D scene: {0}. Drag or use the arrow keys to look around."), Title)">
+        <img src="@Scenes.Picture(Id)" alt="" width="800" height="450" loading="@(Eager ? "eager" : "lazy")" decoding="async" />
+    </div>
+    <div class="scene3d-bar">
+        <button type="button" class="scene3d-btn scene3d-play" data-act="play">
+            <svg class="when-paused" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" /></svg>
+            <svg class="when-playing" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zm6.5 0H17v14h-3.5z" /></svg>
+            <span class="visually-hidden when-paused">@Say("Play")</span><span class="visually-hidden when-playing">@Say("Pause")</span>
+        </button>
+        <button type="button" class="scene3d-btn" data-act="restart" title="@Say("Start again")" aria-label="@Say("Start again")">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7 7 0 1 1-6.6 4.7l1.9.6A5 5 0 1 0 12 7v3L7.5 6 12 2z" /></svg>
+        </button>
+        <input type="range" class="scene3d-seek" data-act="seek" min="0" max="1000" value="0" aria-label="@Say("Moment in the scene")" />
+        <button type="button" class="scene3d-btn scene3d-view-btn" data-act="view" title="@Say("Change the view")">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 7.5 12 12l9-4.5zm-9 9 9 4.5 9-4.5M3 16.5 12 21l9-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></svg>
+            <span class="scene3d-view-name" data-view-name="orbit">@Say("Turn around")</span>
+            <span class="scene3d-view-name" data-view-name="follow">@Say("Follow")</span>
+            <span class="scene3d-view-name" data-view-name="top">@Say("From above")</span>
+        </button>
+    </div>
+    @if (!string.IsNullOrEmpty(Caption))
+    {
+        <figcaption>@Caption</figcaption>
+    }
+</figure>
+
+@code {
+    /// <summary>Scene id, see <see cref="Scenes"/>.</summary>
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    /// <summary>What it shows, for screen readers.</summary>
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Caption { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter] public bool Eager { get; set; }
+
+    private ElementReference _el;
+    private string? _mounted;
+    private bool _gone;
+
+    // One module and one hand-over of the sign artwork for the whole app.
+    private static Task<IJSObjectReference>? _viewer;
+
+    private string Say(string text) => Scenes.Say(Localization.CurrentLanguage, text);
+
+    private Task<IJSObjectReference> Viewer() => _viewer ??= Load(JS);
+
+    private static async Task<IJSObjectReference> Load(IJSRuntime js)
+    {
+        var module = await js.InvokeAsync<IJSObjectReference>("import", "./js/scenes/viewer.js");
+        await module.InvokeVoidAsync("init", Scenes.SignArt());
+        return module;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_mounted == Id || _gone) return;
+        _mounted = Id;
+        try
+        {
+            var viewer = await Viewer();
+            if (!_gone) await viewer.InvokeVoidAsync("mount", _el, Id);
+        }
+        catch (JSException)
+        {
+            // No WebGL or no module: the picture stays, which is all the page needs.
+            _viewer = null;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _gone = true;
+        if (_mounted is null || _viewer is not { IsCompletedSuccessfully: true }) return;
+        try { await (await _viewer).InvokeVoidAsync("unmount", _el); }
+        catch (JSDisconnectedException) { }
+        catch (JSException) { }
+    }
+}

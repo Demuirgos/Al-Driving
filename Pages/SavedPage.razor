@@ -8,7 +8,7 @@
 <h1>@T("Saved study material")</h1>
 <p class="lead">@T("Your saved lessons, road signs, and personal notes stay on this device.")</p>
 
-<div class="saved-grid">
+<Deck TrackClass="saved-grid" Label="@Scenes.Say(Localization.CurrentLanguage, "Saved study material")">
     <section class="card saved-section">
         <h2>@T("Lessons")</h2>
         @if (!SavedLessons.Any())
@@ -85,7 +85,7 @@
             }
         }
     </section>
-</div>
+</Deck>
 
 @code {
     private string T(string source) => Localization.Translate(source);

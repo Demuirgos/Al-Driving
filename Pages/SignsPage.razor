@@ -17,7 +17,7 @@
     <label class="check flash-toggle small"><input type="checkbox" @bind="_flash" /> @T("Flashcards (hide meanings)")</label>
 </div>
 
-<div class="sign-grid">
+<Deck TrackClass="sign-grid" Label="@Scenes.Say(Localization.CurrentLanguage, "Road signs")">
     @foreach (var s in Signs.All.Where(s => _cat is null || s.Category == _cat))
     {
         bool revealed = !_flash || _revealed.Contains(s.Code);
@@ -38,15 +38,52 @@
             {
                 <p class="muted">@T("Tap to reveal")</p>
             }
+            <button type="button" class="btn btn-ghost btn-small sign-scene-btn" @onclick="() => _open = s" @onclick:stopPropagation="true">
+                @Scenes.Say(Localization.CurrentLanguage, "See it on the road")
+            </button>
         </div>
     }
-</div>
+</Deck>
+
+@if (_open is { } open)
+{
+    <div class="sign-detail-backdrop" @onclick="() => _open = null" @onkeydown="Key">
+        <div class="sign-detail" role="dialog" aria-modal="true" aria-labelledby="sign-detail-title" @onclick:stopPropagation="true">
+            <div class="sign-detail-head">
+                <SignIcon Code="@open.Code" Size="84" />
+                <div>
+                    <h2 id="sign-detail-title">@Localization.SignName(open)</h2>
+                    <p class="muted small"><em>@open.French</em></p>
+                    <p>@T(open.Meaning)</p>
+                </div>
+                <button type="button" class="btn btn-ghost btn-small" @ref="_close" @onclick="() => _open = null">✕ @Scenes.Say(Localization.CurrentLanguage, "Close")</button>
+            </div>
+            <LessonScene @key="open.Code" Id="@Scenes.ForSign(open.Code)" Title="@Localization.SignName(open)" Eager="true"
+                         Caption="@Scenes.Say(Localization.CurrentLanguage, "Your car is the white learner car with the mint ring.")" />
+        </div>
+    </div>
+}
 
 @code {
     private string T(string source) => Localization.Translate(source);
     private string? _cat;
     private bool _flash;
     private readonly HashSet<string> _revealed = new();
+    private SignInfo? _open;
+    private SignInfo? _shown;
+    private ElementReference _close;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Move the focus into the panel when it opens, so the keyboard and screen readers follow.
+        if (_open is not null && _open != _shown) await _close.FocusAsync();
+        _shown = _open;
+    }
+
+    private void Key(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape") _open = null;
+    }
 
     private void Toggle(string code)
     {

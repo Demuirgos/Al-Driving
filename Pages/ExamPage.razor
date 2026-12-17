@@ -16,7 +16,7 @@
             </p>
             <button class="btn btn-primary btn-lg" @onclick="Start">@T("Start the exam")</button>
         </div>
-        <LessonIllustration LessonId="priorities" Title="@T("Mock theory exam")" />
+        <LessonIllustration LessonId="priorities" Title="@T("Mock theory exam")" Eager="true" />
     </div>
 
     @if (Progress.Data.Exams.Count > 0)

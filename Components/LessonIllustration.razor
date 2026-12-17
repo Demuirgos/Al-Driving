@@ -1,90 +1,12 @@
-<div class="learning-illustration @SceneKind" role="img" aria-label="@($"Illustration: {Title} in a road scene.")">
-    <svg class="learning-illustration-art" viewBox="0 0 360 180" aria-hidden="true" focusable="false">
-        <rect width="360" height="180" rx="18" fill="#b8dff0" />
-        <circle cx="305" cy="31" r="17" fill="#ffd47a" />
-        <path d="M0 94 54 48l42 35 42-51 63 55 42-33 57 43v49H0Z" fill="#8bb4a0" />
-        <path d="m0 112 56-30 47 29 47-44 61 48 52-28 97 41v52H0Z" fill="#76a78d" />
-        <g class="learning-buildings">
-            <path d="M18 72h42v51H18z" fill="#f3b77b" />
-            <path d="m60 72 12 7v51l-12-7z" fill="#d78e5b" />
-            <path d="M18 72 30 63h42l-12 9z" fill="#ffd29a" />
-            <path d="M28 84h9v12h-9zm19 0h9v12h-9zm-19 21h9v12h-9zm19 0h9v12h-9z" fill="#6c8190" />
-            <path d="M282 69h41v52h-41z" fill="#df9c76" />
-            <path d="m323 69 14 8v52l-14-8z" fill="#bd765c" />
-            <path d="m282 69 13-9h42l-14 9z" fill="#f6bd92" />
-            <path d="M291 81h9v12h-9zm18 0h9v12h-9zm-18 21h9v12h-9zm18 0h9v12h-9z" fill="#687f8c" />
-        </g>
-        <path d="M0 134h360v46H0z" fill="#6d9d79" />
-        <path d="M129 83h102L360 180H0z" fill="#485d67" />
-        <path d="m169 84 22 0 8 15h-31zm-9 33 37 0 13 22h-61zm-24 43 75 0 11 20H119z" fill="#f3d37a" class="learning-road-marks" />
-        <path d="M0 135h94m172 0h94" stroke="#e9ddbd" stroke-width="3" stroke-dasharray="8 8" opacity=".8" />
+@* The lesson's cover: a still of one of its 3D scenes, drawn without words or ticks so that it never gives an exam answer away. *@
+@inject LocalizationService Localization
 
-        @if (SceneKind == "junction")
-        {
-            <path d="M82 97v32" stroke="#52636b" stroke-width="3" />
-            <path d="m82 66 12 4v13l-12 8-12-8V70z" fill="#d94a4a" stroke="#fff" stroke-width="2" />
-            <path d="M75 78h14" stroke="#fff" stroke-width="2" stroke-linecap="round" />
-            <path d="M245 110v21" stroke="#52636b" stroke-width="3" />
-            <path d="m245 80 13 22h-26z" fill="#fff" stroke="#d94a4a" stroke-width="3" />
-        }
-        else if (SceneKind == "speed")
-        {
-            <path d="M82 93v34" stroke="#52636b" stroke-width="3" />
-            <circle cx="82" cy="76" r="15" fill="#fff" stroke="#d94a4a" stroke-width="4" />
-            <path d="M82 76 89 69m-7 7h-5" stroke="#263741" stroke-width="2" stroke-linecap="round" />
-        }
-        else if (SceneKind == "weather")
-        {
-            <g class="learning-cloud">
-                <path d="M222 49a10 10 0 0 1 20-2 9 9 0 0 1 15 7h-35a7 7 0 0 1 0-5" fill="#fff" opacity=".9" />
-            </g>
-            <path d="m232 61-4 9m15-9-4 9m15-9-4 9" stroke="#4c94bc" stroke-width="2" stroke-linecap="round" />
-        }
-        else if (SceneKind == "sharing")
-        {
-            <path d="M245 126v-17m0 5-7 6m7-5 7 5m-7 8-5 7m5-7 5 7" stroke="#24485b" stroke-width="3" stroke-linecap="round" />
-            <path d="M222 136h47m-40-5v10m9-10v10m9-10v10m9-10v10m9-10v10" stroke="#f4f1de" stroke-width="3" />
-        }
-        else if (SceneKind == "manoeuvre")
-        {
-            <path d="M249 126v-18h34v18" fill="none" stroke="#f3d37a" stroke-width="2" stroke-dasharray="4 3" />
-            <path d="M257 111h19l6 8h-31z" fill="#d89658" />
-            <circle cx="257" cy="121" r="3" fill="#27353d" />
-            <circle cx="276" cy="121" r="3" fill="#27353d" />
-        }
-        else if (SceneKind == "safety")
-        {
-            <circle cx="249" cy="81" r="12" fill="#fff" stroke="#df695b" stroke-width="3" />
-            <path d="m241 73 16 16" stroke="#df695b" stroke-width="3" />
-            <path d="M245 82h8m-4-4v8" stroke="#344c5a" stroke-width="2" stroke-linecap="round" />
-        }
-
-        <g class="learning-car">
-            <ellipse cx="176" cy="148" rx="34" ry="7" fill="#243942" opacity=".3" />
-            <path d="m145 137 6-15q3-6 10-7h25q7 1 11 8l8 14v10h-60z" fill="#226e77" />
-            <path d="m157 119 6-1h20l8 11h-39z" fill="#b9e8e7" />
-            <path d="M146 137h58v8h-58z" fill="#174c58" />
-            <circle cx="157" cy="146" r="6" fill="#25343c" />
-            <circle cx="194" cy="146" r="6" fill="#25343c" />
-            <circle cx="157" cy="146" r="2" fill="#becbd0" />
-            <circle cx="194" cy="146" r="2" fill="#becbd0" />
-            <path d="M145 136h5v4h-5m55-4h5v4h-5" fill="#ffd47a" />
-        </g>
-    </svg>
-</div>
+<figure class="learning-illustration scene-cover" role="img" aria-label="@Localization.Format(Scenes.Say(Localization.CurrentLanguage, "Picture: {0}"), Title)">
+    <img src="@Scenes.Cover(LessonId)" alt="" width="640" height="360" loading="@(Eager ? "eager" : "lazy")" decoding="async" />
+</figure>
 
 @code {
     [Parameter, EditorRequired] public string LessonId { get; set; } = "";
     [Parameter, EditorRequired] public string Title { get; set; } = "";
-
-    private string SceneKind => LessonId switch
-    {
-        "signs" or "priorities" => "junction",
-        "speed" or "motorway" => "speed",
-        "sharing" or "vulnerable" or "emergency" => "sharing",
-        "parking" or "observation" => "manoeuvre",
-        "weather" => "weather",
-        "safety" => "safety",
-        _ => "road"
-    };
+    [Parameter] public bool Eager { get; set; }
 }
