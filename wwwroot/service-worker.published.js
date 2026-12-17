@@ -5,7 +5,7 @@ self.addEventListener("fetch", (event) => event.respondWith(onFetch(event)));
 
 const cacheNamePrefix = "eldriving-offline-";
 const cacheName = `${cacheNamePrefix}${self.assetsManifest.version}`;
-const includedAsset = /\.(dll|pdb|wasm|html|js|json|css|woff|png|jpe?g|gif|ico|blat|dat|webmanifest)$/i;
+const includedAsset = /\.(dll|pdb|wasm|html|js|json|css|woff|png|jpe?g|gif|webp|ico|blat|dat|webmanifest)$/i;
 const excludedAsset = /^service-worker(\.published)?\.js$/i;
 const scopeUrl = (assetUrl) => new URL(assetUrl, self.registration.scope).href;
 const manifestUrls = self.assetsManifest.assets.map((asset) => scopeUrl(asset.url));

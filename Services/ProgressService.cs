@@ -37,6 +37,8 @@ public sealed class ProgressData
     public Dictionary<string, int> DrillBest { get; set; } = new();
     /// <summary>How many times each practice drill was driven.</summary>
     public Dictionary<string, int> DrillRuns { get; set; } = new();
+    /// <summary>Latest result in each situation of the guided drive: 0 wrong, 1 answered right, 2 driven right.</summary>
+    public Dictionary<string, int> Situations { get; set; } = new();
     public HashSet<string> BookmarkedLessons { get; set; } = new();
     public HashSet<string> BookmarkedSigns { get; set; } = new();
     public HashSet<string> BookmarkedQuestions { get; set; } = new();
@@ -118,6 +120,15 @@ public sealed class ProgressService(IJSRuntime js)
         if (stars > Data.DrillBest.GetValueOrDefault(drillId, -1)) Data.DrillBest[drillId] = stars;
         await SaveAsync();
     }
+
+    public async Task RecordSituationAsync(string situationId, int result)
+    {
+        Data.Situations[situationId] = result;
+        await SaveAsync();
+    }
+
+    /// <summary>Latest result in a situation of the guided drive (0 wrong, 1 answered right, 2 driven right), or -1 when it was never met.</summary>
+    public int SituationResult(string situationId) => Data.Situations.GetValueOrDefault(situationId, -1);
 
     public async Task<bool> ToggleLessonBookmarkAsync(string lessonId)
     {

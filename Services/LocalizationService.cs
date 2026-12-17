@@ -126,7 +126,7 @@ public sealed class LocalizationService(IJSRuntime js)
         };
         if (translations is not null && translations.TryGetValue(source, out var translation))
             return translation;
-        return LocalizationUiCatalog.Translate(CurrentLanguage, source) ?? source;
+        return LocalizationUiCatalog.Translate(CurrentLanguage, source) ?? LocalizationGuided.Translate(CurrentLanguage, source) ?? source;
     }
 
     public string SignName(SignInfo sign) =>

@@ -36,7 +36,7 @@ Status key:
 | 6 | No crossing continuous lines; lanes and arrows | ✅ | `line`, `straddle`, `turn-lane`, `keep-right` (right-hand lane unless overtaking or turning left) |
 | 7 | Seat belts | ✅ | `seatbelt` (driver; there are no passengers) |
 | 8 | Children under 10 not in front | ✗ | no passengers |
-| 9 | No hand-held phone | ✗ | no phone in the simulation |
+| 9 | No hand-held phone | ◐ | a question of the guided drive ("The phone rings"); no phone in the car |
 | 10 | Safe following distance (70 m / 100 m figures are for convoys) | ◐ | `tailgating` (under 1 s anywhere; under 2 s at speed, under 3 s on a wet road or in poor visibility — rules of thumb), `queue-gap`. Convoys not simulated |
 | 11 | Adapt speed to conditions | ✅ | `weather-speed` (you must be able to stop within what you can see in rain, fog or sand), `wet-speed` (standing water, no figure in the decree), `corner-speed`, `skid`, `bend-speed`, `approach-speed` |
 | 12 | Slow near bends, crests, schools, poor visibility… | ◐ | `bend-speed`, `school`, `animals`, `stopped-vehicle`, `weather-speed`; level crossings and crests not modelled |
@@ -44,9 +44,9 @@ Status key:
 | 14 | No racing | ✗ | |
 | 15 | 60 km/h in town (80 where designated) | ✅ | `speeding` against the signs of each street |
 | 16 | Probationary licence: 90 km/h | ✅ | option *Probationary licence* → `speeding` |
-| 17 | 100 km/h out of town (≤ 3.5 t) | ✅ | `speeding` |
-| 18 | Motorway 120 km/h; minimum 60 km/h in normal traffic | ✅ | `speeding`, `too-slow` (under 60 km/h) |
-| 19 – 22 | Mopeds, machines, wide vehicles, speed stickers | — | the learner drives a car |
+| 17 | 100 km/h out of town (motorcycles, ≤ 3.5 t); 90 km/h for goods vehicles of 3.5–12 t and public transport of 3.5–10 t | ✅ | `speeding`, by the vehicle chosen (the truck and the minibus are in the 90 km/h classes; heavier classes are not offered) |
+| 18 | Motorway 120 km/h (100 km/h for goods vehicles of 3.5–12 t and public transport over 3.5 t); minimum 60 km/h in normal traffic | ✅ | `speeding`, `too-slow` (under 60 km/h) |
+| 19 – 22 | Mopeds, machines, wide vehicles, speed stickers | — | the learner drives none of these; speed stickers are not drawn |
 | 23 | No abnormal slowness; hazard lights; 30 km/h on unpaved roads and residential zones | ◐ | `too-slow`, `hesitation`; the car has no hazard-light key; no unpaved roads |
 | 24 | Pass oncoming on the right, overtake on the left | ✅ | `wrong-side`, `undertake` |
 | 25 | Move right when passing oncoming traffic | ✅ | `oncoming`, `narrow` |
@@ -57,7 +57,7 @@ Status key:
 | 30 | Leftmost lane of a 3+-lane two-way road | ✗ | no such roads |
 | 31 | Return to the right without inconvenience | ✅ | `cut-in` |
 | 32 | When overtaken: move right, do not accelerate | ✅ | `being-overtaken` |
-| 33 | Wide or long vehicles pull over on narrow roads | — | the learner drives a car |
+| 33 | Wide or long vehicles pull over on narrow roads | ✗ | not checked when the learner drives the truck or the minibus |
 | 34 | Approach junctions with care | ✅ | `approach-speed`, `observation` |
 | 35 | Turning right / left: position; give way to oncoming | ✅ | `cut-corner`, `turn-lane`, `left-turn` |
 | 36 | Priority to the right | ✅ | `priority-right` |
@@ -77,7 +77,7 @@ Status key:
 | 50 – 51 | Lights when visibility is poor; main beam | ◐ | `no-lights`, `lights` at night, in rain, fog and sand wind; no main beam or fog lamps on the car |
 | 52 – 54 | Lights of stopped vehicles, breakdowns | ✗ | |
 | 55 – 59, 63 – 66 | How signs are installed | — | |
-| 60 – 62 | Traffic officers' signals | ✗ | no officers in the city |
+| 60 – 62 | Traffic officers' signals | ◐ | guided drive only: an officer with his arm up on a green light (`guided-officer`), side-on with his arms out on a red light, a gendarme waving the car over (`guided-police`, `guided-police-lane`, `guided-police-signal`) |
 | 67 – 74 | Traffic lights | ✅ | `red-light`, `amber-light` (amber when you could have stopped), `stop-line`, `box`; no arrows or flashing lights |
 | 75 – 79 | Signs: danger, priority, roundabouts, prescriptions | ✅ | `bend-speed`, `yield`, `stop`, `roundabout-yield`, `one-way`, `speeding`, `school` |
 | 80 – 83 | Direction signs | — | |
@@ -86,7 +86,7 @@ Status key:
 | 88 | Bus lanes | ✗ | none in the city |
 | 89 – 92 | Markers, posts, roadworks signs | ✗ | |
 | 93 | Do not cut into processions | ✗ | |
-| 94 | After an accident | ✗ | the drive ends |
+| 94 | After an accident | ◐ | the learner's own crash ends the drive; the guided drive stages someone else's accident (`guided-accident`, `guided-accident-close`) |
 
 ## Title III: special rules (art. 95 – 146)
 
@@ -94,8 +94,9 @@ Status key:
 |---|---|---|---|
 | 95 | Use only the lanes meant for you | ✅ | `sidewalk`, `emergency-lane` |
 | 96 – 99 | Weather bans, tunnels, exceptional loads | ✗ | weather is simulated, but no authority closes roads; no tunnels |
-| 100 – 109 | Level crossings and trams | ✗ | no railway or tram |
-| 110 – 115 | Two-wheelers, animal-drawn vehicles (rules for them) | — | they share the road with you as other road users |
+| 100 – 109 | Level crossings and trams | ◐ | guided drive only: a level crossing whose lights start to flash (`guided-rail`) and a tram from the left at a junction (`guided-tram`) |
+| 110 | Helmet on a motorcycle | ✅ | `helmet` (when the learner rides the motorcycle) |
+| 111 – 115 | Two-wheelers, animal-drawn vehicles (other rules for them) | — | not checked for the learner's motorcycle; others share the road with you |
 | 112 | Cycle lanes | ✗ | none in the city |
 | 116 – 125 | Pedestrians' own rules | — | pedestrians (including jaywalkers) are AI |
 | 126 | Slow down for zebra crossings; pedestrians crossing have priority | ✅ | `zebra-approach`, `pedestrian`, `hit-ped-*` |
@@ -115,7 +116,7 @@ Status key:
 | 153 | After a forced stop: get off the carriageway, warn others | ✗ | breakdowns of the learner's car end the drive |
 | 154 | Merge at the traffic's speed, give way at the start of the lane; move right before the exit | ✅ | `merge-speed`, `merge-yield`, `exit-lane` |
 | 155 | Blind spots when changing lanes | ✅ | `blind-spot` (driver's seat view) |
-| 156 | Heavy vehicles' lanes | — | |
+| 156 | Heavy vehicles' lanes | — | applies to motorways with three or more lanes; these have two each way |
 | 157 | No cutting back after each overtake; no sudden cut-ins | ✅ | `cut-in` |
 
 ## Remarks that are exam practice

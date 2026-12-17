@@ -64,15 +64,60 @@ version is derived from the generated asset manifest.
 | Readiness checklist, topic accuracy, and attempt history | `Pages/ProgressPage.razor`, `Services/ProgressService.cs` |
 | Live-drive quick-start guide and personalized debrief recommendation | `Components/DriveTutorial.razor`, `Pages/DrivePage.razor` |
 | Contextual content-correction links for lessons and quiz questions | `Components/ContentFeedback.razor`, `Pages/LessonPage.razor`, `Components/QuizRunner.razor` |
-| Original animated 2.5D-style road-scene illustrations with reduced-motion support | `Components/LessonIllustration.razor`, `Pages/LessonPage.razor`, `Pages/ExamPage.razor` |
+| Phone layout: card lists (lessons, lesson sections, signs, drills, steps, saved items) become swipe decks; wide lesson pages keep one large scene beside the text that follows the section being read | `Components/Deck.razor`, `wwwroot/js/deck.js`, `wwwroot/js/lesson.js`, `wwwroot/css/deck.css` |
+| 3D lesson scenes: an animated diorama for every lesson section and road sign, with play, seek, views and drag to turn; a picture of each for pages, cards and the exam | `Data/Scenes.cs`, `Components/LessonScene.razor`, `Components/LessonIllustration.razor`, `wwwroot/js/scenes/`, `wwwroot/css/scenes.css` |
 | Installable PWA with an offline app shell and cached study/driving assets | `wwwroot/manifest.webmanifest`, `wwwroot/service-worker.js`, `wwwroot/index.html` |
 | Pages: home, lessons, quiz, mock exam (40 Q, 32 to pass), signs, practice drills, live drive (which also runs the drills: `drive?drill=ID`) | `Pages/` |
 | Practice drills: the catalogue, and drill mode in the simulation (route, staged situations, end, stars) | `Simulation/Simulation.Drills.cs` |
+| Guided drive (`/guided`): the exam situations, the autopilot that drives into them, the staging, the page | `Simulation/Situations.cs`, `Simulation/Simulation.Pilot.cs`, `Simulation/Simulation.Stages.cs`, `Simulation/Simulation.Guided.cs`, `Pages/GuidedPage.razor`, `Services/LocalizationGuided.cs` |
 | Driving simulation, AI traffic, examiner, scenario director | `Simulation/` (namespace `ElDriving.Sim`) |
 | 3D renderer (three.js, WebGL 2): main loop, camera, cockpit, input (keyboard, touch, gamepad) | `wwwroot/js/drive.js` |
 | Renderer modules: streamed world data (shared with the 2D renderer), region streamer, shared helpers, vehicle and pedestrian models, moving actors, buildings (facade texture atlas), town streets (markings, kerbs, boulevards, parks, signs, lights, street lamps), parked cars and reflections, terrain tiles and country roads, sound, sky through the day, crash damage and headlights, car parks and the parking target | `wwwroot/js/drive/` (`worlddata`, `stream`, `core`, `models`, `actors`, `buildings`, `streets`, `world`, `terrain`, `audio`, `daylight`, `damage`, `parking`) |
 | 2D fallback renderer, used when WebGL 2 is unavailable | `wwwroot/js/drive2d.js` |
+| Phone and tablet controls (both renderers): steering wheel, tilt or arrow buttons (remembered per device), analog pedals, the page's switches, and the "turn your phone" card that goes full screen in landscape where the browser allows it | `Components/TouchControls.razor`, `wwwroot/js/drive/touch.js` |
 | three.js r187, vendored (MIT, see its `LICENSE`) | `wwwroot/lib/three/` |
+
+### 3D lesson scenes
+
+Every lesson section and every road sign has a small animated diorama (`wwwroot/js/scenes/`, built on three.js and the
+vehicle and pedestrian models of the live drive). `stage.js` is the kit (roads, blocks, signs, lights, cars and people
+moving along paths, and the teaching layer of arrows, zones, gaze sectors and labels); `lessons-a/b/c.js` and
+`signs.js` hold the scenes, and `Data/Scenes.cs` maps lesson sections and signs to them.
+
+* A page shows each scene's **picture** at once (`wwwroot/img/scenes/{id}.webp`). Only the scene most in view runs
+  live, on one shared WebGL canvas. Without WebGL, or with reduced motion (which leaves it paused), the picture is enough.
+* Covers (`cover-{lesson}.webp`) are drawn without labels, ticks, arrows or zones. Lesson cards, lesson headers and the exam use
+  them, so that a picture never gives an answer away.
+* After changing a scene, render the pictures again with the app running:
+
+  ```
+  dotnet run --launch-profile http
+  node tools/render-illustrations.mjs            # all of them, or name ids or prefixes: parking- sign-no-entry
+  ```
+
+  It drives a headless Chrome or Edge (Node 22+, no packages) and writes 800×450 pictures and 640×360 covers.
+
+### Guided drive
+
+`/guided` (linked from the practice page) puts the code-exam questions on the road. The car drives itself (an
+autopilot that steers the learner's own car through the normal physics) into one of the situations in
+`Situations.All`: priority to the right, STOP, amber lights, a blocked junction, pedestrians, a child, a herd, an
+obstacle, an ambulance, overtaking, an accident, rain, fog, a sharp bend, a narrow mountain road, the motorway, a
+police officer directing the traffic, a level crossing, a tram, parking, a police checkpoint… Just before the
+decision the world freezes and a yellow arrow points at the road user the question is about. The learner either
+picks one of three answers, which the autopilot then carries out, right or wrong, or takes the wheel after a
+three-second countdown and drives it. The examiner judges the driving with the usual rules plus the situation's
+own points (hesitating when the way was yours, speeding up towards a danger, too fast for the conditions). Like an
+instructor, it brakes for the learner just before an impact. The verdict explains the right answer and any
+faults, and can replay the situation the right way. A round keeps the same city: each scene is staged near the
+last one, and the renderer cuts to it (`cut()` in `drive.js` and `drive2d.js`).
+
+In each situation, answer 0 is the right one (the page shuffles the order shown). `Focus` lists the examiner's
+remark codes that mean the point was missed. Questions of law (papers, alcohol, penalties, the phone) can only be
+answered (`ChoiceOnly`). For parallel parking the autopilot does the manoeuvres itself (`PilotPlan.Manoeuvre`: the
+créneau in two arcs, or the wrong ways), and driving it is judged as the exam judges a créneau. The level crossing and the tram run on `Track` (`Simulation.Rail.cs`), drawn
+by `wwwroot/js/drive/rail.js`; police officers are pedestrians whose outfit (7–10) is their pose. The staging of the
+later scenes is in `Simulation.Scenes.cs`.
 
 ### Practice drills
 
@@ -80,10 +125,11 @@ Each drill (`Drills.All`) teaches one concept from one lesson: priority to the r
 roundabouts, pedestrians, jaywalkers, following distance, obstacles, emergency vehicles, observation, night, rain, fog,
 the motorway, herds and tractors, narrow mountain roads, bay parking and parallel parking.
 
-* The drill fixes the conditions (hour, weather, disciplined traffic) and plans a short route past the right places:
-  unmarked junctions, the city's roundabouts, the motorway, the farmland or a single-lane mountain section.
+* The drill fixes the conditions (hour, weather, disciplined traffic) and runs on a **small closed course** of its own
+  (`Simulation/City.Course.cs`): two blocks of streets with the right kind of junctions, two roundabouts, a loop of
+  street, country or mountain road, or a short stretch of motorway. No other road exists, so there is nowhere to roam.
 * The director stages only the drill's kinds of situation, a set number of times (`Reps`), with short gaps between them.
-  If the destination gets close before they have all come up, the examiner gives a new one.
+  The guidance goes round the course until they have all come up.
 * The drill ends after the last situation, at the destination or parking space (`Reps = 0`), or when time runs out.
 * The debrief looks only at the drill's event codes (`Focus`): ★★★ no fault on them, ★★ a minor one or an unfinished
   drill, ★ a serious or eliminatory one. The best stars for each drill are kept in `localStorage`.
@@ -137,6 +183,20 @@ the motorway, herds and tractors, narrow mountain roads, bay parking and paralle
   gearbox with a torque curve, engine braking, rolling and air resistance and gravity on slopes set the pace; brakes
   shift weight forward; the handbrake locks the rear wheels. Steering lock shrinks with speed. The renderer shows the
   body pitching and rolling on its springs, and the engine note follows the gearbox's revs; tyres squeal when sliding.
+* **Vehicles** (`CarModels` in `Entities.cs`, `PLAYER_VEHICLES` in `drive/models.js`, `Components/VehicleSelect.razor`): besides the
+  four cars, the learner can drive a van (licence B), a motorcycle (A), a 3.5–12 t truck (C) or a minibus (D). Each has its own
+  size, mass, power, brakes, steering lock, engine note and first-person view. Trucks and minibuses have the lower speed limits
+  of art. 17 and 18 (90 km/h outside towns, 100 km/h on the motorway), a stricter cornering limit and no parking task (the spaces
+  are car-sized; the parking drills do not offer them). On the motorcycle, B puts the helmet on (art. 110), and it leans into bends.
+* **More vehicles**: a 125 cc scooter, a sport bike, an adventure bike, a cruiser, a 16 t truck and a 10.5 m city bus. The motorcycles also ride in
+  the traffic (`VehicleKind.Motorcycle`). Every figure (torque, gears, brakes, tyres, steering, lean) is in `CarModels`.
+* **Controls and dynamics** (`Simulation/Simulation.Physics.cs`): automatic, manual, or manual with a clutch that can stall the engine. The
+  gamepad's stick and triggers are analog (`DriveAxes`). ABS, stability and traction control; air brakes with lag and pressure, brake heat and
+  fade, and a retarder on trucks and buses. Motorcycles have a front and a rear brake, steer by leaning, and fall when the tyres let go.
+  Keys: R / V change gear, X clutch, G retarder, Space handbrake (rear brake on a motorcycle).
+* **Road surface** (`Simulation/Simulation.Surface.cs`, `wwwroot/js/drive/roadfx.js`): puddles that fill in the rain and dry slowly, sand drifts from
+  the chergui and loose sand on country roads, and the greasy film of the first minutes of rain, each acting on the grip and drag under each
+  axle. The renderers draw the patches; the 3D view adds spray, splashes, dust plumes, tyre smoke and skid marks.
 * **Keyboard settings** (`Components/DriveSettings.razor`, `wwwroot/js/drive/keybindings.js`): driving and view keys can be
   rebound before a drive. Bindings are saved in `localStorage`, conflicts are blocked, and defaults can be restored; touch
   controls and standard gamepad mappings are unchanged.
