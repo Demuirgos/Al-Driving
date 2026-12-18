@@ -39,7 +39,7 @@ Status key:
 | 9 | No hand-held phone | ◐ | a question of the guided drive ("The phone rings"); no phone in the car |
 | 10 | Safe following distance (70 m / 100 m figures are for convoys) | ◐ | `tailgating` (under 1 s anywhere; under 2 s at speed, under 3 s on a wet road or in poor visibility — rules of thumb), `queue-gap`. Convoys not simulated |
 | 11 | Adapt speed to conditions | ✅ | `weather-speed` (you must be able to stop within what you can see in rain, fog or sand), `wet-speed` (standing water, no figure in the decree), `corner-speed`, `skid`, `bend-speed`, `approach-speed` |
-| 12 | Slow near bends, crests, schools, poor visibility… | ◐ | `bend-speed`, `school`, `animals`, `stopped-vehicle`, `weather-speed`; level crossings and crests not modelled |
+| 12 | Slow near bends, crests, schools, poor visibility… | ◐ | `bend-speed`, `school`, `animals`, `stopped-vehicle`, `weather-speed`; the speed on the approach to a level crossing and crests are not checked |
 | 13 | 30 km/h passing a group of pedestrians | ◐ | `pedestrian-near` (no group detection) |
 | 14 | No racing | ✗ | |
 | 15 | 60 km/h in town (80 where designated) | ✅ | `speeding` against the signs of each street |
@@ -47,7 +47,7 @@ Status key:
 | 17 | 100 km/h out of town (motorcycles, ≤ 3.5 t); 90 km/h for goods vehicles of 3.5–12 t and public transport of 3.5–10 t | ✅ | `speeding`, by the vehicle chosen (the truck and the minibus are in the 90 km/h classes; heavier classes are not offered) |
 | 18 | Motorway 120 km/h (100 km/h for goods vehicles of 3.5–12 t and public transport over 3.5 t); minimum 60 km/h in normal traffic | ✅ | `speeding`, `too-slow` (under 60 km/h) |
 | 19 – 22 | Mopeds, machines, wide vehicles, speed stickers | — | the learner drives none of these; speed stickers are not drawn |
-| 23 | No abnormal slowness; hazard lights; 30 km/h on unpaved roads and residential zones | ◐ | `too-slow`, `hesitation`; the car has no hazard-light key; no unpaved roads |
+| 23 | No abnormal slowness; hazard lights; 30 km/h on unpaved roads and residential zones | ◐ | `too-slow`, `hesitation`, `no-hazard` (stranded without hazard lights, K), `hazard-moving` (driving on with them); no unpaved roads |
 | 24 | Pass oncoming on the right, overtake on the left | ✅ | `wrong-side`, `undertake` |
 | 25 | Move right when passing oncoming traffic | ✅ | `oncoming`, `narrow` |
 | 26 | Mountain roads: the descending driver stops first | ◐ | narrow sections use priority signs (art. 77) instead |
@@ -64,7 +64,7 @@ Status key:
 | 37 | Roundabouts: signal lane changes | ✅ | `signal` (exit signal) |
 | 38 | STOP: stop at the line, give way | ✅ | `stop`, `stop-position` |
 | 39 | Give way to emergency and authority vehicles | ✅ | `emergency` |
-| 40 | Reserved lanes and cycle tracks at junctions | ✗ | none in the city |
+| 40 | Reserved lanes and cycle tracks at junctions | ◐ | `bus-lane`, `cycle-lane`: allowed within 30 m of a junction, while signalling right or pulling in; no cyclists ride in the cycle lanes, so giving way to them when turning is not checked |
 | 41 | Obey light signals | ✅ | see art. 69 |
 | 42 | Signal before turning, slowing or rejoining traffic | ✅ | `signal`, `signal-late`, `signal-wrong`, `signal-left-on`, `lane-signal`, `overtake-signal`, `rejoin-signal` |
 | 43 | Horn: in town only for imminent danger; outside only to warn; no long blasts | ✅ | `horn-town`, `horn-long`, `horn` |
@@ -74,8 +74,8 @@ Status key:
 | 47 | Dangerous stopping places | ◐ | `park-junction`, `crosswalk-stop`; bends, crests and bridges not checked |
 | 48 | Park ≥ 5 m / 12 m from junctions | ✅ | `park-junction` |
 | 49 | Doors | ✗ | the learner never gets out |
-| 50 – 51 | Lights when visibility is poor; main beam | ◐ | `no-lights`, `lights` at night, in rain, fog and sand wind; no main beam or fog lamps on the car |
-| 52 – 54 | Lights of stopped vehicles, breakdowns | ✗ | |
+| 50 – 51 | Lights when visibility is poor; main beam | ◐ | `no-lights`, `lights` at night, in rain, fog and sand wind; main beam (T): `dazzle` with someone coming within 160 m or followed within 60 m, `dip` when you switch in time; no fog lamps |
+| 52 – 54 | Lights of stopped vehicles, breakdowns | ◐ | `no-hazard`, `hazard` (hazard lights when the car is disabled or stopped on the motorway); no triangle |
 | 55 – 59, 63 – 66 | How signs are installed | — | |
 | 60 – 62 | Traffic officers' signals | ◐ | guided drive only: an officer with his arm up on a green light (`guided-officer`), side-on with his arms out on a red light, a gendarme waving the car over (`guided-police`, `guided-police-lane`, `guided-police-signal`) |
 | 67 – 74 | Traffic lights | ✅ | `red-light`, `amber-light` (amber when you could have stopped), `stop-line`, `box`; no arrows or flashing lights |
@@ -83,7 +83,7 @@ Status key:
 | 80 – 83 | Direction signs | — | |
 | 84 – 86 | Road markings | ✅ | `line`, `straddle`, `stop-line` |
 | 87 | Zebra crossings: give way, no stopping on them | ✅ | `pedestrian`, `crosswalk-stop` |
-| 88 | Bus lanes | ✗ | none in the city |
+| 88 | Bus lanes | ◐ | `bus-lane`: some boulevards have a bus lane outside the general lane (solid line, BUS painted, broken over the last 20 m); the buses in the traffic keep to the general lane |
 | 89 – 92 | Markers, posts, roadworks signs | ✗ | |
 | 93 | Do not cut into processions | ✗ | |
 | 94 | After an accident | ◐ | the learner's own crash ends the drive; the guided drive stages someone else's accident (`guided-accident`, `guided-accident-close`) |
@@ -94,10 +94,10 @@ Status key:
 |---|---|---|---|
 | 95 | Use only the lanes meant for you | ✅ | `sidewalk`, `emergency-lane` |
 | 96 – 99 | Weather bans, tunnels, exceptional loads | ✗ | weather is simulated, but no authority closes roads; no tunnels |
-| 100 – 109 | Level crossings and trams | ◐ | guided drive only: a level crossing whose lights start to flash (`guided-rail`) and a tram from the left at a junction (`guided-tram`) |
+| 100 – 109 | Level crossings and trams | ◐ | on ordinary drives, level crossings with lights and half-barriers on some country roads (with a warning sign before them) and trams down the middle of some boulevards in big cities: `rail-flashing`, `rail-stopped`, `rail-tram`, `rail-tram-brake`, `collision-rail`, and `rail-wait`, `rail-tram-wait` when you wait. Trams always have priority and ignore the lights (no tram signals). The guided drive stages its own (`guided-rail`, `guided-tram`) |
 | 110 | Helmet on a motorcycle | ✅ | `helmet` (when the learner rides the motorcycle) |
 | 111 – 115 | Two-wheelers, animal-drawn vehicles (other rules for them) | — | not checked for the learner's motorcycle; others share the road with you |
-| 112 | Cycle lanes | ✗ | none in the city |
+| 112 | Cycle lanes | ◐ | `cycle-lane`: half the one-way streets have one along the right-hand kerb; no cyclists ride in them |
 | 116 – 125 | Pedestrians' own rules | — | pedestrians (including jaywalkers) are AI |
 | 126 | Slow down for zebra crossings; pedestrians crossing have priority | ✅ | `zebra-approach`, `pedestrian`, `hit-ped-*` |
 | 127 | No overtaking near pedestrian crossings | ✅ | `overtake-crossing` |

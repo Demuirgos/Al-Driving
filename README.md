@@ -53,13 +53,17 @@ version is derived from the generated asset manifest.
 
 | Area | Where |
 |---|---|
-| Lessons (13 modules), sign catalogue, question bank | `Data/` |
+| Lessons (13 for category B, 5 more for motorcycles, trucks and buses), sign catalogue (112 signs: danger, priority, prohibition, obligation, information, direction signs, panels, road markings, temporary signs), question bank | `Data/`, `Data/Signs.More.cs`, `Data/Lessons.Licences.cs` |
+| Question bank: 352 written questions in English, French and Arabic (one file per group, checked by `node tools/check-content.mjs`), 24 of them on a 3D picture of a situation, plus one question per sign generated from the catalogue | `Data/Content/questions-*.txt`, `Data/Questions.cs`, `wwwroot/js/scenes/quiz.js` |
+| Translations (French, Arabic) of the interface, the lessons, the questions and the simulator's messages | `Services/Localization*.cs`, `Data/Content/`, `Data/ContentText.cs` |
+| Licence choice (B, A1/A, C or D): the theory track and the mock exam follow it | `Components/LicencePicker.razor`, `Data/ExamRules.cs` |
+| Progress backup: download it as a file, restore it, or erase everything | `Components/BackupSettings.razor`, `wwwroot/js/files.js`, `Services/ProgressService.cs` |
 | Sign artwork (SVG, shared by lessons and the map) | `Data/SignSvg.cs` |
 | Progress (localStorage) | `Services/ProgressService.cs` |
 | First-use guide (dismissal saved locally) | `Components/FirstUseGuide.razor` |
 | Saved lessons, signs, quiz questions, and lesson notes | `Pages/SavedPage.razor`, `Services/ProgressService.cs` |
 | Accessibility settings (text size, contrast, reduced motion) | `Pages/SettingsPage.razor`, `wwwroot/js/accessibility.js` |
-| Missed-question review | `Pages/ReviewPage.razor`, `Components/QuizRunner.razor` |
+| Missed-question review, spaced out: a missed question comes back after 1, 3, 7 and 14 days and leaves the list only after it has been answered right at each step | `Pages/ReviewPage.razor`, `Components/QuizRunner.razor`, `Services/ProgressService.cs` |
 | Adaptive quiz practice | `Pages/AdaptivePracticePage.razor`, `Services/ProgressService.cs` |
 | Readiness checklist, topic accuracy, and attempt history | `Pages/ProgressPage.razor`, `Services/ProgressService.cs` |
 | Live-drive quick-start guide and personalized debrief recommendation | `Components/DriveTutorial.razor`, `Pages/DrivePage.razor` |
@@ -67,12 +71,12 @@ version is derived from the generated asset manifest.
 | Phone layout: card lists (lessons, lesson sections, signs, drills, steps, saved items) become swipe decks; wide lesson pages keep one large scene beside the text that follows the section being read | `Components/Deck.razor`, `wwwroot/js/deck.js`, `wwwroot/js/lesson.js`, `wwwroot/css/deck.css` |
 | 3D lesson scenes: an animated diorama for every lesson section and road sign, with play, seek, views and drag to turn; a picture of each for pages, cards and the exam | `Data/Scenes.cs`, `Components/LessonScene.razor`, `Components/LessonIllustration.razor`, `wwwroot/js/scenes/`, `wwwroot/css/scenes.css` |
 | Installable PWA with an offline app shell and cached study/driving assets | `wwwroot/manifest.webmanifest`, `wwwroot/service-worker.js`, `wwwroot/index.html` |
-| Pages: home, lessons, quiz, mock exam (40 Q, 32 to pass), signs, practice drills, live drive (which also runs the drills: `drive?drill=ID`) | `Pages/` |
+| Pages: home, lessons, quiz, mock exam (40 questions, 32 to pass for B; 46 questions, 38 to pass for the other licences; balanced across topics; an answer can be changed until it is confirmed), signs, practice drills, live drive (which also runs the drills: `drive?drill=ID`) | `Pages/` |
 | Practice drills: the catalogue, and drill mode in the simulation (route, staged situations, end, stars) | `Simulation/Simulation.Drills.cs` |
 | Guided drive (`/guided`): the exam situations, the autopilot that drives into them, the staging, the page | `Simulation/Situations.cs`, `Simulation/Simulation.Pilot.cs`, `Simulation/Simulation.Stages.cs`, `Simulation/Simulation.Guided.cs`, `Pages/GuidedPage.razor`, `Services/LocalizationGuided.cs` |
 | Driving simulation, AI traffic, examiner, scenario director | `Simulation/` (namespace `ElDriving.Sim`) |
 | 3D renderer (three.js, WebGL 2): main loop, camera, cockpit, input (keyboard, touch, gamepad) | `wwwroot/js/drive.js` |
-| Renderer modules: streamed world data (shared with the 2D renderer), region streamer, shared helpers, vehicle and pedestrian models, moving actors, buildings (facade texture atlas), town streets (markings, kerbs, boulevards, parks, signs, lights, street lamps), parked cars and reflections, terrain tiles and country roads, sound, sky through the day, crash damage and headlights, car parks and the parking target | `wwwroot/js/drive/` (`worlddata`, `stream`, `core`, `models`, `actors`, `buildings`, `streets`, `world`, `terrain`, `audio`, `daylight`, `damage`, `parking`) |
+| Renderer modules: streamed world data (shared with the 2D renderer), region streamer, shared helpers, vehicle and pedestrian models, moving actors, buildings (facade texture atlas), town streets (markings, kerbs, boulevards, parks, signs, lights, street lamps), parked cars and reflections, terrain tiles and country roads, bridges, viaducts, tunnels and rivers, sound, sky through the day, crash damage and headlights, car parks and the parking target | `wwwroot/js/drive/` (`worlddata`, `stream`, `core`, `models`, `actors`, `buildings`, `streets`, `world`, `terrain`, `structures`, `audio`, `daylight`, `damage`, `parking`) |
 | 2D fallback renderer, used when WebGL 2 is unavailable | `wwwroot/js/drive2d.js` |
 | Phone and tablet controls (both renderers): steering wheel, tilt or arrow buttons (remembered per device), analog pedals, the page's switches, and the "turn your phone" card that goes full screen in landscape where the browser allows it | `Components/TouchControls.razor`, `wwwroot/js/drive/touch.js` |
 | three.js r187, vendored (MIT, see its `LICENSE`) | `wwwroot/lib/three/` |
@@ -88,6 +92,11 @@ moving along paths, and the teaching layer of arrows, zones, gaze sectors and la
   live, on one shared WebGL canvas. Without WebGL, or with reduced motion (which leaves it paused), the picture is enough.
 * Covers (`cover-{lesson}.webp`) are drawn without labels, ticks, arrows or zones. Lesson cards, lesson headers and the exam use
   them, so that a picture never gives an answer away.
+* The learner drives the vehicle of the **licence category** studied for: the white learner car (B), the red learner
+  motorcycle (A), the learner truck (C) or the learner minibus (D), its front where the car's would be. A scene about a car
+  (speed limits, mirrors, parking, "no trucks", the bus lane) says `carOnly: true` and keeps it. Categories A, C and D
+  have their own pictures in `wwwroot/img/scenes/{a,c,d}/` wherever the vehicle changes; the render tool lists those
+  scenes in `Data/Scenes.Learner.cs`.
 * After changing a scene, render the pictures again with the app running:
 
   ```
@@ -116,7 +125,8 @@ In each situation, answer 0 is the right one (the page shuffles the order shown)
 remark codes that mean the point was missed. Questions of law (papers, alcohol, penalties, the phone) can only be
 answered (`ChoiceOnly`). For parallel parking the autopilot does the manoeuvres itself (`PilotPlan.Manoeuvre`: the
 créneau in two arcs, or the wrong ways), and driving it is judged as the exam judges a créneau. The level crossing and the tram run on `Track` (`Simulation.Rail.cs`), drawn
-by `wwwroot/js/drive/rail.js`; police officers are pedestrians whose outfit (7–10) is their pose. The staging of the
+by `wwwroot/js/drive/rail.js`; police officers are pedestrians whose outfit (7–13) is what
+they are doing (`POSE` in `people.js`, animated by `officerGesture` in `gait.js`). The staging of the
 later scenes is in `Simulation.Scenes.cs`.
 
 ### Practice drills
@@ -144,6 +154,14 @@ the motorway, herds and tractors, narrow mountain roads, bay parking and paralle
   streets, the motorway with slip roads, country roads, crests, hairpins and single-lane passages. Roads have heights
   (towns follow the hills too) and the simulation applies gravity on slopes. The simulation keeps the regions near the
   car and forgets the rest.
+* **The shape of a city** (`City.Shape.cs`): towns are planned in quarters of 4 × 4 blocks, each with a street plan of its
+  own (bricks, long blocks, squares, pinwheels, a big park), turned and mirrored at random, inside an uneven outline. Cities
+  stand on hills. Rivers run north to south, with quays in town and an arched bridge every few streets. Medium and big
+  cities have an expressway on a viaduct: streets pass under it, and it comes down to junctions with lights every eight
+  blocks. Big cities also have a boulevard that dives under a hill park, and country roads pass over the motorway. Where
+  two roads cross at different heights the node is a `Crossing`: `ZH` and `ZV` are the heights of the road along x and
+  along y, and nobody can turn from one to the other. `Warp.cs` and `drive/warp.js` bend the whole plan for the eye.
+  `terrain.js` shapes the land and `structures.js` builds what carries the roads.
 * **Streaming renderer** (`drive/stream.js`): JS asks .NET for regions (`Region(ri, rj)`) as the car approaches.
   The car's region and its eight neighbours are built in full detail; the next ring is a coarse LOD (16 m terrain grid,
   bare asphalt, plain blocks for buildings). Regions further away are removed from the scene and their geometry is freed.
@@ -193,7 +211,9 @@ the motorway, herds and tractors, narrow mountain roads, bay parking and paralle
 * **Controls and dynamics** (`Simulation/Simulation.Physics.cs`): automatic, manual, or manual with a clutch that can stall the engine. The
   gamepad's stick and triggers are analog (`DriveAxes`). ABS, stability and traction control; air brakes with lag and pressure, brake heat and
   fade, and a retarder on trucks and buses. Motorcycles have a front and a rear brake, steer by leaning, and fall when the tyres let go.
-  Keys: R / V change gear, X clutch, G retarder, Space handbrake (rear brake on a motorcycle).
+  Keys: R / V change gear, X clutch, G retarder, Space handbrake (rear brake on a motorcycle). Lights: F dipped headlights,
+  T main beam (it lights the road much further and dazzles others), K hazard warning lights; the dashboard shows both, and
+  the touch controls have buttons for them.
 * **Road surface** (`Simulation/Simulation.Surface.cs`, `wwwroot/js/drive/roadfx.js`): puddles that fill in the rain and dry slowly, sand drifts from
   the chergui and loose sand on country roads, and the greasy film of the first minutes of rain, each acting on the grip and drag under each
   axle. The renderers draw the patches; the 3D view adds spray, splashes, dust plumes, tyre smoke and skid marks.
@@ -236,7 +256,9 @@ the motorway, herds and tractors, narrow mountain roads, bay parking and paralle
   driving on the left, wrong-way one-way streets, speed limits and school zones, pedestrians, following distance,
   indicators, making way for emergency vehicles, the seat belt, the pavement and collisions; and out of town:
   roundabout entry, speed and exit signal, bend speed, continuous lines, overtaking (signal, oncoming traffic,
-  moving back in, undertaking), motorway lane discipline, narrow-passage priority and animals. It also notes good decisions.
+  moving back in, undertaking), motorway lane discipline, narrow-passage priority and animals; main beam that dazzles
+  (`Simulation.Lights.cs`), hazard lights when stranded and not while driving on, bus and cycle lanes (`Simulation.Lanes.cs`),
+  level crossings and trams (`Simulation.Lines.cs`). It also notes good decisions.
   Each event links to the lesson that explains the rule.
 
 * **Live judge** (`Simulation.Judge.cs`): the finer points an examiner notes, on top of the rules above.
@@ -259,6 +281,13 @@ the motorway, herds and tractors, narrow mountain roads, bay parking and paralle
     rules (stopping, the hard shoulder, U-turns, merging and leaving), slowing past stopped vehicles, the horn (danger
     only in town, warning out of town, lights at night, no long blasts).
   * **Probationary licence** option: 90 km/h cap everywhere (art. 16).
+* **Railways, trams and reserved lanes** (`City.Rail.cs`, `Simulation.Lines.cs`, `Simulation.Lanes.cs`): now and then a country road
+  crosses a railway at a level crossing with flashing lights and half-barriers, announced by a warning sign; trains
+  come every minute or two, and the lights start about 13 s before the train. Some boulevards of the big cities carry a tram
+  down their central reservation; trams have priority at every junction they cross, brake for whatever is on the rails, and
+  other traffic waits for both. Only the line nearest the car runs (`Rail` in the frame). Some boulevards keep their outer
+  lane for buses (the rest of the traffic uses the inner one) and half the one-way streets have a cycle lane along the
+  right-hand kerb; both are painted, and the examiner faults driving in them away from a junction.
 * **A living city** (`Simulation.Traffic.cs`, `City.DistrictAt`): every settlement has a centre, a souk, residential
   quarters, an industrial zone of warehouses (bigger towns) and outskirts. Each has its own rhythm hour by hour, for cars
   and for people: rush hours in the centre, the souk packed late morning and evening, residential streets empty by day,
@@ -278,7 +307,7 @@ the motorway, herds and tractors, narrow mountain roads, bay parking and paralle
   headlights (art. 50), a speed you can stop from within what you can see (art. 11, 12) and a longer gap. The 3D view shows
   rain, blowing sand, fog, grey skies, wet shiny asphalt and lightning with thunder; the 2D map shows rain, fog and flashes.
   * Every remark names the article it comes from. `docs/code-de-la-route.md` lists the decree article by article: what
-    is checked, what is only partly checked, and what the simulation cannot check (phones, trams, level crossings, rain…).
+    is checked, what is only partly checked, and what the simulation cannot check (phones, papers, convoys…).
 
   The report rates each line of the **examiner's grid** (observation, signalling, speed and distances, position and
   lanes, junctions and priorities, car control, pedestrians and two-wheelers, safety equipment, manoeuvres) and shows the
