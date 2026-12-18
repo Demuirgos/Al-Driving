@@ -19,7 +19,7 @@ export const PORTAL_S = 28, WATER_Z = 2;   // City.PortalS; City.QuayZ - City.Wa
  *  map: region key -> what the full map shows of it (overview.js). */
 export const G = {
     N: new Map(), E: new Map(), cells: new Map(), map: new Map(), org: new Map(), places: new Map(), placeCells: new Map(),
-    block: 72, RS: 8, ringIn: 5, ringOut: 11, narrowHalf: 1.9, boxHalf: 3.5, roadHalf: 3.5, cwHalf: 1.6, sidewalk: 3,
+    block: 72, RS: 8, ringIn: 8, ringOut: 15, narrowHalf: 1.9, boxHalf: 3.5, roadHalf: 3.5, cwHalf: 1.6, sidewalk: 3,
     seed: 1, tod: 0, taxiColor: 0, signSvgs: {}, startX: 0, startY: 0,
     playerLength: 4.55, playerWidth: 1.8, playerCarModel: 0
 };
@@ -27,7 +27,7 @@ export const G = {
 export function initWorld(w) {
     G.N.clear(); G.E.clear(); G.cells.clear(); G.map.clear(); G.org.clear(); G.places.clear(); G.placeCells.clear();
     G.block = w.block ?? 72; G.RS = w.regionSize ?? 8;
-    G.ringIn = w.ringIn ?? 5; G.ringOut = w.ringOut ?? 11; G.narrowHalf = w.narrowHalf ?? 1.9;
+    G.ringIn = w.ringIn ?? 8; G.ringOut = w.ringOut ?? 15; G.narrowHalf = w.narrowHalf ?? 1.9;
     G.boxHalf = w.boxHalf ?? 3.5; G.roadHalf = w.roadHalf ?? 3.5; G.cwHalf = w.cwHalf ?? 1.6; G.sidewalk = w.sidewalk ?? 3;
     G.seed = ((w.seed ?? 1) % 1000 + 1000) % 1000; G.tod = w.tod ?? 0; G.hour = w.hour ?? [8, 13, 18, 9.5, 22.5][G.tod] ?? 13; G.taxiColor = w.taxiColor ?? 0;
     G.signSvgs = w.signSvgs ?? {}; G.startX = w.startX ?? 0; G.startY = w.startY ?? 0;

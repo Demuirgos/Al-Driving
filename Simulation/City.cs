@@ -170,9 +170,10 @@ public sealed partial class City
     public const double CrosswalkHalf = 1.6;
     public const double LightCycle = 27;
     public const double NarrowHalf = 1.9;
-    public const double RingIn = 5.0, RingOut = 11.0, RingLane = 8.0;
+    // A standard roundabout is 30 m across: a 7 m ring (wide enough for a lorry to follow) round a 16 m island.
+    public const double RingIn = 8.0, RingOut = 15.0, RingLane = 11.5;
     /// <summary>Outer radius of a large roundabout (out in the country, and where a motorway's slip road comes off).</summary>
-    public const double BigRingOut = 21.0;
+    public const double BigRingOut = 26.0;
     // A roundabout's size is its box: the ring is always one wide lane, its island fills the rest.
     public static double RingOutOf(Node n) => n.Box;
     public static double RingInOf(Node n) => n.Box - (RingOut - RingIn);
@@ -991,14 +992,14 @@ public sealed partial class City
         return HalfOf(c) + (c == Cat.Boulevard ? 4.0 : Sidewalk);
     }
 
-    /// <summary>Nothing is built on a large roundabout at a corner of block (i, j), nor right beside it.</summary>
+    /// <summary>Nothing is built on a roundabout at a corner of block (i, j), nor right beside it.</summary>
     private void ClearRings(int i, int j, List<Building> list, int from)
     {
         foreach (var (a, b) in new[] { (i, j), (i + 1, j), (i, j + 1), (i + 1, j + 1) })
         {
             var n = NodeAt(a, b);
-            if (!n.Roundabout || n.Box <= RingOut + 1) continue;
-            double clear = n.Box + 5;
+            if (!n.Roundabout) continue;
+            double clear = n.Box + (n.Box > RingOut + 1 ? 5 : Sidewalk);
             for (int k = list.Count - 1; k >= from; k--)
             {
                 var q = list[k];
