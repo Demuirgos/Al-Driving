@@ -14,7 +14,7 @@ dotnet test tests/ElDriving.Tests     # the simulation and examiner tests
 The test project compiles the simulation sources directly (no browser). It checks that the examiner marks scripted
 bad drives with the right faults (no belt, no mirror check, slow reaction to a pedestrian, a repeated fault), that the
 verdict follows the scoring rules, that an emergency stop on command is judged, and that the replay recording parses. It also
-checks that a shared drive file reads back as it was written and refuses damaged ones.
+checks that a shared drive file reads back as it was written and refuses damaged ones, and the vehicle checks' cockpit-drill rules.
 
 ## Deploy
 
@@ -73,6 +73,7 @@ version is derived from the generated asset manifest.
 | Adaptive quiz practice | `Pages/AdaptivePracticePage.razor`, `Services/ProgressService.cs` |
 | Readiness checklist, topic accuracy, and attempt history | `Pages/ProgressPage.razor`, `Services/ProgressService.cs` |
 | Live-drive quick-start guide and personalized debrief recommendation | `Components/DriveTutorial.razor`, `Pages/DrivePage.razor` |
+| Vehicle checks (`/checks`): the cockpit drill in the right order, dashboard warning lights, tyres, and the levels under the bonnet, with a reason after each answer and stars kept with the drills | `Data/VehicleChecks.cs`, `Pages/ChecksPage.razor`, `Components/CheckPicture.razor`, `Services/LocalizationChecks.cs` |
 | Share a drive: the debrief of a drive or a drill saves a `.eldrive` file (gzip of a JSON header with the examiner's remarks, then the replay recording; a finished drill also carries its ghost) to download or send from the phone's share sheet. `/replay` opens one on this device only, shows the replay and the remarks in the viewer's language, and can start the drill against the shared ghost | `Services/DriveShare.cs`, `Pages/ReplayPage.razor`, `Components/ReplayPanel.razor`, `wwwroot/js/files.js`, `Services/GhostStore.cs` |
 | Contextual content-correction links for lessons and quiz questions | `Components/ContentFeedback.razor`, `Pages/LessonPage.razor`, `Components/QuizRunner.razor` |
 | Phone layout: card lists (lessons, lesson sections, signs, drills, steps, saved items) become swipe decks; wide lesson pages keep one large scene beside the text that follows the section being read | `Components/Deck.razor`, `wwwroot/js/deck.js`, `wwwroot/js/lesson.js`, `wwwroot/css/deck.css` |

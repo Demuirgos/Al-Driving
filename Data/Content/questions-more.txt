@@ -755,6 +755,48 @@ A red light comes on: brake fluid. You…|Le voyant rouge du liquide de frein s'
 -Pump the brakes and go on|Pompez sur le frein et continuez|تضغط الفرامل مراراً وتواصل
 !A red warning light means stop.|Un voyant rouge signifie arrêt.|الضوء الأحمر التحذيري يعني قف.
 
+35
+Where do you find the right tyre pressures for your car?|Où trouvez-vous les bonnes pressions de pneus de votre voiture ?|أين تجد الضغط المناسب لعجلات سيارتك؟
++In the handbook, often also on a label in the door frame|Dans le carnet du véhicule, souvent aussi sur une étiquette dans l'encadrement de la portière|في دليل المركبة، وغالباً أيضاً على ملصق في إطار الباب
+-The maximum figure written on the tyre|Le chiffre maximum inscrit sur le pneu|الرقم الأقصى المكتوب على العجلة
+-It is the same for every car|C'est la même pour toutes les voitures|هو نفسه لجميع السيارات
+!The figure on the tyre is its maximum, not the pressure your car needs. Check with the tyres cold.|Le chiffre sur le pneu est son maximum, pas la pression qu'il faut à votre voiture. Contrôlez pneus froids.|الرقم المكتوب على العجلة هو الحد الأقصى وليس الضغط الذي تحتاجه سيارتك. افحص والعجلات باردة.
+
+36
+How do you check the engine oil level?|Comment contrôlez-vous le niveau d'huile moteur ?|كيف تفحص مستوى زيت المحرك؟
++On level ground, a few minutes after switching the engine off|Sur un sol plat, quelques minutes après avoir coupé le moteur|على أرض مستوية، بعد دقائق من إطفاء المحرك
+-With the engine running|Moteur tournant|والمحرك يعمل
+-Parked on a slope, straight after a long drive|Garé en pente, juste après un long trajet|متوقفاً في منحدر، مباشرة بعد رحلة طويلة
+!The oil must settle in the sump and the car stand level, or the dipstick reads wrong. Keep it between MIN and MAX.|L'huile doit redescendre dans le carter et la voiture être à plat, sinon la jauge ment. Gardez le niveau entre MIN et MAX.|يجب أن يعود الزيت إلى الحوض وأن تكون السيارة مستوية، وإلا كانت القراءة خاطئة. حافظ على المستوى بين MIN وMAX.
+
+37
+An amber engine warning light comes on and stays steady. You…|Le voyant orange moteur s'allume et reste fixe. Vous…|يشتعل الضوء البرتقالي للمحرك ويبقى ثابتاً. أنت…
++Drive on gently and have the car checked soon|Continuez en douceur et faites contrôler la voiture rapidement|تواصل بهدوء وتفحص السيارة قريباً
+-Stop at once in the middle of the lane|Vous arrêtez aussitôt au milieu de la voie|تقف فوراً وسط الممر
+-Ignore it while the car still drives|L'ignorez tant que la voiture roule|تتجاهله ما دامت السيارة تسير
+!Amber warns of a fault that needs a garage soon; red means stop as soon as it is safe.|L'orange signale une panne à faire réparer bientôt ; le rouge impose de s'arrêter dès que possible sans danger.|البرتقالي ينبه إلى عطل يحتاج إلى مرآب قريباً، والأحمر يعني التوقف حالما يكون ذلك آمناً.
+
+38
+Which dashboard lights only tell you that something is switched on?|Quels voyants indiquent seulement qu'un équipement est allumé ?|أي أضواء لوحة القيادة تخبرك فقط بأن شيئاً ما مشتغل؟
++The green and blue ones|Les verts et les bleus|الخضراء والزرقاء
+-The red ones|Les rouges|الحمراء
+-The amber ones|Les orange|البرتقالية
+!Green and blue show lights or indicators that are on; amber warns of a fault, red of danger.|Vert et bleu montrent des feux ou clignotants allumés ; l'orange signale une panne, le rouge un danger.|الأخضر والأزرق يبينان أضواء أو إشارات مشتغلة، والبرتقالي ينبه إلى عطل والأحمر إلى خطر.
+
+39
+Why do you set the seat before the mirrors?|Pourquoi régler le siège avant les rétroviseurs ?|لماذا تضبط المقعد قبل المرايا؟
++Moving the seat changes what the mirrors show|Bouger le siège change ce que montrent les rétroviseurs|تحريك المقعد يغير ما تظهره المرايا
+-The mirrors lock once the engine runs|Les rétroviseurs se bloquent une fois le moteur lancé|تنغلق المرايا عند تشغيل المحرك
+-It makes no difference|Cela n'a pas d'importance|لا فرق
+!Seat first, then head restraint, steering wheel and mirrors, then the belt.|D'abord le siège, puis l'appui-tête, le volant et les rétroviseurs, puis la ceinture.|المقعد أولاً، ثم مسند الرأس والمقود والمرايا، ثم الحزام.
+
+40
+You see a bulge on the sidewall of a tyre. You…|Vous voyez une hernie sur le flanc d'un pneu. Vous…|ترى انتفاخاً على جانب إحدى العجلات. أنت…
++Change the wheel before driving on|Changez la roue avant de repartir|تغير العجلة قبل مواصلة السير
+-Inflate the tyre more|Gonflez davantage le pneu|تزيد ضغط العجلة
+-Drive on below 50 km/h|Roulez sous 50 km/h|تواصل بأقل من 50 كلم/س
+!A bulge means the tyre is damaged inside and can burst at any moment.|Une hernie signifie que le pneu est abîmé à l'intérieur et peut éclater à tout moment.|الانتفاخ يعني أن العجلة متضررة من الداخل وقد تنفجر في أي لحظة.
+
 @observation
 20
 In which order do you get ready to drive?|Dans quel ordre vous installez-vous au volant ?|بأي ترتيب تستعد للسياقة؟

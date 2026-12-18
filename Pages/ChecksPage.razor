@@ -1,0 +1,264 @@
+@page "/checks"
+@inject ProgressService Progress
+@inject LocalizationService Localization
+
+<PageTitle>@T("Vehicle checks — ElDriving")</PageTitle>
+
+<div class="checks">
+    <a class="back" href="practice">@T("← All drills")</a>
+    <div class="eyebrow">@T("Practice drill") · @T("Before you set off")</div>
+
+    @switch (_phase)
+    {
+        case Phase.Intro:
+            <div class="drill-title">
+                <span class="lesson-emoji big">🧰</span>
+                <div>
+                    <h1>@T("Vehicle checks")</h1>
+                    <div class="drill-meta">
+                        <span>@Localization.Format("~{0} min", 4)</span>
+                        <span>@Localization.Format("{0} questions", VehicleChecks.TaskCount + 1)</span>
+                        <Stars Value="Progress.DrillBest(VehicleChecks.DrillId)" />
+                    </div>
+                </div>
+            </div>
+            <p class="lead">@T("A good driver checks the car before setting off: the driver's seat and mirrors, the warning lights, the tyres and the levels. Four short stations, with the reason after every answer.")</p>
+            <ol class="checks-stations">
+                <li><span class="lesson-emoji">🪑</span><div><strong>@T("The cockpit drill")</strong><p class="muted small">@T("Get ready in the driver's seat, in the right order.")</p></div></li>
+                @foreach (var s in VehicleChecks.Stations)
+                {
+                    <li><span class="lesson-emoji">@s.Emoji</span><div><strong>@T(s.Title)</strong><p class="muted small">@T(s.Intro)</p></div></li>
+                }
+            </ol>
+            <p class="muted small">@T("★★★ no mistake · ★★ up to three mistakes · ★ more than three.")</p>
+            <div class="start-bar">
+                <button class="btn btn-primary btn-lg" @onclick="Begin"><Icon Name="target" Size="18" /> @T("Start the checks")</button>
+            </div>
+            break;
+
+        case Phase.Cockpit:
+            @Header("🪑", T("The cockpit drill"), 0)
+            <p class="lead">@T("You have just got into the car. Tap the steps in the order you would do them.")</p>
+            <div class="cockpit">
+                <ol class="cockpit-order" aria-label="@T("Your order")">
+                    @for (int i = 0; i < VehicleChecks.Cockpit.Count; i++)
+                    {
+                        var step = i < _order.Count ? Step(_order[i]) : null;
+                        var broken = step is not null && _cockpitChecked && BrokenSteps.Contains(step.Id);
+                        <li class="cockpit-slot @(step is null ? "empty" : "") @(broken ? "wrong" : _cockpitChecked && step is not null ? "right" : "")">
+                            <span class="cockpit-n">@(i + 1)</span>
+                            <span>@(step is null ? "" : T(step.Text))</span>
+                        </li>
+                    }
+                </ol>
+                @if (!_cockpitChecked)
+                {
+                    <div class="cockpit-pool" role="group" aria-label="@T("Steps to place")">
+                        @foreach (var step in _pool.Where(s => !_order.Contains(s.Id)))
+                        {
+                            <button type="button" class="btn cockpit-step" @onclick="() => _order.Add(step.Id)">@T(step.Text)</button>
+                        }
+                    </div>
+                    <div class="row gap wrap">
+                        <button class="btn btn-ghost" disabled="@(_order.Count == 0)" @onclick="() => _order.RemoveAt(_order.Count - 1)">@T("Undo")</button>
+                        <button class="btn btn-primary" disabled="@(_order.Count < VehicleChecks.Cockpit.Count)" @onclick="CheckCockpit">@T("Check my order")</button>
+                    </div>
+                }
+                else
+                {
+                    var broken = VehicleChecks.Broken(_order).ToList();
+                    <div class="check-feedback @(broken.Count == 0 ? "right" : "wrong")" role="status">
+                        <strong>@(broken.Count == 0 ? T("Right: a safe order.") : Localization.Format(broken.Count == 1 ? "{0} step out of order" : "{0} steps out of order", broken.Count))</strong>
+                        @if (broken.Count > 0)
+                        {
+                            <ul>@foreach (var r in broken) { <li>@T(r.Why)</li> }</ul>
+                        }
+                        <p class="muted small">@T("A good order: doors, seat, head restraint, steering wheel, mirrors, belt, handbrake and neutral, then the engine.")</p>
+                    </div>
+                    <button class="btn btn-primary btn-lg" @onclick="NextStation">@T("Next station")</button>
+                }
+            </div>
+            break;
+
+        case Phase.Station:
+            var station = VehicleChecks.Stations[_station];
+            var task = station.Tasks[_task];
+            @Header(station.Emoji, T(station.Title), 1 + VehicleChecks.Stations.Take(_station).Sum(s => s.Tasks.Length) + _task)
+            @if (_task == 0) { <p class="muted">@T(station.Intro)</p> }
+            <div class="check-task">
+                <CheckPicture Name="@task.Picture" Label="@T(PictureLabel(task.Picture))" />
+                <div class="check-body">
+                    <h2 class="quiz-q">@T(task.Question)</h2>
+                    <div class="options">
+                        @for (int i = 0; i < _shuffle.Length; i++)
+                        {
+                            int idx = _shuffle[i], place = i;
+                            var state = _picked < 0 ? "" : idx == 0 ? "correct" : idx == _picked ? "wrong" : "dim";
+                            <button type="button" class="option @state" disabled="@(_picked >= 0)" @onclick="() => Pick(idx)">
+                                <span class="option-letter">@((char)('A' + place))</span>
+                                <span>@T(task.Choices[idx])</span>
+                            </button>
+                        }
+                    </div>
+                    @if (_picked >= 0)
+                    {
+                        <div class="check-feedback @(_picked == 0 ? "right" : "wrong")" role="status">
+                            <strong>@(_picked == 0 ? T("Right.") : T("Not quite."))</strong>
+                            <p>@T(task.Explain)</p>
+                        </div>
+                        <button class="btn btn-primary btn-lg" @onclick="NextTask">@(IsLast ? T("See my result") : T("Next"))</button>
+                    }
+                </div>
+            </div>
+            break;
+
+        case Phase.Done:
+            var stars = VehicleChecks.Stars(_mistakes);
+            <div class="report drill-report">
+                <div class="report-head drill-head @(stars == 3 ? "pass" : "fail")">
+                    <div class="drill-stars-big"><Stars Value="stars" /></div>
+                    <div>
+                        <h1>@T(stars == 3 ? "Ready to go" : stars == 2 ? "Nearly there" : "Not yet")</h1>
+                        <p class="lead">@(_mistakes == 0 ? T("No mistake: you know your car.") : Localization.Format(_mistakes == 1 ? "{0} mistake" : "{0} mistakes", _mistakes))</p>
+                    </div>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat @(_cockpitBroken > 0 ? "bad" : "")"><div class="stat-v">@(_cockpitBroken == 0 ? "✓" : _cockpitBroken.ToString())</div><div class="stat-k">@T("The cockpit drill")</div></div>
+                    @for (int i = 0; i < VehicleChecks.Stations.Count; i++)
+                    {
+                        var s = VehicleChecks.Stations[i];
+                        int wrong = _missed.Count(m => m.Station == i);
+                        <div class="stat @(wrong > 0 ? "bad" : "")"><div class="stat-v">@(s.Tasks.Length - wrong) / @s.Tasks.Length</div><div class="stat-k">@s.Emoji @T(s.Title)</div></div>
+                    }
+                </div>
+                @if (_missed.Count > 0)
+                {
+                    <h2>@T("To remember")</h2>
+                    <div class="timeline">
+                        @foreach (var (si, t) in _missed)
+                        {
+                            <div class="tl-item sev-minor check-missed">
+                                <CheckPicture Name="@t.Picture" Label="@T(PictureLabel(t.Picture))" />
+                                <div class="tl-body">
+                                    <div class="tl-title">@T(t.Question)</div>
+                                    <div class="tl-detail"><strong>@T(t.Choices[0])</strong> — @T(t.Explain)</div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                <div class="row gap report-actions">
+                    <button class="btn btn-primary btn-lg" @onclick="Begin">@T("Try again")</button>
+                    <a class="btn btn-ghost btn-lg" href="drive?drill=observation">@T("Now move off: Look before you go")</a>
+                    <a class="btn btn-ghost btn-lg" href="practice">@T("All drills")</a>
+                </div>
+            </div>
+            break;
+    }
+</div>
+
+@code {
+    private enum Phase { Intro, Cockpit, Station, Done }
+
+    private Phase _phase = Phase.Intro;
+    private List<CockpitStep> _pool = new();
+    private readonly List<string> _order = new();
+    private bool _cockpitChecked;
+    private int _cockpitBroken;
+    private int _station, _task, _picked = -1, _mistakes;
+    private int[] _shuffle = Array.Empty<int>();
+    private readonly List<(int Station, CheckTask Task)> _missed = new();
+
+    private static int Total => 1 + VehicleChecks.TaskCount;
+    private bool IsLast => _station == VehicleChecks.Stations.Count - 1 && _task == VehicleChecks.Stations[_station].Tasks.Length - 1;
+    private static CockpitStep? Step(string id) => VehicleChecks.Cockpit.FirstOrDefault(s => s.Id == id);
+    private HashSet<string> BrokenSteps => VehicleChecks.Broken(_order).SelectMany(r => new[] { r.First, r.Then }).ToHashSet();
+
+    private void Begin()
+    {
+        _pool = VehicleChecks.Cockpit.OrderBy(_ => Random.Shared.Next()).ToList();
+        _order.Clear();
+        _cockpitChecked = false;
+        _cockpitBroken = _mistakes = 0;
+        _station = _task = 0;
+        _missed.Clear();
+        _phase = Phase.Cockpit;
+    }
+
+    private void CheckCockpit()
+    {
+        _cockpitChecked = true;
+        _cockpitBroken = VehicleChecks.Broken(_order).Count();
+        _mistakes += _cockpitBroken;
+    }
+
+    private void NextStation()
+    {
+        _station = _task = 0;
+        StartTask();
+        _phase = Phase.Station;
+    }
+
+    private void StartTask()
+    {
+        _picked = -1;
+        _shuffle = Enumerable.Range(0, VehicleChecks.Stations[_station].Tasks[_task].Choices.Length).OrderBy(_ => Random.Shared.Next()).ToArray();
+    }
+
+    private void Pick(int idx)
+    {
+        if (_picked >= 0) return;
+        _picked = idx;
+        if (idx != 0)
+        {
+            _mistakes++;
+            _missed.Add((_station, VehicleChecks.Stations[_station].Tasks[_task]));
+        }
+    }
+
+    private async Task NextTask()
+    {
+        if (IsLast)
+        {
+            _phase = Phase.Done;
+            await Progress.RecordDrillAsync(VehicleChecks.DrillId, VehicleChecks.Stars(_mistakes));
+            return;
+        }
+        if (++_task >= VehicleChecks.Stations[_station].Tasks.Length) { _station++; _task = 0; }
+        StartTask();
+    }
+
+    private RenderFragment Header(string emoji, string title, int done) => __builder =>
+    {
+        <div class="checks-head">
+            <h1><span class="lesson-emoji">@emoji</span> @title</h1>
+            <span class="pill">@Localization.Format("Question {0} / {1}", done + 1, Total)</span>
+        </div>
+        <div class="progress-bar"><div style="width:@(done * 100 / Total)%"></div></div>
+    };
+
+    /// <summary>What each picture shows, for screen readers: what a sighted learner sees, never the answer.</summary>
+    private static string PictureLabel(string picture) => picture switch
+    {
+        "light-oil" => "A red light shaped like an oil can with a drop",
+        "light-coolant" => "A red light: a thermometer above waves",
+        "light-brake" => "A red light: an exclamation mark in a circle between two arcs",
+        "light-battery" => "A red light shaped like a battery",
+        "light-engine" => "An amber light shaped like an engine",
+        "light-abs" => "An amber light: the letters ABS in a circle between two arcs",
+        "light-tyres" => "An amber light: an exclamation mark inside the outline of a tyre",
+        "light-main-beam" => "A blue light: a headlamp with straight beams",
+        "light-dipped" => "A green light: a headlamp with beams pointing down",
+        "tyre-tread" => "Close-up of a tyre's tread and its grooves",
+        "tyre-bulge" => "A wheel with a bulge on the side of its tyre",
+        "tyre-pressure" => "A tyre pressure gauge and the label in the door frame",
+        "tyre-uneven" => "A tyre tread worn more on one edge",
+        "dipstick-low" => "The engine oil dipstick",
+        "coolant-hot" => "The coolant reservoir of a hot engine",
+        "brake-fluid-low" => "The brake fluid reservoir",
+        "brake-lights" => "The back of a car and its reflection in a shop window",
+        _ => "",
+    };
+
+    private string T(string source) => Localization.Translate(source);
+}

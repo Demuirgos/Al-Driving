@@ -1895,6 +1895,36 @@ html[data-theme="light"] .examday-picture img { background: #dfe8e4; }
 .tl-seek { cursor: pointer; }
 .tl-seek:hover { border-color: var(--accent-line); }
 
+/* ------------------------------------------------------------------ vehicle checks (/checks) */
+.checks { max-width: 920px; }
+.checks-stations { list-style: none; padding: 0; margin: 1.2rem 0; display: grid; gap: .6rem; }
+.checks-stations li { display: flex; gap: .9rem; align-items: flex-start; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
+.checks-stations p { margin: .2rem 0 0; }
+.checks-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.checks-head h1 { margin: .2rem 0 .6rem; font-size: 1.5rem; }
+.cockpit { display: grid; gap: 1rem; }
+.cockpit-order { list-style: none; padding: 0; margin: 0; display: grid; gap: .45rem; }
+.cockpit-slot { display: flex; align-items: center; gap: .75rem; min-height: 48px; padding: .5rem .8rem; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface-2); }
+.cockpit-slot.empty { border-style: dashed; background: transparent; }
+.cockpit-slot.right { border-color: var(--accent-line); }
+.cockpit-slot.wrong { border-color: var(--red); background: rgba(248, 113, 113, .08); }
+.cockpit-n { width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 8px; background: var(--surface-3); color: var(--accent); font-family: var(--mono); font-weight: 700; }
+.cockpit-pool { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: .5rem; }
+.cockpit-step { text-align: start; justify-content: flex-start; white-space: normal; min-height: 48px; }
+.check-task { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 1.4rem; align-items: start; margin-top: .6rem; }
+.check-picture { width: 100%; height: auto; display: block; border-radius: 14px; }
+.check-light { max-width: 200px; margin-inline: auto; }
+.check-feedback { padding: .85rem 1rem; border-radius: 12px; margin: 0 0 1rem; color: var(--ink-2); }
+.check-feedback.right { background: rgba(94, 230, 184, .08); border: 1px solid rgba(94, 230, 184, .3); }
+.check-feedback.wrong { background: rgba(248, 113, 113, .08); border: 1px solid rgba(248, 113, 113, .3); }
+.check-feedback p, .check-feedback ul { margin: .4rem 0 0; }
+.check-missed { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: .9rem; align-items: start; }
+.check-missed .check-light { max-width: 96px; }
+@media (max-width: 720px) {
+    .check-task { grid-template-columns: 1fr; }
+    .check-light { max-width: 150px; }
+}
+
 /* ------------------------------------------------------------------ sharing a drive, and the shared-drive viewer (/replay) */
 .share-drive { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin: 1rem 0; }
 .share-drive p { margin: .25rem 0 0; max-width: 62ch; }

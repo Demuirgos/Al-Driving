@@ -1,0 +1,183 @@
+@* The pictures of the vehicle checks (Data/VehicleChecks.cs): dashboard lights, tyres and what is under the bonnet, drawn
+   as SVG so they work offline and in every theme. Nothing in them gives the answer away in words. *@
+
+@if (Name.StartsWith("light-"))
+{
+    <svg class="check-picture check-light" viewBox="0 0 100 100" role="img" aria-label="@Label">
+        <rect x="2" y="2" width="96" height="96" rx="18" fill="#0d1117" />
+        <g fill="none" stroke="@LightColour" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 4px @LightColour)">
+            @switch (Name)
+            {
+                case "light-oil":
+                    <path d="M16 52 h36 l12 -7 h18 l-20 24 H16 z" />
+                    <path d="M28 52 v-7 h14 v7" />
+                    <path d="M86 56 q-5 7 0 10 q5 -3 0 -10 z" fill="@LightColour" stroke-width="2" />
+                    break;
+                case "light-coolant":
+                    <rect x="44" y="16" width="12" height="40" rx="6" />
+                    <circle cx="50" cy="62" r="8" fill="@LightColour" />
+                    <path d="M58 26 h10 M58 36 h10 M58 46 h10" stroke-width="4" />
+                    <path d="M16 80 q8 -6 17 0 t17 0 t17 0 t17 0" stroke-width="4" />
+                    break;
+                case "light-brake":
+                    <circle cx="50" cy="50" r="22" />
+                    <path d="M50 37 v15" stroke-width="6" />
+                    <circle cx="50" cy="61" r="3.5" fill="@LightColour" stroke="none" />
+                    <path d="M20 30 a30 30 0 0 0 0 40 M80 30 a30 30 0 0 1 0 40" />
+                    break;
+                case "light-battery":
+                    <rect x="16" y="34" width="68" height="40" rx="4" />
+                    <path d="M26 34 v-7 h12 v7 M62 34 v-7 h12 v7" />
+                    <path d="M26 54 h12 M32 48 v12 M62 54 h12" />
+                    break;
+                case "light-engine":
+                    <path d="M20 42 h8 v-6 h26 v6 h10 l6 6 h6 v-6 h6 v28 h-6 v-6 h-6 l-6 8 H34 l-6 -6 h-8 z" />
+                    <path d="M14 50 v14 M14 57 h6" />
+                    <path d="M38 36 v-6 h12 v6" />
+                    break;
+                case "light-abs":
+                    <circle cx="50" cy="50" r="24" />
+                    <g><text x="50" y="57" text-anchor="middle" font-size="19" font-weight="700" font-family="system-ui, sans-serif" fill="@LightColour" stroke="none">ABS</text></g>
+                    <path d="M18 28 a32 32 0 0 0 0 44 M82 28 a32 32 0 0 1 0 44" />
+                    break;
+                case "light-tyres":
+                    <path d="M26 24 q-6 20 0 40 q4 12 24 12 q20 0 24 -12 q6 -20 0 -40" />
+                    <path d="M30 82 l4 -6 M42 84 l2 -7 M58 84 l-2 -7 M70 82 l-4 -6" stroke-width="4" />
+                    <path d="M50 34 v18" stroke-width="6" />
+                    <circle cx="50" cy="62" r="3.5" fill="@LightColour" stroke="none" />
+                    break;
+                case "light-main-beam":
+                    <path d="M52 28 q26 0 26 22 q0 22 -26 22 z" />
+                    <path d="M16 34 h26 M16 45 h26 M16 56 h26 M16 67 h26" />
+                    break;
+                case "light-dipped":
+                    <path d="M52 28 q26 0 26 22 q0 22 -26 22 z" />
+                    <path d="M42 30 l-24 8 M42 42 l-24 8 M42 54 l-24 8 M42 66 l-24 8" />
+                    break;
+            }
+        </g>
+    </svg>
+}
+else
+{
+    <svg class="check-picture check-scene" viewBox="0 0 320 180" role="img" aria-label="@Label">
+        <rect width="320" height="180" rx="14" fill="#1c2430" />
+        @switch (Name)
+        {
+            case "tyre-tread":
+                @* Close-up of the tread: the wear bars in the grooves are level with the rubber. *@
+                <rect x="50" y="18" width="220" height="144" rx="10" fill="#2e333b" />
+                @foreach (var x in new[] { 92, 152, 212 })
+                {
+                    <rect x="@x" y="18" width="16" height="144" fill="#121519" />
+                    <rect x="@x" y="82" width="16" height="16" fill="#2e333b" />
+                }
+                <path d="M234 128 L216 98" stroke="#ffb000" stroke-width="3" fill="none" marker-end="url(#arrow-amber)" />
+                <circle cx="220" cy="90" r="17" fill="none" stroke="#ffb000" stroke-width="3" />
+                <path d="M56 40 h28 M56 60 h28 M116 40 h28 M116 120 h28 M176 60 h28 M176 140 h28 M236 40 h28" stroke="#3a4049" stroke-width="3" />
+                break;
+            case "tyre-bulge":
+                <circle cx="160" cy="90" r="70" fill="#2a2e35" />
+                <ellipse cx="226" cy="70" rx="18" ry="24" fill="#2a2e35" />
+                <circle cx="160" cy="90" r="40" fill="#8b949e" />
+                <circle cx="160" cy="90" r="12" fill="#5d6670" />
+                @foreach (var a in new[] { 0, 72, 144, 216, 288 })
+                {
+                    var r = a * Math.PI / 180;
+                    <circle cx="@(160 + 24 * Math.Cos(r))" cy="@(90 + 24 * Math.Sin(r))" r="4" fill="#3b424b" />
+                }
+                <circle cx="224" cy="70" r="32" fill="none" stroke="#ff3b30" stroke-width="3" stroke-dasharray="6 5" />
+                break;
+            case "tyre-pressure":
+                @* A gauge on the valve, and the label in the door frame. *@
+                <circle cx="104" cy="96" r="62" fill="#2a2e35" />
+                <circle cx="104" cy="96" r="34" fill="#8b949e" />
+                <rect x="140" y="54" width="10" height="26" rx="3" fill="#121519" transform="rotate(30 145 67)" />
+                <circle cx="176" cy="44" r="24" fill="#e8eef0" stroke="#5d6670" stroke-width="3" />
+                <path d="M176 44 l12 -12" stroke="#d62828" stroke-width="3" stroke-linecap="round" />
+                <path d="M160 52 a18 18 0 0 1 32 0" fill="none" stroke="#5d6670" stroke-width="2" />
+                <rect x="222" y="96" width="76" height="62" rx="6" fill="#f4f1e8" />
+                <path d="M232 110 h56 M232 122 h40 M232 134 h56 M232 146 h32" stroke="#6b7480" stroke-width="4" stroke-linecap="round" />
+                <path d="M214 86 v84" stroke="#4b5563" stroke-width="6" />
+                break;
+            case "tyre-uneven":
+                <rect x="50" y="18" width="220" height="144" rx="10" fill="#2e333b" />
+                <rect x="50" y="18" width="76" height="144" rx="10" fill="#4a505a" />
+                @foreach (var x in new[] { 152, 212 })
+                {
+                    <rect x="@x" y="18" width="16" height="144" fill="#121519" />
+                }
+                <rect x="104" y="18" width="10" height="144" fill="#383d45" />
+                <path d="M56 40 l60 0 M56 90 l60 0 M56 140 l60 0" stroke="#5a616c" stroke-width="2" stroke-dasharray="4 6" />
+                <rect x="46" y="14" width="84" height="152" rx="12" fill="none" stroke="#ffb000" stroke-width="3" stroke-dasharray="7 5" />
+                break;
+            case "dipstick-low":
+                @* The dipstick laid flat: the oil film stops short of the MIN mark. *@
+                <rect x="20" y="84" width="280" height="10" rx="5" fill="#b8c0c8" />
+                <circle cx="24" cy="89" r="14" fill="#f4b400" />
+                <rect x="170" y="80" width="120" height="18" rx="4" fill="#cfd6dd" />
+                <path d="M196 74 v30 M262 74 v30" stroke="#1c2430" stroke-width="3" />
+                <g><text x="196" y="66" text-anchor="middle" font-size="15" font-weight="700" fill="#e8eef0" font-family="system-ui, sans-serif">MIN</text></g>
+                <g><text x="262" y="66" text-anchor="middle" font-size="15" font-weight="700" fill="#e8eef0" font-family="system-ui, sans-serif">MAX</text></g>
+                <rect x="276" y="80" width="18" height="18" rx="4" fill="#8a5a12" opacity=".9" />
+                <path d="M196 120 v-10" stroke="#ff6b6b" stroke-width="3" />
+                break;
+            case "coolant-hot":
+                <rect x="96" y="58" width="128" height="96" rx="14" fill="rgba(200,230,255,.18)" stroke="#9fb3c8" stroke-width="3" />
+                <rect x="99" y="104" width="122" height="47" rx="10" fill="#e0559a" opacity=".75" />
+                <rect x="136" y="38" width="48" height="22" rx="6" fill="#3d8bfd" />
+                <path d="M146 32 q-8 -10 0 -20 M160 32 q-8 -10 0 -20 M174 32 q-8 -10 0 -20" stroke="#e8eef0" stroke-width="3" fill="none" stroke-linecap="round" opacity=".85" />
+                <g transform="translate(252 60)">
+                    <rect x="-6" y="0" width="12" height="50" rx="6" fill="none" stroke="#ff3b30" stroke-width="4" />
+                    <rect x="-2" y="18" width="4" height="34" fill="#ff3b30" />
+                    <circle cx="0" cy="60" r="11" fill="#ff3b30" />
+                </g>
+                break;
+            case "brake-fluid-low":
+                <rect x="106" y="40" width="108" height="116" rx="12" fill="rgba(240,230,170,.12)" stroke="#c9c19a" stroke-width="3" />
+                <rect x="109" y="122" width="102" height="31" rx="9" fill="#d9c27a" opacity=".8" />
+                <rect x="134" y="24" width="52" height="18" rx="5" fill="#f4b400" />
+                <path d="M100 76 h26 M100 108 h26" stroke="#e8eef0" stroke-width="3" />
+                <g><text x="92" y="81" text-anchor="end" font-size="14" font-weight="700" fill="#e8eef0" font-family="system-ui, sans-serif">MAX</text></g>
+                <g><text x="92" y="113" text-anchor="end" font-size="14" font-weight="700" fill="#e8eef0" font-family="system-ui, sans-serif">MIN</text></g>
+                <g transform="translate(250 90)" fill="none" stroke="#ffb000" stroke-width="4" stroke-linecap="round">
+                    <circle r="16" />
+                    <path d="M-24 -14 a22 22 0 0 0 0 28 M24 -14 a22 22 0 0 1 0 28" />
+                    <path d="M0 -8 v9" />
+                </g>
+                break;
+            case "brake-lights":
+                @* The back of the car, and its red brake lights mirrored in the shop window behind it. *@
+                <rect x="0" y="0" width="320" height="80" fill="#24303d" />
+                <rect x="40" y="10" width="240" height="62" rx="4" fill="#2d3c4d" stroke="#4b5d70" stroke-width="3" />
+                <rect x="96" y="24" width="128" height="34" rx="8" fill="#344457" />
+                <rect x="104" y="30" width="22" height="12" rx="3" fill="#ff3b30" opacity=".7" />
+                <rect x="194" y="30" width="22" height="12" rx="3" fill="#ff3b30" opacity=".7" />
+                <rect x="70" y="96" width="180" height="70" rx="12" fill="#e8eef0" />
+                <rect x="96" y="80" width="128" height="30" rx="10" fill="#c9d2da" />
+                <rect x="78" y="112" width="34" height="18" rx="4" fill="#ff3b30" style="filter:drop-shadow(0 0 6px #ff3b30)" />
+                <rect x="208" y="112" width="34" height="18" rx="4" fill="#ff3b30" style="filter:drop-shadow(0 0 6px #ff3b30)" />
+                <rect x="138" y="138" width="44" height="14" rx="2" fill="#f4d35e" />
+                break;
+        }
+        <defs>
+            <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                <path d="M0 0 L10 5 L0 10 z" fill="#ffb000" />
+            </marker>
+        </defs>
+    </svg>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    /// <summary>What the picture shows, for screen readers (already translated, and never the answer).</summary>
+    [Parameter] public string Label { get; set; } = "";
+
+    private string LightColour => Name switch
+    {
+        "light-oil" or "light-coolant" or "light-brake" or "light-battery" => "#ff3b30",
+        "light-engine" or "light-abs" or "light-tyres" => "#ffb000",
+        "light-main-beam" => "#3d8bfd",
+        _ => "#34c759",
+    };
+}
