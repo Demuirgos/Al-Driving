@@ -1,0 +1,89 @@
+@* Progress lives in this browser only: download it, bring it back, or start over. *@
+@inject ProgressService Progress
+@inject LocalizationService Localization
+@inject IJSRuntime JS
+
+<section class="card backup-settings" aria-labelledby="backup-title">
+    <h2 id="backup-title">@T("Your progress")</h2>
+    <p class="muted">@T("Your progress is stored only in this browser. Clearing the browser's data erases it: download a backup to keep it or to move it to another device.")</p>
+
+    <div class="row gap wrap">
+        <button type="button" class="btn btn-primary" @onclick="Download">@T("Download a backup")</button>
+        <label class="btn btn-outline backup-file">
+            @T("Restore a backup…")
+            <InputFile OnChange="Read" accept=".json,application/json" />
+        </label>
+        <button type="button" class="btn btn-ghost" @onclick="AskReset">@T("Erase my progress…")</button>
+    </div>
+
+    @if (_backup is { Progress: { } p } backup)
+    {
+        <div class="backup-confirm" role="alertdialog" aria-labelledby="restore-title">
+            <strong id="restore-title">@Localization.Format("Backup of {0}", backup.Saved.ToString("f"))</strong>
+            <p>@Localization.Format("{0} lessons read, {1} mock exams, {2} drives. Restoring it replaces the progress of this browser.", p.LessonsRead.Count, p.Exams.Count, p.Drives.Count)</p>
+            <div class="row gap wrap">
+                <button type="button" class="btn btn-primary" @onclick="Restore">@T("Replace my progress")</button>
+                <button type="button" class="btn btn-ghost" @onclick="Cancel">@T("Cancel")</button>
+            </div>
+        </div>
+    }
+    @if (_resetting)
+    {
+        <div class="backup-confirm" role="alertdialog" aria-labelledby="reset-title">
+            <strong id="reset-title">@T("Erase all progress in this browser?")</strong>
+            <p>@T("Lessons read, quiz and exam results, drives, saved items and notes will be lost. This cannot be undone without a backup.")</p>
+            <div class="row gap wrap">
+                <button type="button" class="btn btn-danger" @onclick="Reset">@T("Erase everything")</button>
+                <button type="button" class="btn btn-ghost" @onclick="Cancel">@T("Cancel")</button>
+            </div>
+        </div>
+    }
+    @if (_message.Length > 0)
+    {
+        <p class="small" role="status">@T(_message)</p>
+    }
+</section>
+
+@code {
+    private const long MaxSize = 5 * 1024 * 1024;
+    private ProgressBackup? _backup;
+    private bool _resetting;
+    private string _message = "";
+    private string T(string source) => Localization.Translate(source);
+
+    private void Cancel() { _backup = null; _resetting = false; _message = ""; }
+    private void AskReset() { Cancel(); _resetting = true; }
+
+    private async Task Download()
+    {
+        Cancel();
+        try
+        {
+            await JS.InvokeVoidAsync("elDrivingFiles.download", $"eldriving-{DateTime.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)}.json", Progress.Export());
+            _message = "Backup downloaded.";
+        }
+        catch (JSException) { _message = "The backup could not be downloaded."; }
+    }
+
+    private async Task Read(InputFileChangeEventArgs e)
+    {
+        Cancel();
+        try
+        {
+            using var reader = new StreamReader(e.File.OpenReadStream(MaxSize));
+            _backup = ProgressService.ReadBackup(await reader.ReadToEndAsync());
+        }
+        catch (Exception error) when (error is IOException or JSException) { }
+        if (_backup is null) _message = "This file is not an ElDriving backup. Nothing was changed.";
+    }
+
+    private Task Restore() { var backup = _backup!; return Apply(() => Progress.RestoreAsync(backup), "Backup restored."); }
+    private Task Reset() => Apply(Progress.ResetAsync, "Progress erased.");
+
+    private async Task Apply(Func<Task> change, string done)
+    {
+        Cancel();
+        try { await change(); _message = done; }
+        catch (JSException) { _message = "This browser did not allow the change to be saved."; }
+    }
+}
