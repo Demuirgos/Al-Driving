@@ -427,7 +427,7 @@
                     <div>
                         <h1>@(passed ? T("Passed") : finished ? T("Not passed") : T("Drive ended early"))</h1>
                         <p class="lead">
-                            @if (!finished) { <text>@T("You didn't reach the destination.") </text> }
+                            @if (!finished) { @(T("You didn't reach the destination.") + " ") }
                             @Localization.Format("{0} eliminatory · {1} serious · {2} minor faults · {3} good decisions — {4} m in {5}.",
                                 Count(Severity.Eliminatory), Count(Severity.Serious), Count(Severity.Minor),
                                 Count(Severity.Pass), _sim.DistanceDriven.ToString("0"), FormatTime(_sim.Time))
@@ -933,9 +933,9 @@
                     <div class="eyebrow">@T("Drill debrief") · @d.Emoji @T(d.Title)</div>
                     <h1>@T(StarsHeadline(stars, done))</h1>
                     <p class="lead">
-                        @if (!_sim.Finished) { <text>@T("You stopped before the end of the drill.") </text> }
-                        else if (!done) { <text>@T("Time ran out before the end of the drill.") </text> }
-                        @if (d.Reps > 0) { <text>@Localization.Format("{0} of {1} situations · ", Math.Min(_sim.DrillDone, d.Reps), d.Reps) </text> }
+                        @if (!_sim.Finished) { @(T("You stopped before the end of the drill.") + " ") }
+                        else if (!done) { @(T("Time ran out before the end of the drill.") + " ") }
+                        @if (d.Reps > 0) { @(Localization.Format("{0} of {1} situations · ", Math.Min(_sim.DrillDone, d.Reps), d.Reps) + " ") }
                         @T(focusFaults == 0 ? "no fault" : focusFaults == 1 ? "1 fault" : "faults") @T("on the concept") · @FormatTime(_sim.Time)
                     </p>
                     <p class="muted small">
