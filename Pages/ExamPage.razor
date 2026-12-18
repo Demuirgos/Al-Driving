@@ -12,8 +12,17 @@
         <div>
             <p class="lead">
                 @T("Modelled on the Moroccan theory test:") <strong>@Localization.Format("{0} questions", Count)</strong> @T("drawn from every lesson, about")
-                <strong>30 seconds</strong> @T("each, and you need") <strong>@Localization.Format("{0} correct answers", PassMark)</strong> @T("to pass. Answers are revealed at the end.")
+                <strong>@Localization.Format("{0} seconds", _seconds)</strong> @T("each, and you need") <strong>@Localization.Format("{0} correct answers", PassMark)</strong> @T("to pass. Answers are revealed at the end.")
             </p>
+            <LicencePicker OnPicked="StateHasChanged" />
+            <label class="field exam-pace">
+                <span>@T("Time per question")</span>
+                <select @bind="_seconds">
+                    <option value="30">@Localization.Format("{0} seconds", 30)</option>
+                    <option value="60">@Localization.Format("{0} seconds", 60)</option>
+                </select>
+                <small class="muted">@T("NARSA publishes the number of questions and the pass mark, but not the time limit: ask your driving school which pace to expect. The balance of topics is this app's own.")</small>
+            </label>
             <button class="btn btn-primary btn-lg" @onclick="Start">@T("Start the exam")</button>
         </div>
         <LessonIllustration LessonId="priorities" Title="@T("Mock theory exam")" Eager="true" />
@@ -23,18 +32,18 @@
     {
         <h2>@T("Previous attempts")</h2>
         <div class="table-wrap"><table class="table">
-            <tr><th>@T("Date")</th><th>@T("Score")</th><th>@T("Result")</th></tr>
+            <tr><th>@T("Date")</th><th>@T("Licence")</th><th>@T("Score")</th><th>@T("Result")</th></tr>
             @foreach (var e in Progress.Data.Exams.AsEnumerable().Reverse().Take(10))
             {
-                <tr><td>@e.Date.ToString("g")</td><td>@e.Correct / @e.Total</td>
-                    <td><span class="pill @(e.Correct >= PassMark ? "pill-ok" : "pill-danger")">@(e.Correct >= PassMark ? T("Pass") : T("Fail"))</span></td></tr>
+                <tr><td>@e.Date.ToString("g")</td><td>@e.Licence</td><td>@e.Correct / @e.Total</td>
+                    <td><span class="pill @(e.Correct >= ExamRules.PassMark(e.Total) ? "pill-ok" : "pill-danger")">@(e.Correct >= ExamRules.PassMark(e.Total) ? T("Pass") : T("Fail"))</span></td></tr>
             }
         </table></div>
     }
 }
 else
 {
-    <QuizRunner Items="_items" ExamMode="true" PassPercent="80" SecondsPerQuestion="30"
+    <QuizRunner Items="_items" ExamMode="true" PassCount="PassMark" SecondsPerQuestion="_seconds"
                 OnFinished="Finished" OnRestart="Draw" OnTopicResults="CaptureTopicResults">
         @if (_topicResults.Count > 0)
         {
@@ -66,21 +75,22 @@ else
 
 @code {
     private string T(string source) => Localization.Translate(source);
-    private int Count => Math.Min(40, Questions.All.Count);
-    private int PassMark => (int)Math.Ceiling(Count * 0.8);
+    private int _seconds = 30;
+    private int Count => ExamRules.Count(Progress.Data.Licence);
+    private int PassMark => ExamRules.PassMark(Count);
     private bool _started;
     private List<Question> _items = new();
     private List<ExamTopicResult> _topicResults = new();
 
     private void Start() { Draw(); _started = true; }
 
-    private void Draw() => _items = Questions.All.OrderBy(_ => Random.Shared.Next()).Take(Count).ToList();
+    private void Draw() => _items = ExamRules.Draw(Progress.Data.Licence, Progress.TimesSeen);
 
     private async Task Finished((int correct, int total) r) => await Progress.RecordExamAsync(r.correct, r.total);
 
     private void CaptureTopicResults(Dictionary<string, (int Correct, int Total)> results)
     {
-        _topicResults = Lessons.All
+        _topicResults = Progress.Course
             .Where(lesson => results.ContainsKey(lesson.Id))
             .Select(lesson =>
             {

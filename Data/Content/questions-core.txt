@@ -1,0 +1,731 @@
+@basics
+1
+Which law is the Moroccan Highway Code?|Quelle loi constitue le Code de la route marocain ?|ما هو القانون الذي يشكل مدونة السير المغربية؟
++Law 52-05|La loi 52-05|القانون 52-05
+-Law 18-00|La loi 18-00|القانون 18-00
+-Law 31-08|La loi 31-08|القانون 31-08
+!Law n° 52-05 on the Highway Code has been in force since October 2010.|La loi n° 52-05 portant Code de la route est en vigueur depuis octobre 2010.|القانون رقم 52-05 المتعلق بمدونة السير معمول به منذ أكتوبر 2010.
+
+2
+On which side of the road do you drive in Morocco?|De quel côté de la route circule-t-on au Maroc ?|على أي جانب من الطريق نسير في المغرب؟
++On the right|À droite|على اليمين
+-On the left|À gauche|على اليسار
+-On either side, if the road is empty|Des deux côtés, si la route est vide|على أي جانب إذا كانت الطريق خالية
+-In the centre|Au centre|في الوسط
+!You drive on the right and overtake on the left.|On circule à droite et on dépasse à gauche.|نسير على اليمين ونتجاوز من اليسار.
+
+3
+Which of these documents is NOT required to drive a private car?|Lequel de ces documents n'est PAS exigé pour conduire une voiture particulière ?|أي من هذه الوثائق غير مطلوب لسياقة سيارة خاصة؟
++Birth certificate|L'acte de naissance|عقد الازدياد
+-Driving licence|Le permis de conduire|رخصة السياقة
+-Registration certificate (carte grise)|La carte grise|البطاقة الرمادية
+-Insurance certificate|L'attestation d'assurance|شهادة التأمين
+!You must carry your licence, the registration certificate (carte grise), the insurance certificate and the technical-inspection certificate when applicable.|Il faut avoir le permis, la carte grise, l'attestation d'assurance et, s'il y a lieu, la visite technique.|يجب حمل الرخصة والبطاقة الرمادية وشهادة التأمين وشهادة الفحص التقني عند الاقتضاء.
+
+4
+How many points does a full Moroccan driving licence carry?|Combien de points compte un permis marocain définitif ?|كم عدد نقط رخصة السياقة المغربية النهائية؟
++30
+-12
+-20
+-40
+!A full licence has 30 points. New drivers start on a probationary licence with fewer points.|Le permis définitif compte 30 points. Le permis probatoire en compte moins.|رصيد الرخصة النهائية 30 نقطة. ويبدأ السائق الجديد برخصة اختبارية أقل نقطاً.
+
+5
+Which agency is responsible for road safety and the driving-licence system?|Quelle agence est chargée de la sécurité routière et du permis de conduire ?|أي وكالة مسؤولة عن السلامة الطرقية ورخص السياقة؟
++NARSA|La NARSA|نارسا
+-ONCF|L'ONCF|المكتب الوطني للسكك الحديدية
+-ONDA|L'ONDA|المكتب الوطني للمطارات
+-ANRT|L'ANRT|الوكالة الوطنية لتقنين المواصلات
+!NARSA is the national road-safety agency (Agence Nationale de la Sécurité Routière).|La NARSA est l'Agence Nationale de la Sécurité Routière.|نارسا هي الوكالة الوطنية للسلامة الطرقية.
+
+6
+Licence category B allows you to drive…|Le permis de catégorie B permet de conduire…|تسمح رخصة الصنف B بسياقة…
++Cars up to 3.5 t|Des voitures jusqu'à 3,5 t|السيارات حتى 3.5 أطنان
+-Buses|Des autobus|الحافلات
+-Heavy goods vehicles|Des poids lourds|شاحنات البضائع الثقيلة
+-Large motorcycles|De grosses motos|الدراجات النارية الكبيرة
+!Category B covers cars and light vehicles up to 3.5 t with at most 8 passenger seats besides the driver.|La catégorie B couvre les voitures et véhicules légers jusqu'à 3,5 t, avec au plus 8 places en plus du conducteur.|يشمل الصنف B السيارات والمركبات الخفيفة حتى 3.5 أطنان و8 مقاعد على الأكثر إضافة إلى السائق.
+
+7
+May you cross a continuous white centre line to overtake?|Peut-on franchir une ligne blanche continue pour dépasser ?|هل يجوز عبور الخط الأبيض المتصل للتجاوز؟
++No, never|Non, jamais|لا، أبداً
+-Yes, if no one is coming|Oui, si personne n'arrive|نعم إذا لم يكن أحد قادماً
+-Only at night|Seulement la nuit|ليلاً فقط
+-Only on a straight road|Seulement en ligne droite|على طريق مستقيم فقط
+!A continuous line may never be crossed or straddled.|Une ligne continue ne se franchit et ne se chevauche jamais.|لا يجوز أبداً عبور الخط المتصل أو السير فوقه.
+
+@signs
+1 sign=stop
+What must you do at this sign?|Que devez-vous faire à ce panneau ?|ماذا يجب أن تفعل عند هذه العلامة؟
++Stop completely, then give way to all traffic|S'arrêter complètement, puis céder le passage à tous|الوقوف التام ثم إعطاء الأسبقية للجميع
+-Slow down and continue if clear|Ralentir et continuer si la voie est libre|التخفيف والمواصلة إذا كانت الطريق خالية
+-Give way only to the right|Céder le passage seulement à droite|إعطاء الأسبقية لليمين فقط
+-Stop only if a car is coming|S'arrêter seulement si une voiture arrive|الوقوف فقط إذا كانت سيارة قادمة
+!STOP means a full stop at the line (wheels not turning), then give way to everyone.|STOP : arrêt complet à la ligne (roues immobiles), puis priorité à tous les autres.|قف تعني وقوفاً تاماً عند الخط (العجلات ثابتة) ثم إعطاء الأسبقية للجميع.
+
+2 sign=yield
+What does this sign ask of you?|Que vous demande ce panneau ?|ماذا تطلب منك هذه العلامة؟
++To give way to the road you are joining|De céder le passage à la route que vous rejoignez|إعطاء الأسبقية للطريق التي تلتحق بها
+-To watch out for a danger ahead|De faire attention à un danger|الانتباه إلى خطر أمامك
+-Not to enter|De ne pas entrer|عدم الدخول
+-To use your priority|D'user de votre priorité|استعمال أسبقيتك
+!The inverted triangle is « Cédez le passage »: you stop only if traffic is coming.|Le triangle pointe en bas est « Cédez le passage » : on ne s'arrête que si quelqu'un arrive.|المثلث المقلوب يعني «أعط الأسبقية»: لا تقف إلا إذا كانت هناك مركبة قادمة.
+
+3 sign=priority-road
+This sign means…|Ce panneau signifie…|تعني هذه العلامة…
++You have priority at the next junctions|Vous êtes prioritaire aux prochaines intersections|لك الأسبقية في التقاطعات القادمة
+-Your priority ends|Votre priorité prend fin|انتهت أسبقيتك
+-A roundabout ahead|Rond-point devant vous|مدار أمامك
+-You must stop at the next junction|Vous devez vous arrêter à la prochaine intersection|عليك الوقوف في التقاطع القادم
+!The yellow diamond marks a priority road until the end-of-priority sign.|Le losange jaune marque une route prioritaire jusqu'au panneau de fin de priorité.|المعين الأصفر يعني طريقاً ذات أسبقية إلى غاية علامة نهايتها.
+
+4 sign=danger-priority-right
+What does this sign announce?|Qu'annonce ce panneau ?|بماذا تنبه هذه العلامة؟
++A junction with priority to the right|Une intersection avec priorité à droite|تقاطع بأسبقية اليمين
+-A railway crossing|Un passage à niveau|ممر للسكة الحديدية
+-A no-parking area|Une zone de stationnement interdit|منطقة يمنع فيها التوقف
+-A junction where you have priority|Une intersection où vous êtes prioritaire|تقاطع لك فيه الأسبقية
+!The X in a danger triangle announces a junction where priority to the right applies.|Le X dans un triangle annonce une intersection où s'applique la priorité à droite.|علامة X داخل مثلث الخطر تنبه إلى تقاطع تطبق فيه أسبقية اليمين.
+
+5 sign=no-entry
+You see this sign at the entrance of a street. You…|Vous voyez ce panneau à l'entrée d'une rue. Vous…|ترى هذه العلامة عند مدخل شارع. أنت…
++Must not enter|Ne devez pas entrer|لا يجوز لك الدخول
+-May enter slowly|Pouvez entrer lentement|يمكنك الدخول ببطء
+-May enter only to park|Pouvez entrer seulement pour vous garer|يمكنك الدخول للركن فقط
+-Must turn right|Devez tourner à droite|عليك الانعطاف يميناً
+!No entry (sens interdit): the street is one-way in the other direction.|Sens interdit : la rue est à sens unique dans l'autre direction.|ممنوع الدخول: الشارع ذو اتجاه وحيد في الجهة الأخرى.
+
+6
+The traffic light turns amber as you arrive 40 m away at 50 km/h. You…|Le feu passe au jaune alors que vous êtes à 40 m, à 50 km/h. Vous…|يتحول الضوء إلى الأصفر وأنت على بعد 40 متراً بسرعة 50 كم/س. أنت…
++Stop at the line|Vous arrêtez à la ligne|تقف عند الخط
+-Accelerate to pass|Accélérez pour passer|تسرع للمرور
+-Sound the horn and go|Klaxonnez et passez|تستعمل المنبه وتمر
+-Continue at the same speed|Continuez à la même vitesse|تواصل بالسرعة نفسها
+!Steady amber means stop, unless you are too close to stop safely. 40 m at 50 km/h leaves room to stop.|Le jaune fixe impose l'arrêt, sauf si l'on est trop près pour s'arrêter sans danger. 40 m à 50 km/h suffisent.|الأصفر الثابت يعني الوقوف إلا إذا كنت قريباً جداً. و40 متراً على سرعة 50 كم/س تكفي للوقوف.
+
+7
+Which has the highest authority?|Qui a la plus haute autorité ?|أيها له السلطة الأعلى؟
++A police officer's signals|Les signaux d'un agent|إشارات شرطي المرور
+-A traffic light|Un feu tricolore|ضوء المرور
+-A road sign|Un panneau|إشارة الطريق
+-The priority to the right|La priorité à droite|أسبقية اليمين
+!Police officer > traffic lights > signs > general rules.|Agent > feux > panneaux > règles générales.|الشرطي > الأضواء > الإشارات > القواعد العامة.
+
+8 sign=yield-oncoming
+In a narrow passage you see this sign. Who goes first?|Dans un passage étroit, vous voyez ce panneau. Qui passe en premier ?|في ممر ضيق ترى هذه العلامة. من يمر أولاً؟
++The oncoming driver|Le conducteur d'en face|السائق المقابل
+-You|Vous|أنت
+-Whoever arrives first|Le premier arrivé|من يصل أولاً
+-The bigger vehicle|Le plus gros véhicule|المركبة الأكبر
+!Red-bordered circle with the red arrow: you must give way to oncoming traffic.|Cercle bordé de rouge avec flèche rouge : vous cédez le passage à ceux d'en face.|دائرة بإطار أحمر وسهم أحمر: عليك إعطاء الأسبقية للقادمين من الأمام.
+
+9
+Blue circular signs are…|Les panneaux ronds bleus sont…|العلامات الدائرية الزرقاء هي…
++Obligations|Des obligations|علامات إجبار
+-Prohibitions|Des interdictions|علامات منع
+-Danger warnings|Des avertissements de danger|علامات خطر
+-Simple information|De simples indications|علامات إرشاد
+!Blue circles impose an obligation (direction, minimum speed…).|Les cercles bleus imposent une obligation (direction, vitesse minimale…).|الدوائر الزرقاء تفرض إجباراً (اتجاه، سرعة دنيا…).
+
+@priorities
+1
+At a junction with no signs or lights, a car arrives at the same time from your right. Who goes first?|À une intersection sans panneau ni feu, une voiture arrive en même temps de votre droite. Qui passe en premier ?|في تقاطع بلا إشارات ولا أضواء تصل سيارة من يمينك في الوقت نفسه. من يمر أولاً؟
++The car on your right|La voiture de droite|السيارة القادمة من اليمين
+-You|Vous|أنت
+-Whoever is faster|Le plus rapide|الأسرع
+-Whoever is on the bigger street|Celui qui est sur la plus grande rue|من يوجد في الشارع الأكبر
+!The general rule is priority to the right (priorité à droite).|La règle générale est la priorité à droite.|القاعدة العامة هي الأسبقية لليمين.
+
+2
+Same junction with no signs: a car arrives from your LEFT. You…|Même intersection sans panneau : une voiture arrive de votre GAUCHE. Vous…|التقاطع نفسه بلا إشارات: تصل سيارة من يسارك. أنت…
++Have priority, but stay careful|Êtes prioritaire, mais restez prudent|لك الأسبقية مع البقاء حذراً
+-Must give way to it|Devez lui céder le passage|عليك إعطاؤها الأسبقية
+-Must stop completely|Devez vous arrêter complètement|عليك الوقوف التام
+-Must sound the horn|Devez klaxonner|عليك استعمال المنبه
+!The car on your left must give way to you. Use your priority, but remain ready to react.|La voiture de gauche doit vous céder le passage. Passez, en restant prêt à réagir.|على السيارة القادمة من اليسار إفساح المجال لك. استعمل أسبقيتك مع الاستعداد لرد الفعل.
+
+3
+You are stopped at a STOP sign. A car comes from the left on the main road. You…|Vous êtes arrêté à un STOP. Une voiture arrive de gauche sur la route principale. Vous…|أنت متوقف عند علامة قف. تأتي سيارة من اليسار على الطريق الرئيسية. أنت…
++Let it pass|La laissez passer|تدعها تمر
+-Go, because it is on your left|Passez, car elle vient de gauche|تمر لأنها على يسارك
+-Go if it is far enough to brake|Passez si elle a la place de freiner|تمر إذا كانت تستطيع الفرملة
+-Flash your lights and go|Faites un appel de phares et passez|تومض بالأضواء وتمر
+!At a STOP sign you give way to all traffic on the other road, left and right.|Au STOP, on cède le passage à tous les véhicules de l'autre route, à gauche comme à droite.|عند علامة قف تعطي الأسبقية لكل مركبات الطريق الأخرى يساراً ويميناً.
+
+4
+At a roundabout with give-way signs at the entries, who has priority?|À un rond-point avec cédez le passage aux entrées, qui est prioritaire ?|في مدار بعلامات أعط الأسبقية عند المداخل، لمن الأسبقية؟
++Vehicles already on the roundabout|Les véhicules déjà sur l'anneau|المركبات الموجودة داخل المدار
+-Vehicles entering|Les véhicules qui entrent|المركبات الداخلة
+-Heavy vehicles|Les véhicules lourds|المركبات الثقيلة
+-Nobody|Personne|لا أحد
+!With give-way signs at the entries, traffic on the ring has priority.|Avec des cédez le passage aux entrées, l'anneau est prioritaire.|مع علامات أعط الأسبقية عند المداخل تكون الأسبقية لمن داخل المدار.
+
+5
+The light is green but the traffic beyond the junction is stopped. You…|Le feu est vert, mais la file est arrêtée après l'intersection. Vous…|الضوء أخضر لكن السير متوقف بعد التقاطع. أنت…
++Wait before the line until you can clear it|Attendez avant la ligne de pouvoir la dégager|تنتظر قبل الخط حتى تستطيع إخلاءه
+-Enter the junction anyway|Entrez quand même dans l'intersection|تدخل التقاطع على أي حال
+-Use the opposite lane|Prenez la voie d'en face|تستعمل المسار المقابل
+-Sound the horn|Klaxonnez|تستعمل المنبه
+!Never enter a junction you cannot leave: you would block crossing traffic.|N'entrez jamais dans une intersection que vous ne pouvez pas quitter : vous bloqueriez les autres.|لا تدخل أبداً تقاطعاً لا تستطيع مغادرته: ستعرقل الآخرين.
+
+6
+You drive on a priority road (yellow diamond). A car is waiting at a give-way sign on a side road. You…|Vous êtes sur une route prioritaire (losange jaune). Une voiture attend à un cédez le passage. Vous…|تسير على طريق ذات أسبقية (معين أصفر). تنتظر سيارة عند علامة أعط الأسبقية. أنت…
++Continue normally|Continuez normalement|تواصل بشكل عادي
+-Stop and let it out|Vous arrêtez pour la laisser sortir|تقف لتدعها تخرج
+-Flash it to go|Lui faites signe avec les phares|تومض لها لتمر
+-Give way if it is on your right|Lui cédez le passage si elle est à droite|تعطيها الأسبقية إذا كانت على يمينك
+!You have priority. Hesitating for no reason confuses drivers who are correctly waiting.|Vous êtes prioritaire. Hésiter sans raison trouble ceux qui attendent correctement.|لك الأسبقية. والتردد بلا سبب يربك السائقين المنتظرين.
+
+7
+You come out of a petrol station. You must give way to…|Vous sortez d'une station-service. Vous cédez le passage…|تخرج من محطة وقود. عليك إعطاء الأسبقية…
++All road users, including pedestrians|À tous les usagers, piétons compris|لجميع مستعملي الطريق بمن فيهم الراجلون
+-Only cars from the left|Seulement aux voitures de gauche|للسيارات القادمة من اليسار فقط
+-Only heavy vehicles|Seulement aux véhicules lourds|للمركبات الثقيلة فقط
+-Nobody|Personne|لا أحد
+!Leaving a private place (car park, station, driveway) you give way to everyone.|En quittant un lieu privé (parking, station, propriété), on cède le passage à tous.|عند مغادرة مكان خاص (موقف، محطة، مدخل) تعطي الأسبقية للجميع.
+
+8
+At a roundabout WITHOUT any give-way sign at the entry, which rule applies?|À un rond-point SANS cédez le passage à l'entrée, quelle règle s'applique ?|في مدار دون علامة أعط الأسبقية عند المدخل، أي قاعدة تطبق؟
++Priority to the right: entering vehicles have priority|La priorité à droite : ceux qui entrent sont prioritaires|أسبقية اليمين: الأسبقية للمركبات الداخلة
+-Vehicles on the ring have priority|Les véhicules de l'anneau sont prioritaires|الأسبقية لمن داخل المدار
+-The largest vehicle goes first|Le plus gros véhicule passe d'abord|تمر المركبة الأكبر أولاً
+-Nobody has priority|Personne n'est prioritaire|لا أسبقية لأحد
+!Without a give-way sign, the general rule (priority to the right) applies to the entry.|Sans cédez le passage, la règle générale de la priorité à droite s'applique à l'entrée.|دون علامة أعط الأسبقية تطبق القاعدة العامة (أسبقية اليمين) عند المدخل.
+
+@speed
+1
+What is the default speed limit for cars inside a built-up area?|Quelle est la vitesse maximale générale des voitures en agglomération ?|ما هي السرعة القصوى العامة للسيارات داخل التجمعات السكنية؟
++60 km/h|60 km/h|60 كم/س
+-40 km/h|40 km/h|40 كم/س
+-50 km/h|50 km/h|50 كم/س
+-80 km/h|80 km/h|80 كم/س
+!It is 60 km/h in town unless signs say otherwise.|60 km/h en agglomération, sauf signalisation contraire.|60 كم/س داخل المدينة ما لم تنص الإشارات على غير ذلك.
+
+2
+What is the default speed limit for cars on a road outside built-up areas?|Quelle est la vitesse maximale générale des voitures hors agglomération ?|ما هي السرعة القصوى العامة للسيارات خارج التجمعات السكنية؟
++100 km/h|100 km/h|100 كم/س
+-80 km/h|80 km/h|80 كم/س
+-90 km/h|90 km/h|90 كم/س
+-120 km/h|120 km/h|120 كم/س
+!It is 100 km/h outside towns and 120 km/h on motorways.|100 km/h hors agglomération, 120 km/h sur autoroute.|100 كم/س خارج المدن و120 كم/س على الطريق السيار.
+
+3
+What is the maximum speed on a Moroccan motorway?|Quelle est la vitesse maximale sur une autoroute marocaine ?|ما هي السرعة القصوى على الطريق السيار المغربي؟
++120 km/h|120 km/h|120 كم/س
+-100 km/h|100 km/h|100 كم/س
+-110 km/h|110 km/h|110 كم/س
+-130 km/h|130 km/h|130 كم/س
+!The limit is 120 km/h for cars on the motorway.|La limite est de 120 km/h pour les voitures sur autoroute.|الحد هو 120 كم/س للسيارات على الطريق السيار.
+
+4
+If you double your speed, your braking distance is roughly…|Si vous doublez votre vitesse, la distance de freinage est environ…|إذا ضاعفت سرعتك تصبح مسافة الفرملة تقريباً…
++Multiplied by four|Multipliée par quatre|أربعة أضعاف
+-The same|La même|نفسها
+-Doubled|Doublée|ضعفين
+-Halved|Divisée par deux|النصف
+!Braking distance grows with the square of the speed.|La distance de freinage augmente avec le carré de la vitesse.|تزداد مسافة الفرملة مع مربع السرعة.
+
+5
+What is the minimum recommended gap to the vehicle in front?|Quel est l'écart minimal conseillé avec le véhicule de devant ?|ما هي أدنى مسافة موصى بها مع المركبة الأمامية؟
++2 seconds|2 secondes|ثانيتان
+-1 car length|Une longueur de voiture|طول سيارة واحدة
+-5 metres|5 mètres|5 أمتار
+-Half a second|Une demi-seconde|نصف ثانية
+!Keep at least two seconds, and more in rain or at night.|Gardez au moins deux secondes, davantage sous la pluie ou la nuit.|اترك ثانيتين على الأقل، وأكثر تحت المطر أو ليلاً.
+
+6
+Stopping distance is…|La distance d'arrêt est…|مسافة التوقف هي…
++Reaction distance + braking distance|Distance de réaction + distance de freinage|مسافة رد الفعل + مسافة الفرملة
+-Braking distance only|La distance de freinage seulement|مسافة الفرملة فقط
+-Reaction distance only|La distance de réaction seulement|مسافة رد الفعل فقط
+-Speed × 2|Vitesse × 2|السرعة × 2
+!You travel during your reaction time, then while braking.|On avance pendant le temps de réaction, puis pendant le freinage.|تقطع مسافة أثناء رد الفعل ثم أثناء الفرملة.
+
+7
+It is raining heavily. The sign says 60. You…|Il pleut fort. Le panneau indique 60. Vous…|المطر غزير والعلامة تشير إلى 60. أنت…
++Drive slower than 60|Roulez à moins de 60|تسير بأقل من 60
+-Drive at 60 exactly|Roulez exactement à 60|تسير بسرعة 60 تماماً
+-Drive at 70 to get home faster|Roulez à 70 pour rentrer plus vite|تسير بسرعة 70 لتصل أسرع
+-Put the hazard lights on and drive at 60|Allumez les feux de détresse et roulez à 60|تشغل أضواء الاستغاثة وتسير بسرعة 60
+!A limit is a maximum. Braking distance can double on a wet road.|Une limite est un maximum. Le freinage peut doubler sur route mouillée.|الحد أقصى سرعة. وقد تتضاعف مسافة الفرملة على الطريق المبلل.
+
+@sharing
+1
+A broken-down truck blocks YOUR lane. A car is coming the other way. You…|Un camion en panne bloque VOTRE voie. Une voiture arrive en face. Vous…|شاحنة معطلة تسد مسارك وسيارة قادمة من الأمام. أنت…
++Stop behind the truck and let the car pass|Vous arrêtez derrière le camion et laissez passer|تقف خلف الشاحنة وتدع السيارة تمر
+-Pass the truck quickly before the car arrives|Dépassez vite le camion avant la voiture|تتجاوز الشاحنة بسرعة قبل وصول السيارة
+-Flash your lights so the car stops|Faites un appel de phares pour l'arrêter|تومض بالأضواء لتتوقف السيارة
+-Sound the horn and go|Klaxonnez et passez|تستعمل المنبه وتمر
+!When the obstacle is on your side, the free space belongs to the oncoming driver.|Quand l'obstacle est de votre côté, l'espace libre appartient à celui d'en face.|عندما يكون العائق في جهتك فالفراغ من حق السائق المقابل.
+
+2
+A parked van blocks the ONCOMING lane. A car is coming towards you. Who goes first?|Une camionnette garée bloque la voie D'EN FACE. Une voiture arrive. Qui passe en premier ?|شاحنة صغيرة متوقفة تسد المسار المقابل وسيارة قادمة نحوك. من يمر أولاً؟
++You|Vous|أنت
+-The oncoming car|La voiture d'en face|السيارة المقابلة
+-The faster car|La plus rapide|السيارة الأسرع
+-Whoever flashes first|Le premier qui fait un appel de phares|من يومض بالأضواء أولاً
+!The obstacle is on the other side, so the oncoming driver must wait for you.|L'obstacle est de l'autre côté : celui d'en face doit vous attendre.|العائق في الجهة الأخرى، فعلى السائق المقابل انتظارك.
+
+3
+On a narrow mountain road, who must give way?|Sur une route de montagne étroite, qui doit céder le passage ?|على طريق جبلية ضيقة، من يجب أن يفسح المجال؟
++The vehicle going downhill|Le véhicule qui descend|المركبة النازلة
+-The vehicle going uphill|Le véhicule qui monte|المركبة الصاعدة
+-The faster vehicle|Le plus rapide|المركبة الأسرع
+-The vehicle on the right|Le véhicule de droite|المركبة على اليمين
+!Downhill gives way to uphill: restarting uphill is harder.|Celui qui descend cède à celui qui monte : repartir en montée est plus difficile.|النازل يفسح للصاعد: الانطلاق في الصعود أصعب.
+
+4
+Overtaking is forbidden…|Il est interdit de dépasser…|يمنع التجاوز…
++Near the top of a hill|Près du sommet d'une côte|قرب قمة مرتفع
+-On a straight road with good visibility|En ligne droite avec bonne visibilité|على طريق مستقيم برؤية جيدة
+-Where the centre line is dashed|Là où la ligne est discontinue|حيث يكون الخط متقطعاً
+-When the vehicle ahead is slow|Quand le véhicule de devant est lent|عندما تكون المركبة الأمامية بطيئة
+!Overtaking is forbidden where visibility is insufficient: hilltops, bends, junctions.|Le dépassement est interdit sans visibilité suffisante : sommets de côte, virages, intersections.|يمنع التجاوز حيث الرؤية غير كافية: القمم والمنعرجات والتقاطعات.
+
+5
+On which side do you overtake?|De quel côté dépasse-t-on ?|من أي جهة نتجاوز؟
++On the left side|Par la gauche|من اليسار
+-On the right side|Par la droite|من اليمين
+-On either side|Des deux côtés|من أي جهة
+-Using the hard shoulder|Par la bande d'arrêt d'urgence|من الشريط الاستعجالي
+!In Morocco you overtake on the left.|Au Maroc, on dépasse par la gauche.|في المغرب نتجاوز من اليسار.
+
+6
+When should you use your indicator?|Quand faut-il utiliser le clignotant ?|متى يجب استعمال الغماز؟
++Before every change of direction or lane|Avant tout changement de direction ou de voie|قبل كل تغيير للاتجاه أو المسار
+-Only on motorways|Seulement sur autoroute|على الطريق السيار فقط
+-Only when other cars are present|Seulement en présence d'autres voitures|عند وجود سيارات أخرى فقط
+-Only at night|Seulement la nuit|ليلاً فقط
+!Signal every manoeuvre early: it informs others, even if you see no one.|Signalez tôt chaque manœuvre : cela informe les autres, même si vous ne voyez personne.|أشر مبكراً إلى كل مناورة: ذلك يخبر الآخرين حتى لو لم تر أحداً.
+
+7
+A car is overtaking you. You…|Une voiture vous dépasse. Vous…|سيارة تتجاوزك. أنت…
++Keep right and do not accelerate|Serrez à droite sans accélérer|تلزم اليمين ولا تزيد السرعة
+-Speed up|Accélérez|تسرع
+-Move left|Vous déportez à gauche|تتحرك يساراً
+-Brake hard|Freinez fort|تفرمل بقوة
+!Help the overtaking driver by keeping right and maintaining or reducing speed.|Aidez celui qui dépasse : serrez à droite, gardez ou réduisez votre vitesse.|ساعد المتجاوز بلزوم اليمين والحفاظ على السرعة أو تخفيضها.
+
+@vulnerable
+1
+A pedestrian is waiting at the edge of a zebra crossing, clearly about to cross. You…|Un piéton attend au bord d'un passage, prêt à traverser. Vous…|راجل ينتظر عند حافة الممر ويستعد بوضوح للعبور. أنت…
++Stop and let them cross|Vous arrêtez et le laissez traverser|تقف وتدعه يعبر
+-Continue, they are not on the road yet|Continuez, il n'est pas encore engagé|تواصل لأنه ليس على الطريق بعد
+-Sound the horn|Klaxonnez|تستعمل المنبه
+-Speed up|Accélérez|تسرع
+!A pedestrian clearly about to use the crossing has priority.|Un piéton qui s'apprête manifestement à traverser est prioritaire.|الأسبقية للراجل الذي يستعد بوضوح للعبور.
+
+2
+The car in the next lane has stopped before a pedestrian crossing. You…|La voiture de la voie voisine s'est arrêtée devant un passage piétons. Vous…|توقفت السيارة في المسار المجاور أمام ممر الراجلين. أنت…
++Slow down and stop too|Ralentissez et vous arrêtez aussi|تخفف وتقف أنت أيضاً
+-Overtake it|La dépassez|تتجاوزها
+-Sound the horn|Klaxonnez|تستعمل المنبه
+-Change lane and continue|Changez de voie et continuez|تغير المسار وتواصل
+!It may hide a pedestrian. Never overtake a vehicle stopped before a crossing.|Elle cache peut-être un piéton. Ne dépassez jamais un véhicule arrêté devant un passage.|قد تخفي راجلاً. لا تتجاوز أبداً مركبة متوقفة أمام ممر.
+
+3 sign=danger-children
+What does this sign warn about?|De quoi avertit ce panneau ?|ممّ تحذر هذه العلامة؟
++Children: a school may be nearby|Des enfants : une école est peut-être proche|أطفال: قد تكون هناك مدرسة قريبة
+-A pedestrian zone|Une zone piétonne|منطقة للراجلين
+-A closed playground|Une aire de jeux fermée|ملعب مغلق
+-A bus stop|Un arrêt d'autobus|محطة حافلات
+!Places frequented by children: slow down.|Endroit fréquenté par les enfants : ralentissez.|مكان يرتاده الأطفال: خفف السرعة.
+
+4
+What is the minimum lateral gap when overtaking a cyclist?|Quel est l'écart latéral minimal pour dépasser un cycliste ?|ما هي أدنى مسافة جانبية عند تجاوز دراجة هوائية؟
++1 m|1 m|متر واحد
+-30 cm|30 cm|30 سم
+-50 cm|50 cm|50 سم
+-There is no rule|Il n'y a pas de règle|لا توجد قاعدة
+!The law (décret 2-10-420, art. 27) forbids passing a cyclist, moped, pedestrian, rider or animal with less than 1 m to the side.|Le décret 2-10-420 (art. 27) interdit de passer à moins de 1 m d'un cycliste, cyclomoteur, piéton, cavalier ou animal.|يمنع المرسوم 2-10-420 (المادة 27) المرور على أقل من متر من دراجة أو راجل أو خيال أو حيوان.
+
+5
+Can you drive on the pavement to get around a traffic jam?|Peut-on rouler sur le trottoir pour éviter un embouteillage ?|هل يمكنك السير على الرصيف لتفادي الازدحام؟
++No, never|Non, jamais|لا، أبداً
+-Yes, briefly|Oui, brièvement|نعم لفترة قصيرة
+-Yes, with hazard lights|Oui, avec les feux de détresse|نعم مع أضواء الاستغاثة
+-Only motorcycles can|Seulement les motos|الدراجات النارية فقط
+!The pavement belongs to pedestrians.|Le trottoir appartient aux piétons.|الرصيف للراجلين.
+
+6
+You turn right into a side street where pedestrians are crossing. You…|Vous tournez à droite dans une rue que des piétons traversent. Vous…|تنعطف يميناً إلى شارع يعبره راجلون. أنت…
++Give way to them|Leur cédez le passage|تعطيهم الأسبقية
+-Have priority|Êtes prioritaire|لك الأسبقية
+-Sound the horn|Klaxonnez|تستعمل المنبه
+-Pass quickly behind them|Passez vite derrière eux|تمر بسرعة خلفهم
+!When turning, give way to pedestrians crossing the road you enter.|En tournant, cédez le passage aux piétons qui traversent la rue où vous entrez.|عند الانعطاف أعط الأسبقية للراجلين الذين يعبرون الشارع الذي تدخله.
+
+@emergency
+1
+You hear a siren behind you and see an ambulance with flashing lights. You…|Vous entendez une sirène et voyez une ambulance, feux allumés, derrière vous. Vous…|تسمع صفارة خلفك وترى سيارة إسعاف بأضوائها. أنت…
++Move as far right as safely possible and slow down|Serrez à droite autant que possible et ralentissez|تلزم أقصى اليمين بأمان وتخفف السرعة
+-Keep your speed|Gardez votre vitesse|تحافظ على سرعتك
+-Brake hard immediately|Freinez fort aussitôt|تفرمل بقوة فوراً
+-Follow it to go faster|La suivez pour aller plus vite|تتبعها لتسير أسرع
+!Make way calmly: move right, slow down or stop.|Laissez le passage calmement : à droite, en ralentissant ou en vous arrêtant.|أفسح الطريق بهدوء: الزم اليمين وخفف أو قف.
+
+2
+What is the number of the Gendarmerie Royale (outside towns)?|Quel est le numéro de la Gendarmerie Royale (hors des villes) ?|ما هو رقم الدرك الملكي (خارج المدن)؟
++177
+-15
+-19
+-112
+!177 Gendarmerie, 19 Police, 15 Protection civile.|177 Gendarmerie, 19 Police, 15 Protection civile.|177 الدرك، 19 الشرطة، 15 الوقاية المدنية.
+
+3
+Which number calls the Protection civile (fire service and ambulances)?|Quel numéro appelle la Protection civile (pompiers et ambulances) ?|ما هو رقم الوقاية المدنية (الإطفاء والإسعاف)؟
++15
+-19
+-177
+-110
+!15 is the Protection civile.|Le 15 est celui de la Protection civile.|الرقم 15 هو رقم الوقاية المدنية.
+
+4
+Your car breaks down on the road. Where do you place the warning triangle?|Votre voiture tombe en panne sur la route. Où placez-vous le triangle ?|تعطلت سيارتك على الطريق. أين تضع مثلث التحذير؟
++About 30 m behind the vehicle|À environ 30 m derrière le véhicule|على نحو 30 متراً خلف المركبة
+-On the roof|Sur le toit|على السقف
+-Right next to the car|Juste à côté de la voiture|بجانب السيارة مباشرة
+-Inside, behind the rear window|À l'intérieur, derrière la lunette arrière|في الداخل خلف الزجاج الخلفي
+!Around 30 m behind (further on fast roads) so others are warned in time.|À environ 30 m (plus loin sur route rapide) pour avertir à temps.|على نحو 30 متراً خلفها (وأبعد على الطرق السريعة) لتنبيه الآخرين في الوقت المناسب.
+
+5
+The order of actions at an accident is…|L'ordre des gestes lors d'un accident est…|ترتيب التدخل عند وقوع حادث هو…
++Protect, Alert, Help|Protéger, alerter, secourir|احم، بلّغ، أسعف
+-Help, Alert, Protect|Secourir, alerter, protéger|أسعف، بلّغ، احم
+-Alert, Help, Protect|Alerter, secourir, protéger|بلّغ، أسعف، احم
+-Help, Protect, Alert|Secourir, protéger, alerter|أسعف، احم، بلّغ
+!First protect the scene, then alert the services, then help the victims.|D'abord protéger les lieux, puis alerter les secours, puis secourir les victimes.|احم المكان أولاً ثم بلّغ النجدة ثم أسعف الضحايا.
+
+6
+An injured motorcyclist lies on the road. You should…|Un motocycliste blessé est à terre. Vous devez…|سائق دراجة نارية جريح على الطريق. عليك…
++Not move them unless there is immediate danger|Ne pas le déplacer, sauf danger immédiat|عدم تحريكه إلا عند خطر داهم
+-Remove their helmet|Lui retirer son casque|نزع خوذته
+-Give them water|Lui donner de l'eau|إعطاؤه ماء
+-Drive them to hospital yourself|Le conduire vous-même à l'hôpital|نقله بنفسك إلى المستشفى
+!Do not move an injured person (or remove a helmet) unless there is an immediate danger.|Ne déplacez pas un blessé (et ne retirez pas son casque) sauf danger immédiat.|لا تحرك جريحاً (ولا تنزع خوذته) إلا عند خطر داهم.
+
+@safety
+1
+What is the legal blood-alcohol limit for drivers in Morocco?|Quel est le taux d'alcoolémie maximal au volant au Maroc ?|ما هي نسبة الكحول القصوى المسموح بها للسائقين في المغرب؟
++0.2 g/l|0,2 g/l|0.2 غ/ل
+-0.5 g/l|0,5 g/l|0.5 غ/ل
+-0.8 g/l|0,8 g/l|0.8 غ/ل
+-1 g/l|1 g/l|1 غ/ل
+!The limit is 0.2 g/l: in practice, don't drink at all before driving.|La limite est de 0,2 g/l : en pratique, ne buvez pas du tout avant de conduire.|الحد هو 0.2 غ/ل: عملياً لا تشرب إطلاقاً قبل السياقة.
+
+2
+Using a hand-held phone while driving is…|Utiliser un téléphone tenu en main au volant est…|استعمال الهاتف باليد أثناء السياقة…
++Forbidden|Interdit|ممنوع
+-Allowed at red lights|Autorisé au feu rouge|مسموح عند الضوء الأحمر
+-Allowed under 30 km/h|Autorisé sous 30 km/h|مسموح تحت 30 كم/س
+-Allowed for short calls|Autorisé pour un appel court|مسموح للمكالمات القصيرة
+!Hand-held phone use while driving is forbidden.|Le téléphone tenu en main est interdit au volant.|استعمال الهاتف باليد أثناء السياقة ممنوع.
+
+3
+Who must wear a seat belt?|Qui doit porter la ceinture ?|من يجب أن يضع حزام السلامة؟
++All occupants|Tous les occupants|جميع الركاب
+-Only the driver|Seulement le conducteur|السائق فقط
+-The driver and front passenger only|Le conducteur et le passager avant seulement|السائق والراكب الأمامي فقط
+-Nobody in town|Personne en ville|لا أحد داخل المدينة
+!The seat belt is compulsory for every occupant.|La ceinture est obligatoire pour tous les occupants.|الحزام إجباري لكل من في السيارة.
+
+4
+May a 7-year-old child sit in the front passenger seat?|Un enfant de 7 ans peut-il s'asseoir à l'avant ?|هل يجوز لطفل عمره 7 سنوات الجلوس في المقعد الأمامي؟
++No, children under 10 travel in the back|Non, les moins de 10 ans voyagent à l'arrière|لا، من هم دون 10 سنوات يسافرون في الخلف
+-Yes|Oui|نعم
+-Yes, with a belt|Oui, avec la ceinture|نعم مع الحزام
+-Only in town|Seulement en ville|داخل المدينة فقط
+!Children under 10 must not sit in the front.|Les enfants de moins de 10 ans ne doivent pas s'asseoir à l'avant.|لا يجوز للأطفال دون 10 سنوات الجلوس في الأمام.
+
+5
+On a long journey you should take a break…|Lors d'un long trajet, il faut faire une pause…|في رحلة طويلة يجب أخذ استراحة…
++Every 2 hours|Toutes les 2 heures|كل ساعتين
+-Every 5 hours|Toutes les 5 heures|كل 5 ساعات
+-Only when you feel tired|Seulement quand on se sent fatigué|عند الشعور بالتعب فقط
+-Never, to arrive earlier|Jamais, pour arriver plus tôt|أبداً للوصول مبكراً
+!Take a break at least every two hours.|Faites une pause au moins toutes les deux heures.|خذ استراحة كل ساعتين على الأقل.
+
+6
+Refusing an alcohol test is…|Refuser un test d'alcoolémie est…|رفض اختبار الكحول…
++Punished like a positive test|Puni comme un test positif|يعاقب كالاختبار الإيجابي
+-Your right|Votre droit|من حقك
+-Only followed by a warning|Suivi d'un simple avertissement|يتبعه إنذار فقط
+-Allowed if you have not drunk|Permis si l'on n'a pas bu|مسموح إذا لم تشرب
+!Refusal is punished like driving under the influence.|Le refus est puni comme la conduite sous l'emprise de l'alcool.|يعاقب الرفض كالسياقة في حالة سكر.
+
+@observation
+1
+You are about to change lane to the left. In which order?|Vous allez changer de voie vers la gauche. Dans quel ordre ?|ستغير المسار إلى اليسار. بأي ترتيب؟
++Mirror, signal, look over your left shoulder, move|Rétroviseur, clignotant, regard à l'épaule gauche, mouvement|المرآة، الإشارة، نظرة من فوق الكتف الأيسر، التحرك
+-Signal, move, then check the mirror|Clignotant, mouvement, puis rétroviseur|الإشارة، التحرك، ثم المرآة
+-Move, then signal|Mouvement, puis clignotant|التحرك ثم الإشارة
+-Look over your shoulder only|Regard à l'épaule seulement|النظر من فوق الكتف فقط
+!The mirror tells you what is behind, the shoulder check covers the blind spot.|Le rétroviseur montre l'arrière, le regard par-dessus l'épaule couvre l'angle mort.|تريك المرآة ما خلفك، وتغطي نظرة الكتف الزاوية الميتة.
+
+2
+What is the blind spot?|Qu'est-ce que l'angle mort ?|ما هي الزاوية الميتة؟
++An area beside and slightly behind the car that the mirrors do not show|Une zone à côté et un peu en arrière que les rétroviseurs ne montrent pas|منطقة بجانب السيارة وخلفها قليلاً لا تظهرها المرايا
+-The road behind the car|La route derrière la voiture|الطريق خلف السيارة
+-The area under the bonnet|La zone sous le capot|المنطقة تحت غطاء المحرك
+-The part of the road in shadow|La partie de la route à l'ombre|الجزء المظلل من الطريق
+!Beside the car and a little behind it, a car or a motorbike can be invisible in the mirrors. A look over the shoulder covers it.|À côté et un peu en arrière, une voiture ou une moto peut être invisible dans les rétroviseurs. Un regard par-dessus l'épaule la révèle.|بجانب السيارة وخلفها قليلاً قد تختفي سيارة أو دراجة عن المرايا. وتغطيها نظرة من فوق الكتف.
+
+3
+When must you check your mirrors?|Quand faut-il contrôler les rétroviseurs ?|متى يجب مراقبة المرايا؟
++Before slowing down, signalling, turning or changing lane, and regularly in between|Avant de ralentir, signaler, tourner ou changer de voie, et régulièrement entre-temps|قبل التخفيف أو الإشارة أو الانعطاف أو تغيير المسار وبانتظام فيما بينها
+-Only before reversing|Seulement avant de reculer|قبل الرجوع إلى الخلف فقط
+-Only on the motorway|Seulement sur autoroute|على الطريق السيار فقط
+-Only when the examiner asks|Seulement quand l'examinateur le demande|عندما يطلب الممتحن فقط
+!Mirrors are used constantly, and always before any change of speed or direction.|Les rétroviseurs s'utilisent sans cesse, et toujours avant de changer d'allure ou de direction.|تُستعمل المرايا باستمرار ودائماً قبل تغيير السرعة أو الاتجاه.
+
+4
+At a give-way junction, how should you look?|À un cédez le passage, comment regarder ?|كيف تنظر عند تقاطع بعلامة أعط الأسبقية؟
++Left, right, then left again|À gauche, à droite, puis encore à gauche|يساراً ثم يميناً ثم يساراً مجدداً
+-Right only|À droite seulement|يميناً فقط
+-Left only|À gauche seulement|يساراً فقط
+-Straight ahead|Droit devant|إلى الأمام فقط
+!The last look to the left confirms that the lane you are about to cross is still clear.|Le dernier regard à gauche confirme que la voie à traverser est toujours libre.|النظرة الأخيرة يساراً تؤكد أن المسار الذي ستعبره ما زال خالياً.
+
+5
+You move off from the kerb. What do you do last before pulling out?|Vous quittez le trottoir. Que faites-vous en dernier avant de partir ?|تنطلق من حافة الطريق. ما آخر ما تفعله قبل الخروج؟
++Look over your left shoulder|Regarder par-dessus l'épaule gauche|النظر من فوق الكتف الأيسر
+-Use the horn|Klaxonner|استعمال المنبه
+-Switch on the hazard lights|Allumer les feux de détresse|تشغيل أضواء الاستغاثة
+-Turn on the headlights|Allumer les phares|تشغيل الأضواء الأمامية
+!The shoulder check covers the blind spot, where a cyclist or a car can be hidden from the mirrors.|Ce regard couvre l'angle mort, où un cycliste ou une voiture peut se cacher.|تغطي هذه النظرة الزاوية الميتة حيث قد تختفي دراجة أو سيارة.
+
+6
+Why does the examiner want to see your head move?|Pourquoi l'examinateur veut-il voir bouger votre tête ?|لماذا يريد الممتحن رؤية حركة رأسك؟
++Because a check they cannot see is a check they cannot count|Parce qu'un contrôle qu'il ne voit pas ne peut pas compter|لأن المراقبة التي لا يراها لا يمكنه احتسابها
+-It is a tradition|C'est une tradition|إنها عادة
+-To check that you are awake|Pour vérifier que vous êtes éveillé|للتأكد من أنك مستيقظ
+-To tire you|Pour vous fatiguer|لإرهاقك
+!The examiner can only assess the observation they can see.|L'examinateur ne peut juger que l'observation qu'il voit.|لا يستطيع الممتحن تقييم إلا المراقبة التي يراها.
+
+@motorway
+1 sign=motorway
+On a probationary licence, what is your top speed after this sign?|Avec un permis probatoire, quelle est votre vitesse maximale après ce panneau ?|برخصة اختبارية، ما سرعتك القصوى بعد هذه اللوحة؟
++90 km/h|90 km/h|90 كم/س
+-60 km/h|60 km/h|60 كم/س
+-110 km/h|110 km/h|110 كم/س
+-120 km/h|120 km/h|120 كم/س
+!120 km/h (art. 18), and 90 km/h for a probationary licence (art. 16).|120 km/h (art. 18), mais 90 km/h en permis probatoire (art. 16).|120 كم/س (المادة 18) و90 كم/س للرخصة الاختبارية (المادة 16).
+
+2
+On the slip road joining the motorway, you should…|Sur la bretelle d'accès à l'autoroute, vous devez…|على مسلك الدخول إلى الطريق السيار عليك…
++Accelerate to the speed of the traffic and give way to it|Accélérer à la vitesse du trafic et lui céder le passage|التسارع إلى سرعة السير وإعطاؤه الأسبقية
+-Stop at the end and wait for a large gap|Vous arrêter au bout et attendre un grand créneau|الوقوف في النهاية وانتظار فراغ كبير
+-Join slowly so others see you|Entrer lentement pour être vu|الدخول ببطء ليراك الآخرون
+-Join directly into the left lane|Entrer directement sur la voie de gauche|الدخول مباشرة إلى المسار الأيسر
+!The acceleration lane lets you match the traffic's speed; you give way to vehicles already on the motorway (art. 154).|La voie d'accélération permet d'atteindre la vitesse du trafic ; on cède le passage à ceux de l'autoroute (art. 154).|يسمح مسار التسارع ببلوغ سرعة السير؛ وتعطي الأسبقية لمن على الطريق السيار (المادة 154).
+
+3
+Which lane should you normally drive in on the motorway?|Sur quelle voie roule-t-on normalement sur l'autoroute ?|في أي مسار تسير عادة على الطريق السيار؟
++The right-hand lane|La voie de droite|المسار الأيمن
+-The left lane|La voie de gauche|المسار الأيسر
+-The middle lane|La voie du milieu|المسار الأوسط
+-Any lane|N'importe laquelle|أي مسار
+!Keep right; the lanes to the left are for overtaking (art. 6).|Serrez à droite ; les voies de gauche servent à dépasser (art. 6).|الزم اليمين؛ المسارات اليسرى للتجاوز (المادة 6).
+
+4
+You have missed your exit. You…|Vous avez manqué votre sortie. Vous…|فاتك المخرج. أنت…
++Continue to the next exit|Continuez jusqu'à la suivante|تواصل إلى المخرج التالي
+-Reverse on the hard shoulder|Reculez sur la bande d'arrêt d'urgence|ترجع على الشريط الاستعجالي
+-Make a U-turn through the central reservation|Faites demi-tour par le terre-plein|تدور عبر الفاصل الأوسط
+-Stop and wait|Vous arrêtez et attendez|تقف وتنتظر
+!Reversing, U-turns and stopping are all forbidden on the motorway (art. 152).|Marche arrière, demi-tour et arrêt sont interdits sur autoroute (art. 152).|الرجوع ونصف الدورة والوقوف ممنوعة على الطريق السيار (المادة 152).
+
+5
+The hard shoulder (bande d'arrêt d'urgence) may be used…|La bande d'arrêt d'urgence peut être utilisée…|يمكن استعمال شريط الوقوف الاستعجالي…
++Only in an emergency|Seulement en cas d'urgence|في حالة الطوارئ فقط
+-To overtake in a traffic jam|Pour doubler dans un bouchon|للتجاوز عند الازدحام
+-For a short rest|Pour un court repos|لاستراحة قصيرة
+-To make a phone call|Pour téléphoner|لإجراء مكالمة
+!Driving or stopping on the hard shoulder is forbidden except in a real emergency (art. 152).|Y rouler ou s'y arrêter est interdit, sauf vraie urgence (art. 152).|يمنع السير أو الوقوف عليه إلا في طارئ حقيقي (المادة 152).
+
+6
+In normal traffic, the minimum speed on the motorway is…|En circulation normale, la vitesse minimale sur autoroute est de…|في السير العادي، السرعة الدنيا على الطريق السيار هي…
++60 km/h|60 km/h|60 كم/س
+-There is none|Il n'y en a pas|لا توجد
+-40 km/h|40 km/h|40 كم/س
+-80 km/h|80 km/h|80 كم/س
+!Do not drive below 60 km/h in normal traffic (art. 18).|Ne roulez pas à moins de 60 km/h en circulation normale (art. 18).|لا تسر بأقل من 60 كم/س في السير العادي (المادة 18).
+
+7
+Where should you slow down to leave the motorway?|Où faut-il ralentir pour quitter l'autoroute ?|أين تخفف السرعة لمغادرة الطريق السيار؟
++On the exit lane|Sur la voie de sortie|على مسار الخروج
+-In the left lane|Sur la voie de gauche|على المسار الأيسر
+-On the hard shoulder|Sur la bande d'arrêt d'urgence|على الشريط الاستعجالي
+-On the motorway, before the exit sign|Sur l'autoroute, avant le panneau de sortie|على الطريق السيار قبل لوحة المخرج
+!Move right in good time, signal, and slow down on the exit lane itself (art. 154).|Placez-vous à droite à temps, signalez et ralentissez sur la voie de sortie (art. 154).|انتقل يميناً في الوقت المناسب وأشر وخفف على مسار الخروج نفسه (المادة 154).
+
+@country
+1 sign=agglo-end
+After this sign, the general speed limit for a car is…|Après ce panneau, la vitesse maximale générale d'une voiture est de…|بعد هذه اللوحة، السرعة القصوى العامة للسيارة هي…
++100 km/h|100 km/h|100 كم/س
+-60 km/h|60 km/h|60 كم/س
+-80 km/h|80 km/h|80 كم/س
+-120 km/h|120 km/h|120 كم/س
+!100 km/h outside towns (art. 17), unless signs say otherwise.|100 km/h hors agglomération (art. 17), sauf signalisation contraire.|100 كم/س خارج المدن (المادة 17) ما لم تنص الإشارات على غير ذلك.
+
+2 sign=danger-bend-right
+When should you brake for a sharp bend?|Quand faut-il freiner pour un virage serré ?|متى تفرمل لمنعرج حاد؟
++Before the bend, while the car is straight|Avant le virage, voiture droite|قبل المنعرج والسيارة مستقيمة
+-In the middle of the bend|Au milieu du virage|وسط المنعرج
+-At the exit of the bend|À la sortie du virage|عند الخروج من المنعرج
+-You should not slow down|Il ne faut pas ralentir|لا داعي للتخفيف
+!Slow down before the bend; braking hard in it can make the car slide.|Ralentissez avant le virage ; y freiner fort peut faire déraper.|خفف قبل المنعرج؛ فالفرملة القوية داخله قد تسبب الانزلاق.
+
+3 sign=danger-descent
+Going down a long steep hill, you should…|Dans une longue descente raide, vous devez…|عند نزول منحدر طويل وشديد عليك…
++Use a lower gear and brake in short applications|Prendre un rapport bas et freiner par appuis courts|استعمال ناقل منخفض والفرملة بضغطات قصيرة
+-Put the car in neutral|Vous mettre au point mort|وضع الناقل في الوضع المحايد
+-Keep the brake pressed all the way|Garder le frein appuyé tout du long|إبقاء الفرامل مضغوطة طوال الطريق
+-Switch off the engine|Couper le moteur|إطفاء المحرك
+!Engine braking in a low gear saves the brakes from overheating.|Le frein moteur sur un rapport bas évite la surchauffe des freins.|فرملة المحرك بناقل منخفض تحمي الفرامل من السخونة المفرطة.
+
+4 sign=yield-oncoming
+This sign before a narrow bridge tells you that…|Ce panneau avant un pont étroit vous indique que…|هذه العلامة قبل جسر ضيق تخبرك أن…
++You must give way to oncoming traffic|Vous devez céder le passage à ceux d'en face|عليك إعطاء الأسبقية للقادمين من الأمام
+-You have priority over oncoming traffic|Vous êtes prioritaire sur ceux d'en face|لك الأسبقية على القادمين من الأمام
+-Two-way traffic begins|La circulation à double sens commence|يبدأ السير في الاتجاهين
+-Overtaking is forbidden|Le dépassement est interdit|التجاوز ممنوع
+!The red-ringed sign with the red arrow means you give way to oncoming vehicles in the narrow section (art. 77).|Le panneau cerclé de rouge à flèche rouge : vous cédez le passage dans la section étroite (art. 77).|العلامة ذات الإطار والسهم الأحمرين تعني إعطاء الأسبقية للقادمين في الجزء الضيق (المادة 77).
+
+5
+On a narrow mountain road without signs, who stops first?|Sur une route de montagne étroite sans panneau, qui s'arrête en premier ?|على طريق جبلية ضيقة دون إشارات، من يتوقف أولاً؟
++The vehicle going downhill|Le véhicule qui descend|المركبة النازلة
+-The vehicle going uphill|Le véhicule qui monte|المركبة الصاعدة
+-The bigger vehicle|Le plus gros véhicule|المركبة الأكبر
+-Whoever is slower|Le plus lent|الأبطأ
+!The vehicle going downhill stops first (art. 26): it is easier to restart downhill.|Celui qui descend s'arrête le premier (art. 26) : il repart plus facilement.|تتوقف النازلة أولاً (المادة 26): الانطلاق في النزول أسهل.
+
+6 sign=danger-animals
+A flock of sheep is crossing the road ahead. You…|Un troupeau de moutons traverse la route devant vous. Vous…|قطيع غنم يعبر الطريق أمامك. أنت…
++Slow right down, be ready to stop and pass with plenty of room|Ralentissez fortement, prêt à vous arrêter, et passez au large|تخفف كثيراً وتستعد للوقوف وتمر على مسافة واسعة
+-Sound the horn and drive on|Klaxonnez et continuez|تستعمل المنبه وتواصل
+-Keep your speed: they will move|Gardez votre vitesse : ils s'écarteront|تحافظ على سرعتك فسيبتعدون
+-Overtake them on the left at speed|Les dépassez vite par la gauche|تتجاوزهم بسرعة من اليسار
+!Animals are unpredictable: slow down and keep at least 1 m from them (art. 27).|Les animaux sont imprévisibles : ralentissez et restez à 1 m au moins (art. 27).|لا يمكن توقع تصرف الحيوانات: خفف وابق على متر منها على الأقل (المادة 27).
+
+7
+Where may you not overtake?|Où ne peut-on pas dépasser ?|أين لا يجوز لك التجاوز؟
++At the top of a hill or in a bend without visibility|Au sommet d'une côte ou dans un virage sans visibilité|عند قمة مرتفع أو في منعرج دون رؤية
+-On a long straight with a broken line|Sur une longue ligne droite à ligne discontinue|على مستقيم طويل بخط متقطع
+-On a dual carriageway|Sur une route à chaussées séparées|على طريق بقارعتين منفصلتين
+-Behind a tractor on a straight road|Derrière un tracteur en ligne droite|خلف جرار على طريق مستقيم
+!Never overtake without seeing far enough ahead (art. 29).|Ne dépassez jamais sans voir assez loin (art. 29).|لا تتجاوز أبداً دون رؤية كافية إلى الأمام (المادة 29).
+
+@weather
+1
+When must you switch on your dipped headlights?|Quand faut-il allumer les feux de croisement ?|متى يجب تشغيل أضواء التقابل؟
++From dusk to dawn and whenever visibility is poor|Du crépuscule à l'aube et dès que la visibilité est mauvaise|من الغروب إلى الفجر وكلما ضعفت الرؤية
+-Only on the motorway|Seulement sur autoroute|على الطريق السيار فقط
+-Only in tunnels|Seulement dans les tunnels|في الأنفاق فقط
+-Only when it is completely dark|Seulement quand il fait nuit noire|عند الظلام التام فقط
+!Dusk to dawn and in rain, fog, snow or blowing sand (art. 50).|Du crépuscule à l'aube et par pluie, brouillard, neige ou vent de sable (art. 50).|من الغروب إلى الفجر وفي المطر والضباب والثلج والرمال (المادة 50).
+
+2
+You have main beam on at night and meet an oncoming car. You…|La nuit, en feux de route, vous croisez une voiture. Vous…|ليلاً وأضواء الطريق مشتعلة تقابل سيارة قادمة. أنت…
++Dip your headlights|Passez en feux de croisement|تنتقل إلى أضواء التقابل
+-Keep main beam to see better|Gardez les feux de route pour mieux voir|تبقي أضواء الطريق لترى أفضل
+-Switch off your lights|Éteignez vos feux|تطفئ أضواءك
+-Flash it repeatedly|Faites des appels de phares répétés|تومض لها مراراً
+!Dip your headlights when meeting or following another vehicle (art. 51).|Passez en croisement quand vous croisez ou suivez un véhicule (art. 51).|اخفض أضواءك عند مقابلة مركبة أو تتبعها (المادة 51).
+
+3
+On a wet road, braking distances…|Sur route mouillée, la distance de freinage…|على طريق مبلل، مسافة الفرملة…
++Can be half as long again or double|Peut être une fois et demie à deux fois plus longue|قد تصبح مرة ونصفاً أو ضعفين
+-Are the same|Est la même|تبقى نفسها
+-Are shorter|Est plus courte|تصبح أقصر
+-Depend only on the driver|Dépend seulement du conducteur|تتوقف على السائق فقط
+!Water cuts grip: allow much more room and keep a three-second gap.|L'eau réduit l'adhérence : laissez bien plus d'espace, trois secondes au moins.|الماء يقلل التماسك: اترك مسافة أكبر وثلاث ثوانٍ على الأقل.
+
+4
+Your steering goes light in deep standing water. You…|La direction devient légère dans une grande flaque. Vous…|يصبح المقود خفيفاً في مياه راكدة عميقة. أنت…
++Ease off the accelerator and hold the wheel straight|Relâchez l'accélérateur et tenez le volant droit|ترفع قدمك عن الوقود وتثبت المقود مستقيماً
+-Brake hard|Freinez fort|تفرمل بقوة
+-Accelerate to get through|Accélérez pour passer|تسرع لتعبر
+-Turn sharply to the side|Braquez brusquement|تدير المقود بحدة
+!That is aquaplaning: ease off gently until the tyres grip again; hard braking or steering can make you spin.|C'est l'aquaplanage : relâchez doucement jusqu'à retrouver l'adhérence ; freiner ou braquer fort peut faire partir en tête-à-queue.|هذا هو الانزلاق المائي: ارفع قدمك بلطف حتى يعود التماسك؛ الفرملة أو الانعطاف بقوة قد يؤديان إلى الدوران.
+
+5
+In thick fog, which lights should you NOT use?|Dans un brouillard épais, quels feux ne faut-il PAS utiliser ?|في ضباب كثيف، أي أضواء لا يجب استعمالها؟
++Main beam|Les feux de route|أضواء الطريق
+-Dipped headlights|Les feux de croisement|أضواء التقابل
+-Fog lamps|Les antibrouillards|أضواء الضباب
+-Rear lights|Les feux arrière|الأضواء الخلفية
+!Main beam reflects off the fog and blinds you.|Les feux de route se réfléchissent sur le brouillard et vous aveuglent.|ترتد أضواء الطريق عن الضباب وتبهرك.
+
+6
+In fog, how fast may you drive?|Dans le brouillard, à quelle vitesse peut-on rouler ?|بأي سرعة يمكنك السير في الضباب؟
++So that you can stop within the distance you can see|De façon à pouvoir s'arrêter dans la distance visible|بحيث تستطيع التوقف ضمن المسافة المرئية
+-At the speed limit|À la vitesse maximale|بالسرعة القصوى
+-Fast enough to keep up with the car in front|Assez vite pour suivre la voiture de devant|بما يكفي للحاق بالسيارة الأمامية
+-As fast as by day|Comme en plein jour|كما في النهار
+!You must always be able to stop within the distance you can see to be clear (art. 11).|Il faut toujours pouvoir s'arrêter dans la distance que l'on voit libre (art. 11).|يجب أن تستطيع دائماً التوقف ضمن المسافة التي تراها خالية (المادة 11).
+
+7
+An oncoming car dazzles you at night. Where do you look?|Une voiture vous éblouit la nuit. Où regardez-vous ?|بهرتك سيارة قادمة ليلاً. إلى أين تنظر؟
++At the right-hand edge of the road|Vers le bord droit de la route|إلى الحافة اليمنى للطريق
+-Straight at its lights|Droit dans ses phares|مباشرة إلى أضوائها
+-At the mirror|Dans le rétroviseur|إلى المرآة
+-Nowhere: close your eyes briefly|Nulle part : fermez les yeux un instant|لا مكان: تغمض عينيك لحظة
+!Look towards the right-hand edge and slow down until you can see again.|Regardez le bord droit et ralentissez jusqu'à revoir correctement.|انظر إلى الحافة اليمنى وخفف حتى تستعيد الرؤية.
+
+@parking
+1
+On a two-way street, on which side may you park?|Dans une rue à double sens, de quel côté peut-on stationner ?|في شارع ذي اتجاهين، على أي جهة يمكنك الركن؟
++The right-hand side in your direction of travel|À droite dans votre sens de marche|الجهة اليمنى في اتجاه سيرك
+-Either side|Des deux côtés|أي جهة
+-The left side only|À gauche seulement|الجهة اليسرى فقط
+-In the middle|Au milieu|في الوسط
+!Park on the right, parallel to the kerb (art. 45, 46).|Stationnez à droite, parallèlement au trottoir (art. 45, 46).|اركن على اليمين موازياً للرصيف (المادتان 45 و46).
+
+2 sign=no-stopping
+What does this sign forbid?|Qu'interdit ce panneau ?|ماذا تمنع هذه العلامة؟
++Both stopping and parking|L'arrêt et le stationnement|الوقوف والتوقف
+-Parking only|Le stationnement seulement|التوقف الطويل فقط
+-Entry|L'entrée|الدخول
+-Overtaking|Le dépassement|التجاوز
+!The cross forbids stopping as well as parking.|La croix interdit l'arrêt comme le stationnement.|علامة X تمنع الوقوف والتوقف معاً.
+
+3 sign=no-parking
+What may you still do where this sign stands?|Que peut-on encore faire devant ce panneau ?|ما الذي يبقى مسموحاً حيث توجد هذه العلامة؟
++Stop briefly to let someone in or out|S'arrêter brièvement pour déposer ou prendre quelqu'un|الوقوف لحظة لإنزال شخص أو إركابه
+-Park for an hour|Stationner une heure|الركن لمدة ساعة
+-Park with hazard lights on|Stationner avec les feux de détresse|الركن مع أضواء الاستغاثة
+-Nothing at all|Rien du tout|لا شيء إطلاقاً
+!One bar: no parking; you may still stop briefly to let someone in or out.|Une barre : stationnement interdit ; un arrêt bref reste possible.|شطبة واحدة: التوقف الطويل ممنوع؛ ويبقى الوقوف القصير ممكناً.
+
+4
+How close to a junction may you park?|À quelle distance d'une intersection peut-on stationner ?|على أي مسافة من التقاطع يمكنك الركن؟
++No closer than about 5 m, more where required|Pas à moins de 5 m environ, plus si c'est exigé|ليس أقل من 5 أمتار تقريباً، وأكثر حيث يلزم
+-Right at the corner|Juste à l'angle|عند الزاوية مباشرة
+-1 m|1 m|متر واحد
+-Anywhere if your hazard lights are on|N'importe où avec les feux de détresse|في أي مكان مع أضواء الاستغاثة
+!Parking near junctions hides other road users from each other (art. 48).|Se garer près d'une intersection cache les usagers les uns aux autres (art. 48).|الركن قرب التقاطعات يحجب مستعملي الطريق عن بعضهم (المادة 48).
+
+5
+How fast should you drive in a car park?|À quelle vitesse rouler dans un parking ?|بأي سرعة تسير في موقف السيارات؟
++At walking pace|Au pas|بسرعة الراجل
+-30 km/h|30 km/h|30 كم/س
+-As fast as in the street|Comme dans la rue|كما في الشارع
+-20 km/h|20 km/h|20 كم/س
+!Very slowly, at walking pace: people walk between the cars (art. 129).|Très lentement, au pas : des gens marchent entre les voitures (art. 129).|ببطء شديد بسرعة الراجل: هناك من يمشي بين السيارات (المادة 129).
+
+6
+Parallel parking: when do you steer fully towards the kerb?|Créneau : quand braquer à fond vers le trottoir ?|الركن الموازي: متى تدير المقود كاملاً نحو الرصيف؟
++When the back of your car passes the other car's rear bumper|Quand l'arrière de votre voiture dépasse le pare-chocs arrière de l'autre|عندما تتجاوز مؤخرة سيارتك المصد الخلفي للأخرى
+-Before you start reversing|Avant de commencer à reculer|قبل بدء الرجوع
+-When you touch the kerb|Quand vous touchez le trottoir|عندما تلمس الرصيف
+-Never: you reverse straight|Jamais : on recule droit|أبداً: ترجع في خط مستقيم
+!Reverse straight until your rear passes the other car's bumper, then steer fully towards the kerb.|Reculez droit jusqu'à dépasser le pare-chocs de l'autre, puis braquez à fond vers le trottoir.|ارجع مستقيماً حتى تتجاوز مصد الأخرى ثم أدر المقود كاملاً نحو الرصيف.
+
+7
+You move off from a parking place. Who has priority?|Vous quittez une place de stationnement. Qui est prioritaire ?|تنطلق من مكان الركن. لمن الأسبقية؟
++The traffic already on the road|Les véhicules déjà sur la route|المركبات الموجودة على الطريق
+-You|Vous|أنت
+-Whoever is bigger|Le plus gros|الأكبر
+-Whoever signals first|Le premier qui signale|من يشير أولاً
+!Rejoining the traffic, you give way to everyone on the road, after mirrors, shoulder check and signal (art. 42).|En rejoignant la circulation, on cède le passage à tous, après rétroviseurs, épaule et clignotant (art. 42).|عند الالتحاق بالسير تعطي الأسبقية للجميع بعد المرايا ونظرة الكتف والإشارة (المادة 42).

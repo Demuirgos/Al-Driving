@@ -1,10 +1,14 @@
 namespace ElDriving.Data;
 
-public static class Signs
+public static partial class Signs
 {
-    public static IReadOnlyList<string> Categories { get; } = new[] { "Priority", "Danger", "Prohibition", "Obligation", "Information" };
+    public static IReadOnlyList<string> Categories { get; } = new[] { "Priority", "Danger", "Prohibition", "Obligation", "Information", "Direction", "Panels", "Markings", "Temporary" };
 
-    public static IReadOnlyList<SignInfo> All { get; } = new List<SignInfo>
+    public static IReadOnlyList<SignInfo> All { get; } = Base().Concat(More()).OrderBy(s => IndexOf(s.Category)).ToList();
+
+    private static int IndexOf(string category) { for (int i = 0; i < Categories.Count; i++) if (Categories[i] == category) return i; return 99; }
+
+    private static List<SignInfo> Base() => new()
     {
         new("stop", "Stop", "Arrêt obligatoire", "Priority", "Complete stop at the line, then give way to all traffic."),
         new("yield", "Give way", "Cédez le passage", "Priority", "Give way to traffic on the road you are joining; stop only if needed."),

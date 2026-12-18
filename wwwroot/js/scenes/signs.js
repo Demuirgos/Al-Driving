@@ -131,7 +131,7 @@ export const SIGN_SCENES = {
         st.walker({ outfit: 2, id: 5, path: [[6, 8], [6, 4.6], [6, -6]], keys: [[0, 0], [2, 3.2], [3, 3.2], [8, 14]] }); st.zebra(6, 0);
         const you = st.car({ you: true, path: lane(st), keys: [[0, 0], [3.4, 22.6], [7, 22.6], [10.8, 44]] }); st.label('🤫', you, [1, 7], { color: '#1f5fbf', size: 2.4 });
     }],
-    'sign-no-trucks': [{ ...CROSS, T: 11, still: 4.4 }, st => {
+    'sign-no-trucks': [{ carOnly: true, ...CROSS, T: 11, still: 4.4 }, st => {
         st.town(); post(st, 'no-trucks', 'W', 7, BIG);
         const t = st.car({ type: 'truck', id: 1, path: [[-20, LANE], [-2.2, LANE, 4.4], [-2.2, 14]], keys: [[0.6, 4], [3.4, 12], [8.4, 29]], right: [0.6, 7] }); st.no(t, [1, 3.6], { up: 4.4 });
         const you = st.car({ you: true, path: go(st, 'W', 'E'), keys: [[4.6, 0], [9.8, 40]] }); st.ok(you, [5.8, 9]); st.arrow([[-4, LANE], [12, LANE]], C.red, [1, 4.6]); st.arrow([[-4, LANE], [12, LANE]], C.mint, [5, 10.6]);
@@ -151,7 +151,7 @@ export const SIGN_SCENES = {
         st.car({ color: 2, pos: [1.9, -9.6, 'N'] }); const you = st.car({ you: true, path: go(st, 'W', 'E'), keys: [[0, 0], [3.4, 12], [8.8, 40]] });
         st.arrow([[-5, LANE], [LANE - 2.6, LANE, 3], [LANE - 2.6, -10.6]], C.amber, [1, 10.6], { opacity: 0.6 }); st.no([0, 4, -12], [1.4, 10.6]); st.ok(you, [4.6, 8]);
     }],
-    'sign-motorway-end': [{ size: [70, 30], ground: C.field, T: 11, still: 4.6, view: { az: -0.35 } }, st => {
+    'sign-motorway-end': [{ carOnly: true, size: [70, 30], ground: C.field, T: 11, still: 4.6, view: { az: -0.35 } }, st => {
         st.rect(-35, 0.6, 2, 8.6, C.asphalt, 0.025); st.rect(-35, -8.6, 2, -0.6, C.asphalt, 0.025); st.patch([[2, 0.6], [2, 8.6], [14, 3.6], [14, 0]], C.asphalt, 0.025); st.patch([[2, -0.6], [2, -8.6], [14, -3.6], [14, 0]], C.asphalt, 0.025); st.rect(13.9, -3.6, 35, 3.6, C.asphalt, 0.025); st.rect(1.9, -0.7, 14, 0.7, C.asphalt, 0.025);
         for (const s of [-1, 1]) { st.line(-35, s * 4.6, 2, s * 4.6, 0.16, C.paint, 1.8); st.line(-35, s * 8.2, 2, s * 8.2, 0.2); st.line(-35, s, 2, s, 0.2); } st.rail(-34, 0, 1, 0); st.line(14, 0, 35, 0, 0.16, C.paint, 1.6);
         st.sign('motorway-end', -8, 10, 'E', { size: 3.2, y: 3 });

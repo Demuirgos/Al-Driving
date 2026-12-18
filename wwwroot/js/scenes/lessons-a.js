@@ -74,14 +74,12 @@ export default {
         st.rect(-30, -5, 30, 5.5, C.asphalt);
         for (let x = -24; x <= 24; x += 12) st.line(x - 6, -4.6, x - 6, 5, 0.16);
         st.line(30, -4.6, 30, 5, 0.16);
-        const items = [['A', 'moto', C.mint, { model: 9, color: 0, id: 3 }], ['B', 'learner', C.blue, {}], ['C', 'truck', C.amber, { id: 0 }], ['D', 'bus', C.violet, { id: 2 }], ['E', 'truck', C.red, { id: 1 }]];
+        // C: a rigid lorry on its own; E: a lorry towing a full trailer, which is what the category adds.
+        const items = [['A', 'moto', C.mint, { model: 9, color: 0, id: 3 }], ['B', 'learner', C.blue, {}], ['C', 'truck', C.amber, { id: 0, length: 6.2 }], ['D', 'bus', C.violet, { id: 2 }], ['E', 'truck', C.red, { id: 1, length: 6.6 }]];
         items.forEach(([name, type, color, look], k) => {
             const x = -24 + k * 12, t0 = 0.4 + k * 1.1, trailer = name === 'E';
-            st.car({ type, ...look, path: [[x, -12], [x, 12]], keys: [[t0, 0], [t0 + 1.4, trailer ? 15.2 : 12.4]] });
-            if (trailer) {
-                st.box(x, 0.8, -2.4, 2.2, 0.25, 5.2, '#2a2c30').box(x, 2.1, -2.6, 2.3, 2.4, 4.6, '#cfc6b4').box(x, 0.7, 0.5, 0.2, 0.2, 1.6, '#2a2c30');
-                for (const s of [-1, 1]) st.box(x + s, 0.45, -3.2, 0.3, 0.9, 0.9, '#1b1b1d');
-            }
+            const v = st.car({ type, ...look, path: [[x, -12], [x, 12]], keys: [[t0, 0], [t0 + 1.4, trailer ? 15.8 : 12.4]] });
+            if (trailer) st.trailer(v, { length: 6, cargo: '#cfc6b4', gap: 1.3 });
             st.tag(name, [x, name === 'D' || name === 'C' || trailer ? 6 : 4.4, 2], [t0 + 1.2, 11.7], color, { size: 3 });
         });
         st.scatter(16, (x, z) => Math.abs(z) > 7.5, ['palm', 'bush', 'rock']);
@@ -274,7 +272,7 @@ export default {
         st.tag('1', a, [1.8, 5.8], '#ff8a84', { up: 4.4 }); st.tag('2', you, [2.6, 8], C.mint);
     }],
 
-    'priorities-carpark': [{ ...CROSS, size: [48, 32], T: 14, still: 4.2 }, st => {
+    'priorities-carpark': [{ carOnly: true, ...CROSS, size: [48, 32], T: 14, still: 4.2 }, st => {
         st.town({ arms: 'EW', skip: 'S' });
         st.rect(-22, 8, 22, 15.4, C.country, 0.2); st.rect(-2, 3.4, 5.4, 8.1, C.country, 0.18);
         for (let x = -20; x <= 20; x += 2.9) st.box(x, 0.23, 13.2, 0.14, 0.02, 4.2, C.paint);
@@ -289,7 +287,7 @@ export default {
 
     // ------------------------------------------------------------ 4. speed
 
-    'speed-limits': [{ size: [72, 32], ground: C.field, T: 10, still: 3.8, view: { az: -0.42 } }, st => {
+    'speed-limits': [{ carOnly: true, size: [72, 32], ground: C.field, T: 10, still: 3.8, view: { az: -0.42 } }, st => {
         [[-10, 7, '60', C.mint, 3.1], [0, 7, '100', C.amber, 5.2], [10, 9, '120', C.red, 6.2]].forEach(([z, w, text, color, v], k) => {
             st.road([[-36, z], [36, z]], { w, line: 'dash', edges: k > 0, color: k === 0 ? C.asphalt : C.country, verge: k === 0 ? C.pave : C.sand });
             st.sign(`speed-${text}`, -31, z - w / 2 - 1.1, 'E', { size: 2.6, y: 2.7 });
@@ -302,7 +300,7 @@ export default {
         st.rail(-35, 15.4, 35, 15.4);
     }],
 
-    'speed-stopping': [{ size: [74, 26], ground: C.field, T: 12, still: 8.6, view: { az: -0.3, el: 0.72 } }, st => {
+    'speed-stopping': [{ carOnly: true, size: [74, 26], ground: C.field, T: 12, still: 8.6, view: { az: -0.3, el: 0.72 } }, st => {
         // Half scale: 1 m on the slab is 1.6 m on the road. 60 km/h: 17 + 18 m; 100 km/h: 28 + 52 m and more.
         const row = (z, v, react, brake, text, look, color) => {
             const k = 1 / 1.6, x0 = -22, x1 = x0 + react * k, x2 = x1 + brake * k, speed = v / 3.6 * k * 0.55, t0 = 1, t1 = t0 + (x0 + 37) / speed, t2 = t1 + react * k / speed, t3 = t2 + 2 * brake * k / speed;
@@ -334,7 +332,7 @@ export default {
         const gap = st.strip(0, -0.8, 1, 0.8, C.mint, [1, 12], { opacity: 0.75 });
         const text = st.tag('≥ 2 s', [0, 2.2, 0], [1, 5.4], C.mint);
         st.on(() => {
-            const a = you.x + 2.3, b = lead.x - 2.3;
+            const a = you.x + you.front - 0.15, b = lead.x - 2.3;
             gap.position.set(a, 0.2, LANE); gap.scale.x = Math.max(0.1, b - a); text.position.set((a + b) / 2, 2.2, 3.4);
         });
         st.no(lead, [5.2, 6.8], { size: 1.9 }); st.ok(you, [7.2, 9.8]);

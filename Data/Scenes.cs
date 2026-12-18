@@ -4,10 +4,10 @@ namespace ElDriving.Data;
 /// The 3D dioramas of wwwroot/js/scenes: one per lesson section, one per road sign, and the pictures drawn from them
 /// (wwwroot/img/scenes, made by tools/render-illustrations.mjs).
 /// </summary>
-public static class Scenes
+public static partial class Scenes
 {
     /// <summary>Scene of each lesson section, in the order of <see cref="Lesson.Sections"/>.</summary>
-    private static readonly IReadOnlyDictionary<string, string[]> BySection = new Dictionary<string, string[]>
+    private static readonly IReadOnlyDictionary<string, string?[]> BySection = new Dictionary<string, string?[]>
     {
         ["basics"] = ["basics-code", "basics-right", "basics-documents", "basics-categories", "basics-points", "basics-fines"],
         ["signs"] = ["signs-shapes", "signs-stop", "signs-yield", "signs-priority", "signs-right", "signs-lights", "signs-oneway", "signs-narrow"],
@@ -22,6 +22,11 @@ public static class Scenes
         ["country"] = ["country-town", "country-bend", "country-hill", "country-narrow", "country-animals"],
         ["weather"] = ["weather-lights", "weather-see", "weather-rain", "weather-fog", "weather-night"],
         ["parking"] = ["parking-stop", "parking-never", "parking-bay", "parking-parallel", "parking-moveoff"],
+        ["moto-gear"] = ["moto-gear-ride", null, null, null],
+        ["moto-ride"] = ["moto-ride-brake", "moto-ride-bend", "moto-ride-seen", "moto-ride-rails"],
+        ["heavy"] = ["heavy-limits", "heavy-turn", null, "heavy-height"],
+        ["goods"] = ["goods-load", null, null, null],
+        ["passengers"] = ["passengers-stop", null, "passengers-children", null],
     };
 
     /// <summary>Signs whose situation a lesson scene already shows; every other sign has a scene of its own, sign-{code}.</summary>
@@ -38,13 +43,42 @@ public static class Scenes
     public static string? ForSection(string lessonId, int index) =>
         BySection.TryGetValue(lessonId, out var ids) && index >= 0 && index < ids.Length ? ids[index] : null;
 
-    public static string ForSign(string code) => SignInLesson.TryGetValue(code, out var id) ? id : $"sign-{code}";
+    /// <summary>The scene that shows a sign on the road, or null for the signs, plates and markings that have none.</summary>
+    public static string? ForSign(string code) => SignInLesson.TryGetValue(code, out var id) ? id : Alone.Contains(code) ? $"sign-{code}" : null;
 
-    /// <summary>The picture of a scene at its telling moment, with its arrows and marks.</summary>
-    public static string Picture(string sceneId) => $"img/scenes/{sceneId}.webp";
+    private static readonly HashSet<string> Alone =
+    [
+        "end-priority", "priority-intersection", "priority-oncoming", "yield-oncoming", "danger-generic", "danger-bend-right", "danger-bend-left", "danger-works",
+        "no-entry", "all-prohibited", "speed-40", "speed-60", "speed-100", "speed-120", "no-left-turn", "no-u-turn", "no-parking", "no-stopping", "no-horn", "no-trucks",
+        "straight-mandatory", "turn-right-mandatory", "keep-right", "hospital", "dead-end", "motorway-end", "agglo-start",
+    ];
+
+    /// <summary>The picture of a scene at its telling moment, with its arrows and marks, the learner in the vehicle of the licence category.</summary>
+    public static string Picture(string sceneId, string licence = "B") => PicturePath(sceneId, licence);
 
     /// <summary>A picture of the lesson without words or ticks: for cards, headers and the exam, where it must not give answers away.</summary>
-    public static string Cover(string lessonId) => $"img/scenes/cover-{lessonId}.webp";
+    public static string Cover(string lessonId, string licence = "B") => PicturePath($"cover-{lessonId}", licence);
+
+    /// <summary>
+    /// The licence category whose vehicle the learner drives in a picture: the one studied for, or B where the scene keeps
+    /// the car (it is about a car, or the learner is not in it). The list is <see cref="Learner"/>, kept by the render tool.
+    /// </summary>
+    public static string Vehicle(string name, string licence) => licence is "A" or "C" or "D" && Learner.Contains(name) ? licence : "B";
+
+    private static string PicturePath(string name, string licence) => Vehicle(name, licence) switch
+    {
+        "B" => $"img/scenes/{name}.webp",
+        var l => $"img/scenes/{l.ToLowerInvariant()}/{name}.webp",
+    };
+
+    /// <summary>The caption that tells the learner which vehicle in the scene is theirs.</summary>
+    public static string YouAre(string language, string sceneId, string licence) => Say(language, Vehicle(sceneId, licence) switch
+    {
+        "A" => "Your vehicle is the red learner motorcycle with the mint ring.",
+        "C" => "Your vehicle is the white learner truck with the mint ring.",
+        "D" => "Your vehicle is the blue learner minibus with the mint ring.",
+        _ => "Your car is the white learner car with the mint ring.",
+    });
 
     /// <summary>The artwork of every sign, as the scenes draw it on their plates.</summary>
     public static IReadOnlyDictionary<string, string> SignArt() => Signs.All.ToDictionary(s => s.Code, s => SignSvg.Render(s.Code));
@@ -73,6 +107,9 @@ public static class Scenes
         ["Steps"] = ("Étapes", "الخطوات"),
         ["Saved study material"] = ("Contenus enregistrés", "المحتوى المحفوظ"),
         ["Your car is the white learner car with the mint ring."] = ("Votre voiture est la voiture-école blanche entourée d'un anneau vert.", "سيارتك هي سيارة تعليم القيادة البيضاء المحاطة بحلقة خضراء."),
+        ["Your vehicle is the red learner motorcycle with the mint ring."] = ("Votre véhicule est la moto-école rouge entourée d'un anneau vert.", "مركبتك هي دراجة تعليم القيادة النارية الحمراء المحاطة بحلقة خضراء."),
+        ["Your vehicle is the white learner truck with the mint ring."] = ("Votre véhicule est le camion-école blanc entouré d'un anneau vert.", "مركبتك هي شاحنة تعليم القيادة البيضاء المحاطة بحلقة خضراء."),
+        ["Your vehicle is the blue learner minibus with the mint ring."] = ("Votre véhicule est le minibus-école bleu entouré d'un anneau vert.", "مركبتك هي حافلة تعليم القيادة الصغيرة الزرقاء المحاطة بحلقة خضراء."),
     };
 
     public static string Say(string language, string text) =>

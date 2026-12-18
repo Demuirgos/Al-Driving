@@ -4,16 +4,22 @@
 
 <PageTitle>@T("Lessons — ElDriving")</PageTitle>
 
-<div class="eyebrow">@Localization.Format("Learn · {0} lessons", Lessons.All.Count)</div>
+<div class="eyebrow">@Localization.Format("Learn · {0} lessons", Progress.Course.Count)</div>
 <h1>@T("Lessons")</h1>
 <p class="lead">@T("Work through them in order or jump to what you need. A lesson counts as studied once you've read it or passed its quiz — studied lessons are what the live drive will test you on.")</p>
 
+<LicencePicker OnPicked="StateHasChanged" />
+@if (Progress.Data.Licence == "B")
+{
+    <p class="muted small">@T("These lessons cover category B. Choose another category to add the lessons of its vehicle.")</p>
+}
+
 <Deck TrackClass="lesson-grid" Label="@Scenes.Say(Localization.CurrentLanguage, "Lessons")">
-    @foreach (var l in Lessons.All)
+    @foreach (var l in Progress.Course)
     {
         var best = Progress.QuizBest(l.Id);
         <a class="lesson-card @(Progress.IsStudied(l.Id) ? "done" : "")" href="lessons/@l.Id">
-            <img class="lesson-card-cover" src="@Scenes.Cover(l.Id)" alt="" width="640" height="360" loading="lazy" decoding="async" />
+            <img class="lesson-card-cover" src="@Scenes.Cover(l.Id, Progress.Data.Licence)" alt="" width="640" height="360" loading="lazy" decoding="async" />
             <div class="lesson-card-top">
                 <span class="lesson-emoji">@l.Emoji</span>
                 <span class="lesson-index">@l.Order.ToString("00")</span>

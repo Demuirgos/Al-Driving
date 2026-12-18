@@ -1,0 +1,363 @@
+@basics
+# Le Code de la route
+<p>La circulation au Maroc est régie par la <strong>loi n° 52-05 portant Code de la route</strong>, en vigueur depuis octobre 2010, et par ses décrets d'application. Elle fixe les règles de circulation, le permis de conduire, les exigences relatives aux véhicules, les infractions et les sanctions.</p>
+<p>La politique de sécurité routière, les permis et les examens relèvent de la <strong>NARSA</strong> (<em>Agence Nationale de la Sécurité Routière</em>). Les contrôles sont assurés par la <strong>Police</strong> en ville et par la <strong>Gendarmerie Royale</strong> hors des villes.</p>
+# Rouler à droite
+<p>Au Maroc, on circule <strong>à droite</strong> et on dépasse <strong>par la gauche</strong>. Serrez à droite autant que la sécurité le permet, surtout avant les virages, au sommet des côtes et quand la visibilité est mauvaise.</p>
+<p>Une ligne blanche continue ne doit jamais être franchie ni chevauchée. Une ligne discontinue peut être franchie pour dépasser ou tourner, si la manœuvre est sans danger.</p>
+# Les documents à avoir sur soi
+<p>Chaque fois que vous conduisez, vous devez pouvoir présenter :</p>
+<ul><li>votre <strong>permis de conduire</strong>, valable pour la catégorie du véhicule ;</li><li>la <strong>carte grise</strong> du véhicule ;</li><li>une <strong>attestation d'assurance</strong> en cours de validité : l'assurance au tiers est obligatoire ;</li><li>le certificat de <strong>visite technique</strong> pour les véhicules qui y sont soumis.</li></ul>
+# Les catégories de permis
+<p>Les plus courantes sont <strong>A</strong> (motocycles), <strong>B</strong> (voitures et véhicules légers jusqu'à 3,5 t et 8 places assises en plus du conducteur), <strong>C</strong> (poids lourds), <strong>D</strong> (autobus et autocars) et les catégories <strong>E</strong> pour les remorques lourdes.</p>
+<p>Pour obtenir le permis B, il faut réussir une <strong>épreuve théorique</strong> (règles et signalisation), puis une <strong>épreuve pratique</strong> (manœuvres et conduite en circulation).</p>
+# Le permis à points
+<p>Le permis marocain fonctionne avec des <strong>points</strong>. Un permis définitif compte <strong>30 points</strong>. Le nouveau conducteur reçoit un <strong>permis probatoire</strong>, doté d'un capital réduit pendant la période probatoire.</p>
+<p>Chaque infraction retire des points selon sa gravité. Quand le solde tombe à zéro, le permis est <strong>annulé</strong> et il faut attendre avant de repasser les épreuves. On récupère des points avec le temps, sans infraction, ou en suivant un stage de sensibilisation.</p>
+# Les amendes transactionnelles
+<p>Les <em>contraventions</em> sont réparties en classes. Les plus graves comprennent par exemple le passage au feu rouge, le non-respect du STOP ou le refus de priorité. Le paiement peut être immédiat (montant réduit et forfaitaire) ou différé. Les infractions très graves (alcool au volant, blessures, conduite dangereuse) sont des <em>délits</em> jugés par les tribunaux, avec suspension du permis et emprisonnement possibles.</p>
+<p class="note">Les montants et les retraits de points changent : vérifiez toujours les chiffres en vigueur auprès de la NARSA ou dans le texte officiel.</p>
+* La loi 52-05 est le Code de la route marocain ; la NARSA gère la sécurité routière et les permis.
+* On roule à droite, on dépasse à gauche.
+* Ayez sur vous le permis, la carte grise, l'assurance et la visite technique.
+* Permis définitif = 30 points ; le permis probatoire en compte moins.
+
+@signs
+# Lisez d'abord la forme
+<ul><li><strong>Triangle rouge</strong> (pointe en haut) : <em>danger</em>, une attention particulière est nécessaire.</li><li><strong>Cercle rouge</strong> : <em>interdiction</em> (vitesse, accès, dépassement…).</li><li><strong>Cercle bleu</strong> : <em>obligation</em> (direction, vitesse minimale…).</li><li><strong>Carré ou rectangle bleu</strong> : <em>indication</em> (sens unique, parking, passage piétons, hôpital…).</li><li><strong>Octogone, triangle pointe en bas, losange jaune</strong> : panneaux de <em>priorité</em>.</li></ul>
+# STOP
+<p>L'octogone rouge impose un <strong>arrêt complet</strong> à la ligne (ou au bord de l'intersection s'il n'y en a pas). Les roues doivent cesser de tourner : ralentir ne suffit pas. Ensuite, <strong>cédez le passage à tous</strong> les véhicules de la route abordée, des deux côtés, avant de repartir.</p>
+<p>Ne pas s'arrêter au STOP fait partie des fautes éliminatoires à l'épreuve pratique.</p>
+# Cédez le passage
+<p>Le triangle pointe en bas vous oblige à <strong>céder le passage</strong> aux véhicules de la route que vous rejoignez. Contrairement au STOP, l'arrêt n'est nécessaire que si quelqu'un arrive. Ralentissez, regardez à gauche et à droite, et n'entrez que si personne ne doit freiner à cause de vous.</p>
+# Route prioritaire
+<p>Le <strong>losange jaune</strong> indique que vous êtes sur une route prioritaire : les véhicules des routes secondaires vous cèdent le passage aux prochaines intersections. Il reste valable jusqu'au panneau de <strong>fin de priorité</strong> (losange barré de noir). Le triangle avec un gros trait vertical annonce une seule intersection où vous êtes prioritaire.</p>
+# Intersection avec priorité à droite
+<p>Le triangle avec un <strong>X</strong> annonce une intersection où s'applique la règle générale : la <strong>priorité à droite</strong>. Ralentissez et soyez prêt à laisser passer tout véhicule venant de votre droite.</p>
+# Les feux tricolores
+<ul><li><strong>Rouge</strong> : arrêt à la ligne, sans la franchir.</li><li><strong>Jaune fixe</strong> : arrêt, sauf si vous êtes trop près pour vous arrêter sans danger.</li><li><strong>Vert</strong> : passez si l'intersection est dégagée ; n'entrez jamais si vous risquez de la bloquer.</li><li><strong>Jaune clignotant</strong> : avancez avec prudence ; les panneaux et les règles de priorité s'appliquent.</li></ul>
+<p>Ordre d'autorité : <strong>agent de la circulation</strong> &gt; <strong>feux</strong> &gt; <strong>panneaux</strong> &gt; règles générales.</p>
+# Sens interdit et sens unique
+<p>Le disque rouge à barre blanche signifie <strong>sens interdit</strong> à tous les véhicules ; on le trouve à la sortie d'une rue à sens unique. Le panneau bleu à flèche blanche indique une <strong>rue à sens unique</strong> où vous pouvez entrer.</p>
+# Passages étroits
+<p>Quand la route est trop étroite pour deux véhicules, les panneaux décident : le cercle bordé de rouge avec une flèche rouge signifie que <strong>vous cédez le passage à ceux d'en face</strong> ; le carré bleu avec une flèche blanche signifie que <strong>vous avez la priorité sur eux</strong>.</p>
+* Triangle = danger, cercle rouge = interdiction, cercle bleu = obligation, carré bleu = indication.
+* STOP = arrêt complet à la ligne, puis cédez le passage à tous.
+* Cédez le passage = arrêt seulement si nécessaire.
+* Agent > feux > panneaux > règles générales.
+
+@priorities
+# La règle générale : la priorité à droite
+<p>À une intersection <strong>sans panneau, sans feu et sans agent</strong>, cédez le passage aux véhicules venant de votre <strong>droite</strong>. Ceux qui viennent de votre gauche doivent vous laisser passer.</p>
+<p>Abordez toute intersection non signalée à une vitesse qui vous permet de vous arrêter. Si une voiture arrive de droite, elle passe la première, même si votre rue paraît plus importante.</p>
+# Intersections avec STOP ou cédez le passage
+<p>Un STOP ou un cédez le passage de votre côté vous retire la priorité : laissez passer <strong>tous</strong> les véhicules de l'autre route, qu'ils viennent de gauche ou de droite. Ceux-ci (souvent signalés par le losange jaune) continuent.</p>
+<p>À l'inverse, quand <em>vous</em> êtes sur la route prioritaire, usez calmement de votre priorité : hésiter ou s'arrêter sans raison trouble ceux qui vous attendent correctement.</p>
+# Les ronds-points au Maroc
+<p>À la plupart des ronds-points, un <strong>cédez le passage</strong> à chaque entrée donne la priorité aux véhicules <strong>déjà engagés sur l'anneau</strong> : attendez un créneau pour entrer, puis mettez le clignotant droit avant votre sortie.</p>
+<p>Attention : <strong>sans cédez le passage</strong> à l'entrée, la règle générale de la priorité à droite s'applique ; les véhicules qui <em>entrent</em> sont alors prioritaires sur ceux de l'anneau. Lisez toujours les panneaux et observez les autres.</p>
+# S'engager dans une intersection
+<p>Même au vert ou avec la priorité, <strong>n'entrez jamais dans une intersection que vous ne pouvez pas quitter</strong>. Si la file est arrêtée devant, attendez avant la ligne pour ne pas bloquer les autres.</p>
+<p>En tournant à gauche, cédez le passage aux véhicules d'en face qui vont tout droit ou tournent à droite, et aux piétons qui traversent la rue où vous entrez.</p>
+# Les véhicules prioritaires
+<p>Les véhicules d'urgence (police, gendarmerie, ambulances, pompiers) qui utilisent leur <strong>sirène et leurs feux</strong> sont prioritaires sur tous. Laissez-leur le passage dès que vous pouvez le faire sans danger.</p>
+# Sortir d'un parking ou d'un accès privé
+<p>En sortant d'une propriété, d'un parking, d'une station-service ou d'un chemin de terre, cédez le passage à tous les usagers de la route, y compris aux piétons sur le trottoir.</p>
+* Ni panneau ni feu : cédez à DROITE.
+* STOP ou cédez le passage : tous ceux de l'autre route passent d'abord.
+* Sur la route prioritaire, utilisez votre priorité sans hésiter.
+* Rond-point avec cédez le passage : priorité à ceux de l'anneau.
+* N'entrez jamais dans une intersection que vous ne pouvez pas dégager.
+
+@speed
+# Limitations générales pour les voitures
+<table class="table"><tr><th>Où</th><th>Limite</th></tr><tr><td>En agglomération</td><td><strong>60 km/h</strong>, sauf signalisation contraire</td></tr><tr><td>Hors agglomération</td><td><strong>100 km/h</strong></td></tr><tr><td>Autoroute</td><td><strong>120 km/h</strong></td></tr></table>
+<p>Des panneaux peuvent abaisser la limite, par exemple à 40 ou 30 km/h près des écoles, des marchés ou des intersections dangereuses. Les véhicules lourds ont des limites plus basses. Une limite est un maximum, pas un objectif : adaptez votre vitesse à la pluie, au brouillard, à la nuit, à la circulation et à la chaussée.</p>
+# La distance d'arrêt
+<p><strong>Distance d'arrêt = distance de réaction + distance de freinage.</strong></p>
+<ul><li><strong>Distance de réaction</strong> : une seconde environ s'écoule avant que vous n'appuyiez sur le frein ; à 60 km/h, cela fait près de <strong>17 m</strong>.</li><li><strong>La distance de freinage</strong> augmente avec le <em>carré</em> de la vitesse : vitesse doublée ≈ freinage quatre fois plus long. Sur route mouillée, elle peut encore doubler.</li></ul>
+<p>À 60 km/h sur route sèche, une voiture a besoin d'environ 35 m pour s'arrêter ; à 100 km/h, de plus de 80 m.</p>
+# La règle des 2 secondes
+<p>La loi demande une distance permettant de s'arrêter sans danger si le véhicule de devant freine brusquement (art. 10), sans donner de chiffre ; les moniteurs enseignent la règle des deux secondes. Gardez au moins <strong>deux secondes</strong> : quand il passe devant un repère, vous devez pouvoir dire « mille un, mille deux » avant d'y arriver. Augmentez l'écart sous la pluie, la nuit, derrière les motos et les véhicules lourds.</p>
+<p>Si la voiture de devant freine d'un coup, seul cet écart vous permet de vous arrêter à temps. Suivre de trop près est la première cause des collisions par l'arrière.</p>
+# Trop lent peut aussi être une faute
+<p>Rouler anormalement lentement sans raison gêne la circulation. Sur autoroute, une vitesse minimale s'applique, et des panneaux ronds bleus peuvent imposer une vitesse minimale.</p>
+* 60 km/h en ville, 100 hors agglomération, 120 sur autoroute, sauf signalisation contraire.
+* Distance d'arrêt = réaction + freinage ; le freinage augmente avec le carré de la vitesse.
+* Gardez au moins 2 secondes derrière le véhicule de devant.
+
+@sharing
+# Serrer à droite et signaler
+<p>Restez à droite de votre voie. Mettez votre <strong>clignotant</strong> assez tôt avant tout changement de direction ou de voie, en quittant le trottoir et avant de sortir d'un rond-point. Le clignotant ne donne pas la priorité : il informe les autres.</p>
+# Dépasser
+<p>On dépasse par la <strong>gauche</strong>, après avoir contrôlé les rétroviseurs et l'angle mort, signalé, et vérifié que la voie est libre assez loin. Le dépassement est <strong>interdit</strong> :</p>
+<ul><li>en franchissant une ligne continue ou devant un panneau d'interdiction de dépasser ;</li><li>près d'un sommet de côte, dans un virage ou partout où la visibilité est insuffisante ;</li><li>aux intersections et aux passages piétons, ou juste avant ;</li><li>quand le véhicule de devant dépasse déjà ou signale qu'il tourne à gauche.</li></ul>
+<p>Quand on vous dépasse, serrez à droite et n'accélérez pas.</p>
+# Le croisement
+<p>En croisant un véhicule, serrez à droite et laissez assez d'espace latéral. Quand la route est <strong>rétrécie par un obstacle</strong> (véhicule en stationnement, travaux, camion en panne) :</p>
+<ul><li>Obstacle <strong>de votre côté</strong> : l'espace libre appartient à celui d'en face. <strong>Arrêtez-vous derrière l'obstacle et cédez le passage</strong> avant de le contourner.</li><li>Obstacle <strong>de l'autre côté</strong> : celui d'en face doit vous attendre ; continuez à allure modérée.</li></ul>
+<p>Sur une route de montagne étroite, le véhicule qui <strong>descend</strong> cède à celui qui monte (il est plus facile de redémarrer en descente). Les véhicules légers cèdent aux lourds quand l'un d'eux doit reculer. Des panneaux peuvent régler la priorité.</p>
+# Changer de voie
+<p>Avant de vous déporter : rétroviseur, angle mort, clignotant, puis mouvement progressif. Les véhicules déjà sur la voie que vous voulez rejoindre sont prioritaires.</p>
+* Signalez tôt chaque changement de direction.
+* Dépassez à gauche, jamais sur une ligne continue ni près d'une côte, d'un virage ou d'une intersection.
+* Obstacle de VOTRE côté → vous cédez à ceux d'en face.
+* Obstacle de LEUR côté → ils vous attendent.
+* Route de montagne étroite : celui qui descend cède à celui qui monte.
+
+@vulnerable
+# Les passages piétons
+<p>Le piéton <strong>engagé sur un passage, ou qui s'apprête manifestement à traverser</strong>, est prioritaire. Ralentissez à l'approche de chaque passage, soyez prêt à vous arrêter, et arrêtez-vous avant, jamais dessus. Ne dépassez jamais un véhicule qui ralentit ou s'arrête devant un passage : il cache peut-être un piéton.</p>
+<p>En tournant dans une rue, cédez le passage aux piétons qui la traversent.</p>
+# Enfants et abords des écoles
+<p>Près des écoles, la vitesse est souvent limitée à <strong>30 ou 40 km/h</strong>. Les enfants sont imprévisibles et difficiles à voir entre les voitures garées. Guettez les ballons, les vélos et les cars scolaires, et ralentissez encore aux heures d'entrée et de sortie.</p>
+# Les trottoirs sont aux piétons
+<p>Ne roulez et ne vous arrêtez jamais sur le trottoir. En sortant d'une propriété, vous traversez le trottoir : les piétons qui s'y trouvent sont prioritaires.</p>
+# Cyclistes et motocyclistes
+<p>Les deux-roues sont fragiles et peuvent faire un écart. La loi interdit de les dépasser (comme les piétons, les cavaliers, les animaux et les charrettes) à <strong>moins de 1 m</strong> (décret 2-10-420, art. 27) ; laissez davantage si vous allez vite ou par grand vent. Contrôlez rétroviseurs et angle mort avant de tourner ou d'ouvrir une portière.</p>
+# Animaux et charrettes
+<p>Sur les routes rurales, on rencontre des charrettes, des troupeaux ou des animaux errants. Ralentissez, ne klaxonnez pas près des animaux et ne dépassez qu'avec beaucoup d'espace.</p>
+* Un piéton sur un passage (ou prêt à s'y engager) est prioritaire : arrêtez-vous.
+* Ne dépassez jamais un véhicule arrêté devant un passage piétons.
+* Abords des écoles : ralentissez, attendez-vous à voir des enfants.
+* Jamais moins de 1 m en dépassant un deux-roues, un piéton, un cavalier ou un animal (art. 27).
+
+@emergency
+# Les véhicules d'urgence
+<p>Police, gendarmerie, ambulances et pompiers ont la priorité absolue quand ils utilisent <strong>sirène et feux</strong>. Dès que vous les entendez ou les voyez :</p>
+<ul><li>restez calme et regardez dans les rétroviseurs d'où ils viennent ;</li><li><strong>serrez à droite</strong> autant que possible et ralentissez, en vous arrêtant si nécessaire ;</li><li>ne freinez jamais brusquement devant eux et ne les suivez pas pour gagner du temps ;</li><li>au feu rouge, ne forcez pas le passage : n'avancez que si vous pouvez le faire sans danger.</li></ul>
+# La panne
+<p>En cas de panne, essayez de dégager la chaussée. Allumez les <strong>feux de détresse</strong>, mettez un gilet réfléchissant si vous en avez un, faites sortir les passagers du côté opposé à la circulation et placez le <strong>triangle</strong> à environ 30 m derrière le véhicule (plus loin sur les routes rapides).</p>
+# Accident : protéger, alerter, secourir
+<ol><li><strong>Protéger</strong> : garez-vous en sécurité, feux de détresse allumés, et balisez les lieux pour éviter un second accident.</li><li><strong>Alerter</strong> : appelez les secours. Au Maroc : <strong>19</strong> Police (en ville), <strong>177</strong> Gendarmerie Royale (hors des villes), <strong>15</strong> Protection civile (pompiers et ambulances). Indiquez le lieu, le nombre de victimes et leur état.</li><li><strong>Secourir</strong> : rassurez les victimes, couvrez-les, ne déplacez pas un blessé sauf danger immédiat (incendie, risque d'être heurté). Ne lui donnez rien à boire.</li></ol>
+# Accident matériel entre conducteurs
+<p>S'il n'y a que des dégâts matériels, les conducteurs peuvent remplir ensemble un <em>constat amiable</em>, puis déplacer les véhicules pour ne pas gêner la circulation.</p>
+* Sirène et feux : serrez à droite, ralentissez, laissez passer.
+* Panne : détresse, gilet, passagers à l'abri, triangle à environ 30 m.
+* Accident : protéger, alerter (19 / 177 / 15), secourir.
+* Ne déplacez pas un blessé sauf danger immédiat.
+
+@safety
+# Alcool et drogues
+<p>La loi marocaine fixe un taux d'alcoolémie très bas, <strong>0,2 g/l</strong> : en pratique, <strong>ne buvez pas du tout avant de conduire</strong>. Conduire sous l'emprise de l'alcool ou de drogues est un <em>délit</em> puni de lourdes amendes, de la suspension ou de l'annulation du permis, d'un retrait de points et éventuellement de prison. Le refus du test est puni comme un résultat positif.</p>
+<p>Certains médicaments diminuent aussi l'aptitude à conduire : lisez l'emballage.</p>
+# Le téléphone
+<p>L'usage du <strong>téléphone tenu en main au volant est interdit</strong>. Même en mains libres, une conversation divise l'attention et allonge le temps de réaction. Arrêtez-vous en lieu sûr pour appeler, écrire ou utiliser une application.</p>
+# Ceinture et enfants
+<p>La <strong>ceinture est obligatoire</strong> pour le conducteur et les passagers. Attachez-la avant de démarrer, même pour un court trajet en ville. Les jeunes enfants voyagent à l'<strong>arrière</strong>, dans un dispositif adapté à leur taille ; les moins de 10 ans ne doivent pas s'asseoir à l'avant.</p>
+<p>Les motocyclistes et leurs passagers portent un <strong>casque</strong> homologué.</p>
+# La fatigue
+<p>La somnolence cause une grande part des accidents sur les longs trajets. Faites une pause au moins toutes les <strong>2 heures</strong> ; aux premiers signes (bâillements, yeux lourds, écarts), arrêtez-vous en lieu sûr et reposez-vous.</p>
+# Les sanctions
+<p>Les sanctions combinent <strong>amendes</strong>, <strong>retraits de points</strong> et, pour les infractions graves, <strong>immobilisation du véhicule</strong>, <strong>suspension ou annulation du permis</strong> et peines prononcées par un tribunal. La récidive est punie plus sévèrement.</p>
+<p class="note">Cette application est un outil d'apprentissage. Vérifiez les montants auprès de la NARSA ou dans les textes officiels.</p>
+* Alcoolémie maximale 0,2 g/l : en pratique, zéro.
+* Pas de téléphone en main au volant.
+* Ceinture pour tous ; moins de 10 ans à l'arrière.
+* Une pause toutes les 2 heures sur les longs trajets.
+
+@observation
+# Pourquoi observer d'abord
+<p>Le décret demande sans cesse de <strong>s'assurer qu'une manœuvre est sans danger avant de la faire</strong> : avant de démarrer ou de reculer (art. 5), de dépasser (art. 27), à l'approche d'une intersection (art. 34) et avant de tourner, ralentir ou changer de voie (art. 42). On ne peut en être sûr qu'en ayant regardé.</p>
+<p>L'examinateur ne lit pas dans vos pensées : il juge votre observation à <strong>vos yeux et à votre tête</strong>. Un contrôle qui ne se voit pas n'a pas eu lieu.</p>
+# Les rétroviseurs
+<p>Réglez le rétroviseur intérieur et les deux extérieurs <strong>avant de démarrer</strong>, après le siège. Ensuite, utilisez-les sans cesse :</p>
+<ul><li>toutes les quelques secondes en circulation, pour savoir ce qu'il y a derrière ;</li><li><strong>toujours</strong> avant de ralentir, signaler, changer de voie, tourner ou ouvrir la portière ;</li><li>avant de freiner, pour savoir si la voiture suivante est trop près.</li></ul>
+# Les angles morts
+<p>Les rétroviseurs ne montrent pas tout. À côté de la voiture et un peu en arrière, il existe de chaque côté un <strong>angle mort</strong> où une voiture, une moto ou un cycliste peut disparaître complètement.</p>
+<p>Avant de démarrer, de changer de voie, de vous insérer sur l'autoroute (art. 155) ou de contourner un obstacle, jetez un bref <strong>regard par-dessus l'épaule</strong> de ce côté : une demi-seconde, puis les yeux reviennent devant.</p>
+# Rétroviseur – clignotant – manœuvre
+<ol><li><strong>Rétroviseur</strong> : contrôlez derrière et à côté.</li><li><strong>Clignotant</strong> assez tôt pour être compris (art. 42).</li><li><strong>Regard</strong> : angle mort du côté où vous allez.</li><li><strong>Manœuvre</strong> : seulement si c'est toujours sans danger, puis coupez le clignotant.</li></ol>
+<p>La même routine sert pour tourner, changer de voie, dépasser, se ranger et quitter le trottoir.</p>
+# Aux intersections
+<p>À un STOP, un cédez le passage ou une priorité à droite, regardez <strong>à gauche, à droite, puis encore à gauche</strong> : le premier regard montre ce qui arrive, le dernier confirme que la voie est toujours libre. Regardez aussi les trottoirs et les passages : des piétons surgissent de derrière les voitures et les bus.</p>
+<p>Ralentissez assez pour <em>avoir le temps</em> de regarder. Regarder sans voir est la cause la plus fréquente des collisions aux intersections.</p>
+# Dans la conduite libre
+<p>Conduisez en <strong>vue conducteur</strong> (touche C). Bougez la souris ou appuyez sur <kbd>J</kbd> et <kbd>L</kbd> pour regarder à gauche et à droite. L'examinateur surveille votre tête au démarrage, aux intersections où vous cédez le passage et avant les changements de voie. Dans les autres vues, l'observation ne peut pas être évaluée.</p>
+* Rétroviseurs avant tout ralentissement, clignotant, virage ou changement de voie.
+* Un bref regard par-dessus l'épaule couvre l'angle mort.
+* Rétroviseur – clignotant – regard – manœuvre.
+* Aux intersections : gauche, droite, encore gauche, et les trottoirs.
+* Un contrôle que l'examinateur ne voit pas ne compte pas.
+
+@motorway
+# Une route avec ses propres règles
+<p>L'autoroute commence au panneau bleu et finit au même panneau barré. Elle a son chapitre dans le décret (art. 147 à 157). On y entre et on en sort <strong>uniquement par les bretelles</strong> (art. 148). Les piétons, les animaux et les véhicules trop lents y sont interdits, et les leçons de conduite aussi : vous y roulerez pour la première fois après l'examen, apprenez donc les règles maintenant.</p>
+# La vitesse
+<ul><li><strong>120 km/h</strong> au maximum pour les voitures (art. 18), moins si un panneau l'indique.</li><li><strong>90 km/h</strong> au plus avec un permis probatoire (art. 16).</li><li>En circulation normale, pas moins de <strong>60 km/h</strong> (art. 18) : une voiture très lente est un danger là où tout le monde roule vite.</li></ul>
+<p>À 120 km/h, on parcourt 33 m par seconde. Gardez au moins deux secondes avec le véhicule de devant, et plus sous la pluie.</p>
+# S'insérer
+<p>La bretelle et sa voie d'accélération servent à <strong>atteindre la vitesse du trafic</strong> avant de le rejoindre (art. 154) :</p>
+<ol><li>accélérez franchement sur la bretelle ;</li><li>clignotant gauche, rétroviseur et regard par-dessus l'épaule gauche (art. 155) ;</li><li><strong>cédez le passage</strong> aux véhicules déjà sur l'autoroute et insérez-vous dans un créneau ;</li><li>ne vous arrêtez pas au bout de la voie, sauf s'il n'y a vraiment aucun créneau.</li></ol>
+# Le choix de la voie
+<p>Restez sur la <strong>voie de droite</strong>. Les voies de gauche servent à dépasser (art. 6) : utilisez-les, puis revenez à droite sans faire de queue de poisson (art. 157). Ne dépassez jamais par la droite (art. 24). Quand on vous dépasse, gardez une vitesse constante et n'accélérez pas (art. 32).</p>
+# Interdit sur l'autoroute
+<p>L'art. 152 interdit : <strong>l'arrêt et le stationnement</strong>, le <strong>demi-tour</strong>, la <strong>marche arrière</strong>, la traversée du terre-plein central et la circulation sur la <strong>bande d'arrêt d'urgence</strong>, réservée aux vraies urgences.</p>
+<p>Si vous devez vous arrêter (panne, malaise) : feux de détresse, le plus à droite possible, tout le monde dehors du côté opposé à la circulation et derrière la glissière, puis signalez le danger et appelez les secours (art. 153).</p>
+# Sortir
+<p>Placez-vous à droite bien avant la sortie, mettez le clignotant droit et <strong>ralentissez sur la voie de décélération</strong>, pas sur l'autoroute (art. 154). Sortie manquée ? Continuez jusqu'à la suivante : jamais de marche arrière ni de demi-tour.</p>
+<p>Après un long trajet à 120 km/h, 60 km/h paraît lent : surveillez le compteur en retrouvant les routes ordinaires.</p>
+* On entre et on sort uniquement par les bretelles.
+* Atteignez la vitesse du trafic sur la bretelle, puis cédez le passage et insérez-vous.
+* Serrez à droite ; les voies de gauche servent à dépasser.
+* 120 km/h au maximum (90 en probatoire), pas moins de 60 en circulation normale.
+* Ni arrêt, ni demi-tour, ni marche arrière, ni bande d'arrêt d'urgence.
+
+@country
+# Sortir de la ville
+<p>Le nom de la ville barré marque la fin de l'agglomération : la limite générale devient <strong>100 km/h</strong> (art. 17), sauf signalisation contraire. En entrant dans la ville suivante, elle redescend à 60 km/h au panneau d'entrée.</p>
+<p>100 km/h est un maximum. Sur une route étroite, sinueuse ou chargée, la vitesse sûre est souvent bien plus basse (art. 11).</p>
+# Virages et sommets de côte
+<p>Ralentissez <strong>avant</strong> le virage, pendant que la voiture est droite, puis gardez une allure régulière et accélérez doucement en sortie. Un freinage brutal en plein virage peut faire déraper. Serrez bien à droite : celui d'en face coupe peut-être le virage.</p>
+<p>Ne dépassez jamais là où vous ne voyez pas assez loin : dans un virage, au sommet d'une côte ou avec une ligne continue (art. 29).</p>
+# Fortes pentes
+<p>En descente, prenez un <strong>rapport inférieur</strong> pour que le moteur retienne la voiture, et freinez par appuis courts et fermes plutôt que sans interruption : des freins chauds perdent leur efficacité. En montée, gardez assez d'élan et ne laissez pas la voiture reculer au démarrage.</p>
+# Routes étroites et passages à une voie
+<p>Quand la route est trop étroite pour deux, les panneaux disent qui passe (art. 77) : la flèche blanche sur fond bleu vous donne la priorité, le panneau cerclé de rouge vous demande d'attendre. Sans panneau, en montagne, le véhicule qui <strong>descend s'arrête le premier</strong> (art. 26) : il est plus facile de repartir en descente.</p>
+<p>Avant un passage étroit, regardez loin : si quelqu'un y est déjà, attendez à l'entrée.</p>
+# Animaux, charrettes et tracteurs
+<p>Le triangle avec un animal annonce des troupeaux ou des animaux sauvages. Ralentissez fortement, soyez prêt à vous arrêter et passez au pas avec beaucoup d'espace : au moins <strong>1 m</strong> des animaux, cavaliers, charrettes et deux-roues (art. 27). Les animaux sont imprévisibles et un coup de klaxon peut les disperser devant vous.</p>
+<p>Les tracteurs et les charrettes sont lents : ne les dépassez que si la route est libre assez loin.</p>
+* 100 km/h hors agglomération : un maximum, pas un objectif.
+* Freinez avant le virage, pas dedans.
+* Rapport bas dans les fortes descentes.
+* Passages étroits : suivez les panneaux ; sans panneau, celui qui descend s'arrête le premier.
+* Animaux et charrettes : ralentissez fortement et laissez au moins 1 m.
+
+@weather
+# Les feux
+<p>Allumez les <strong>feux de croisement</strong> du crépuscule à l'aube et dès que la visibilité est mauvaise : pluie, brouillard, neige, sable (art. 50). Les feux servent autant à être vu qu'à voir.</p>
+<p>Hors agglomération, les feux de route aident sur les routes sombres, mais repassez en croisement dès que vous croisez ou suivez un véhicule, pour ne pas éblouir (art. 51).</p>
+# Adapter sa vitesse à ce que l'on voit
+<p>L'art. 11 résume la conduite par mauvais temps : il faut toujours pouvoir <strong>s'arrêter dans la distance que l'on voit libre</strong>. Dans le brouillard, ce peut être 50 m ; la nuit, c'est la portée des feux. Si vous ne voyez pas loin, vous ne pouvez pas aller vite, quelle que soit la limite.</p>
+# La pluie
+<ul><li>Sur route mouillée, l'adhérence est bien plus faible : le freinage peut être <strong>une fois et demie à deux fois plus long</strong>.</li><li>La première pluie après une période sèche est la plus glissante : poussière et huile flottent sur l'eau.</li><li>À vive allure dans l'eau, les pneus peuvent glisser sur un film d'eau (<em>aquaplanage</em>) : la direction devient légère. Relâchez l'accélérateur, tenez le volant droit, ne freinez pas fort.</li><li>Laissez au moins <strong>trois secondes</strong> avec le véhicule de devant.</li></ul>
+# Brouillard et vent de sable
+<p>Dans le <strong>brouillard</strong>, feux de croisement (et antibrouillards) ; les feux de route se réfléchissent et vous aveuglent. Ralentissez, gardez une longue distance et ne vous accrochez pas aux feux arrière de devant.</p>
+<p>Le <strong>chergui</strong>, vent chaud du désert, transporte du sable qui réduit la visibilité et pousse la voiture de côté sur les routes dégagées et les ponts. Ralentissez, tenez fermement le volant et attendez-vous à des rafales en dépassant un camion ou en quittant un endroit abrité.</p>
+# La nuit
+<ul><li>Les piétons, cyclistes et charrettes sans lumière sont très difficiles à voir : ralentissez là où ils peuvent se trouver.</li><li>Si une voiture vous éblouit, regardez le bord droit de la route et ralentissez.</li><li>Ne roulez pas plus vite que la portée de vos feux.</li><li>La fatigue vient plus tôt la nuit : arrêtez-vous dès les premiers signes.</li></ul>
+<p>En ville, la nuit, avertissez les autres avec les feux plutôt qu'avec le klaxon (art. 44).</p>
+* Feux de croisement du crépuscule à l'aube et par pluie, brouillard ou sable.
+* Repassez en croisement quand vous croisez ou suivez quelqu'un.
+* Toujours pouvoir s'arrêter dans la distance visible.
+* Route mouillée : freinage jusqu'à deux fois plus long ; trois secondes d'écart.
+* Brouillard : pas de feux de route, lentement, grande distance.
+
+@parking
+# Où s'arrêter
+<p>Arrêtez-vous ou stationnez <strong>à droite</strong> dans votre sens de marche, près du trottoir et parallèlement à lui, sur l'accotement s'il y en a un (art. 45). Avant de vous ranger : rétroviseur, clignotant droit, ralentissement progressif.</p>
+# Les endroits où l'on ne s'arrête jamais
+<ul><li>sur le trottoir, une piste cyclable ou le côté gauche d'une route à double sens ; en double file (art. 46) ;</li><li>sur un passage piétons ou juste avant (art. 87) ;</li><li>près d'une intersection : au moins <strong>5 m</strong>, et plus quand le décret ou les panneaux l'exigent (art. 48) ;</li><li>là où vous cacheriez un panneau ou la vue : virage, sommet de côte, pont (art. 47) ;</li><li>sur l'autoroute, sauf urgence (art. 152).</li></ul>
+<p>Le panneau bleu cerclé de rouge à une barre interdit le stationnement ; avec une croix, il interdit aussi l'arrêt.</p>
+# Le rangement en bataille
+<ol><li>Dans un parking, roulez au pas (art. 129) : des gens marchent entre les voitures.</li><li>Signalez et placez la voiture pour avoir la place de tourner : à une largeur de voiture environ des emplacements.</li><li>Braquez quand votre rétroviseur est à hauteur de la première ligne, en surveillant les deux côtés.</li><li>Redressez entre les lignes et arrêtez-vous avant le fond ; frein à main.</li></ol>
+# Le créneau
+<ol><li>Clignotant droit, arrêtez-vous à côté de la voiture qui précède la place, à un mètre environ.</li><li>Regardez tout autour, puis reculez lentement en ligne droite.</li><li>Quand l'arrière de votre voiture dépasse le pare-chocs arrière de l'autre, braquez à fond vers le trottoir.</li><li>Vers 45°, braquez dans l'autre sens pour rentrer l'avant.</li><li>Finissez parallèle au trottoir, tout près sans le toucher, avec de la place devant et derrière.</li></ol>
+<p>Allez lentement : l'examinateur accepte de petites corrections, pas de toucher le trottoir ni les autres voitures.</p>
+# Repartir
+<p>Quitter le trottoir, c'est rejoindre la circulation : rétroviseurs, regard par-dessus l'épaule gauche, clignotant gauche (art. 42), et cédez le passage à tous ceux qui sont déjà sur la route.</p>
+* Arrêtez-vous à droite, parallèle et près du trottoir.
+* Jamais sur un trottoir, un passage, à gauche ou en double file.
+* Au moins 5 m des intersections.
+* Au pas dans les parkings.
+* Démarrage : rétroviseur, épaule, clignotant, priorité aux autres.
+
+@moto-gear
+T Moto : le pilote, l'équipement et la machine
+S Ce qui vous protège et ce qu'il faut vérifier
+M Le casque et les vêtements, les contrôles avant de partir, le passager et les règles propres aux deux-roues.
+# Le casque
+<p>Un casque homologué est <strong>obligatoire pour le conducteur et le passager</strong> (art. 110), sur toutes les routes et pour chaque trajet. Il ne protège que s'il est bien ajusté et <strong>attaché</strong> : jugulaire ouverte, il s'envole au premier choc.</p>
+<p>Remplacez le casque après un choc violent, même si rien ne se voit, et gardez la visière propre.</p>
+# S'habiller pour la chute
+<p>Vous n'avez pas de carrosserie. Portez des gants, un blouson à manches longues, un pantalon solide et des chaussures montantes, même en été. Des vêtements clairs ou réfléchissants aident les autres à vous voir : une moto est étroite et un montant de pare-brise suffit à la cacher.</p>
+# Les contrôles avant de partir
+<ul><li><strong>Pneus</strong> : pression, usure, coupures. Deux petites surfaces de gomme vous tiennent à la route.</li><li><strong>Freins</strong> : essayez l'avant et l'arrière en démarrant.</li><li><strong>Chaîne, feux, klaxon et rétroviseurs</strong> ; huile et carburant.</li><li><strong>La béquille</strong> : repliez-la avant de partir. Restée ouverte, elle peut vous faire tomber dans un virage à gauche.</li></ul>
+# Passager et chargement
+<p>Le passager est assis sur une vraie selle, les pieds sur les repose-pieds, et se penche avec vous. À deux, le freinage est plus long, l'avant plus léger et la machine réagit moins vite : adaptez les pneus et la suspension, et laissez plus d'espace.</p>
+<p>Fixez les bagages bas et près de la machine. Rien ne doit dépasser, cacher un feu ou gêner vos mouvements.</p>
+* Casque mis et attaché, conducteur et passager, à chaque fois.
+* Gants, blouson, pantalon et chaussures, même en été.
+* Pneus, freins, feux, chaîne et béquille avant de partir.
+* Avec un passager : freinage plus long, plus d'espace.
+
+@moto-ride
+T Conduire une moto
+S Freiner, virer et être vu
+M Utiliser les deux freins, prendre un virage, rester visible et gérer ce qu'une voiture sent à peine : gravier, peinture, vent.
+# Le freinage
+<p>Utilisez <strong>les deux freins ensemble</strong>. Au freinage, le poids passe vers l'avant : le <strong>frein avant fait l'essentiel du travail</strong> et l'arrière stabilise la machine. Serrez progressivement : un levier saisi d'un coup peut bloquer la roue avant.</p>
+<p>Freinez <strong>moto droite et guidon droit</strong>, donc avant le virage et non dedans.</p>
+# Les virages
+<p>Ralentissez avant le virage, regardez <strong>loin, là où vous voulez aller</strong>, penchez-vous avec la machine et gardez un filet de gaz régulier. Entrez assez large pour voir, mais sans jamais franchir l'axe : dans un virage à gauche, votre tête peut se trouver au-dessus de l'autre voie alors que vos roues sont encore dans la vôtre.</p>
+# Être vu dans la circulation
+<p>La plupart des collisions avec une voiture arrivent parce que le conducteur n'a pas vu la moto. Roulez <strong>feu de croisement allumé</strong>, restez hors des angles morts et placez-vous là où vous apparaissez dans le rétroviseur du véhicule de devant.</p>
+<p>À une intersection, ne vous fiez pas à un conducteur qui semble vous regarder : doigts sur les freins, prêt à vous arrêter. Entre des files arrêtées, une portière peut s'ouvrir ou une voiture changer de voie à tout moment.</p>
+# Ce qu'une voiture sent à peine
+<ul><li><strong>Peinture au sol, plaques d'égout, rails et feuilles mouillées</strong> glissent, surtout sous la pluie : passez moto droite et sans freiner.</li><li><strong>Gravier, sable et gazole</strong> dans un virage : ralentissez tôt.</li><li><strong>Vent</strong> : attendez-vous à une poussée en dépassant un camion, à la sortie d'un tunnel ou sur un pont.</li><li><strong>Rails</strong> : traversez-les le plus perpendiculairement possible pour qu'une roue ne tombe pas dans la gorge.</li></ul>
+* Les deux freins, progressivement, moto droite.
+* Ralentissez avant le virage et regardez où vous voulez aller.
+* Partez du principe qu'on ne vous a pas vu.
+* Peinture, rails, gravier, plaques : moto droite, sans freiner.
+
+@heavy
+T Conduire un véhicule lourd
+S Taille, poids et freins
+M Pour les poids lourds et les autobus : limites plus basses, angles morts, place pour tourner, freins à air et longues descentes.
+# Des limites de vitesse plus basses
+<p>Les véhicules lourds ont leurs propres limites. Pour les véhicules de marchandises de <strong>3,5 à 12 t</strong>, c'est <strong>90 km/h</strong> hors agglomération (art. 17) et <strong>100 km/h</strong> sur autoroute (art. 18) ; les véhicules de transport en commun de plus de 3,5 t sont aussi limités à 100 km/h sur autoroute. Les véhicules plus lourds peuvent avoir des limites plus basses.</p>
+<p class="note">Vérifiez la limite de votre véhicule dans le texte officiel et sur ses disques de vitesse.</p>
+# Angles morts et place pour tourner
+<p>Un véhicule lourd cache les personnes juste devant la cabine, le long du côté droit et derrière. Contrôlez tous les rétroviseurs avant de démarrer ou de tourner, et encore <strong>pendant</strong> le virage : un cycliste a pu remonter par la droite.</p>
+<p>Les roues arrière coupent le virage et le porte-à-faux arrière balaie l'autre côté. Prenez plus large, lentement, sans surprendre les autres.</p>
+# Freins à air et ralentisseur
+<p>Les freins à air ont besoin de pression : ne démarrez pas avant que le manomètre en indique assez, et <strong>arrêtez-vous aussitôt si l'alerte de basse pression s'allume</strong>. Ils agissent avec un léger retard, qui allonge la distance d'arrêt.</p>
+<p>Dans une longue descente, prenez un rapport bas dès le sommet, utilisez le frein moteur ou le <strong>ralentisseur</strong> et gardez les freins de roue pour des appuis courts et fermes : surchauffés, ils perdent leur efficacité et ne retiennent plus le véhicule.</p>
+# Partager la route
+<p>Gardez une longue distance : plus le véhicule est lourd, plus les freins ont d'énergie à absorber. Sur route étroite, ralentissez et <strong>rangez-vous quand c'est possible</strong> pour laisser passer les plus rapides (art. 33).</p>
+<p>Votre hauteur et votre poids comptent aussi : connaissez-les par cœur et respectez les panneaux qui limitent la hauteur, la largeur ou le poids. Le souffle et les projections peuvent déséquilibrer les deux-roues : laissez-leur beaucoup de place.</p>
+* Marchandises de 3,5 à 12 t : 90 km/h hors agglomération, 100 sur autoroute.
+* Contrôlez l'angle mort droit avant et pendant le virage.
+* Pression d'air basse : arrêtez-vous.
+* Rapport bas et ralentisseur dans les longues descentes.
+* Connaissez votre hauteur, votre largeur et votre poids.
+
+@goods
+T Transporter des marchandises
+S Charger, arrimer, rester éveillé
+M Répartir et arrimer la charge, les poids inscrits sur les papiers, le temps de conduite et les contrôles avant chaque départ.
+# Le chargement
+<p>Répartissez le poids sur tout le plancher, le plus lourd <strong>en bas et près du milieu</strong>. Une charge trop haute fait basculer le véhicule dans les virages ; trop à l'arrière, elle allège la direction ; trop à l'avant, elle surcharge l'essieu avant.</p>
+# L'arrimage
+<p>Une charge ne doit ni <strong>tomber, ni traîner, ni couler, ni bouger</strong>. Le freinage la projette vers l'avant, les virages sur le côté. Utilisez des sangles, chaînes, cales et filets en bon état, bâchez le sable et le gravier, et recontrôlez les attaches après quelques kilomètres.</p>
+<p>Ce qui dépasse à l'arrière doit être signalé, et éclairé la nuit.</p>
+# Poids et papiers
+<p>Ne dépassez jamais le <strong>poids maximal autorisé</strong> inscrit sur la carte grise, pour le véhicule entier comme pour un essieu. Un véhicule en surcharge freine mal, use ses pneus et abîme la route ; l'amende peut s'accompagner d'une immobilisation.</p>
+<p>En plus des papiers habituels, ayez les documents du transport et des marchandises.</p>
+# Temps de conduite et repos
+<p>Les conducteurs professionnels respectent des temps de conduite et de repos, enregistrés par le <strong>tachygraphe</strong>. Ils existent parce que la fatigue tue : ne trafiquez jamais l'appareil et arrêtez-vous avant d'être fatigué.</p>
+<p class="note">Vérifiez les durées en vigueur auprès du ministère du Transport ou de votre employeur.</p>
+* Le plus lourd en bas, centré et réparti.
+* Arrimez pour que rien ne tombe, ne traîne ni ne bouge.
+* Jamais plus que le poids de la carte grise.
+* Respectez les temps de conduite et de repos.
+
+@passengers
+T Transporter des passagers
+S Souple, patient et responsable
+M Les arrêts et les portes, la conduite souple, les enfants et la conduite à tenir en urgence avec un véhicule plein.
+# Arrêts et portes
+<p>Arrêtez-vous près du trottoir, à l'arrêt, pour que personne ne descende sur la chaussée. <strong>N'ouvrez les portes qu'une fois à l'arrêt</strong> et fermez-les avant de repartir. Contrôlez dans les rétroviseurs que personne ne court ou n'est coincé par une porte.</p>
+<p>En repartant, clignotant gauche et cédez le passage : la taille de votre véhicule ne vous donne pas la priorité.</p>
+# Une conduite souple
+<p>Certains passagers sont debout, d'autres âgés ou avec des enfants. Freinez, accélérez et tournez <strong>progressivement</strong>, et regardez loin pour freiner rarement. Un arrêt banal en voiture peut jeter à terre un passager debout.</p>
+# Les enfants
+<p>En descendant, les enfants peuvent traverser en courant <strong>devant ou derrière le véhicule</strong>, là où les autres conducteurs ne les voient pas. Faites-les attendre votre départ, allumez les feux de détresse à l'arrêt et regardez tout autour avant de bouger.</p>
+# Nombre, bagages et urgences
+<p>Ne transportez jamais plus de personnes que la carte grise n'en autorise, et gardez le couloir et les issues <strong>dégagés</strong>. Sachez où se trouvent l'extincteur, la trousse de secours et les issues de secours.</p>
+<p>En cas d'incendie ou de panne dans un endroit dangereux : arrêtez, coupez le moteur, ouvrez les portes, faites sortir tout le monde du côté opposé à la circulation et <strong>rassemblez-les loin du véhicule</strong>, puis appelez les secours.</p>
+* Portes ouvertes seulement à l'arrêt.
+* Freinez et tournez en douceur : des passagers sont debout.
+* Des enfants peuvent surgir devant ou derrière le bus.
+* Couloir et issues toujours dégagés.

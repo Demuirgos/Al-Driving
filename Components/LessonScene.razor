@@ -1,11 +1,13 @@
-@* A lesson diorama: its picture straight away, the live 3D scene once it scrolls into view (one at a time on the page). *@
+@* A lesson diorama: its picture straight away, the live 3D scene once it scrolls into view (one at a time on the page).
+   The learner drives the vehicle of the licence category studied for. *@
 @inject IJSRuntime JS
 @inject LocalizationService Localization
+@inject ProgressService Progress
 @implements IAsyncDisposable
 
 <figure class="scene3d @Class" @ref="_el" data-state="poster" data-view="orbit">
     <div class="scene3d-view" tabindex="0" role="img" aria-label="@Localization.Format(Say("3D scene: {0}. Drag or use the arrow keys to look around."), Title)">
-        <img src="@Scenes.Picture(Id)" alt="" width="800" height="450" loading="@(Eager ? "eager" : "lazy")" decoding="async" />
+        <img src="@Scenes.Picture(Id, Licence)" alt="" width="800" height="450" loading="@(Eager ? "eager" : "lazy")" decoding="async" />
     </div>
     <div class="scene3d-bar">
         <button type="button" class="scene3d-btn scene3d-play" data-act="play">
@@ -41,6 +43,7 @@
 
     private ElementReference _el;
     private string? _mounted;
+    private string Licence => Progress.Data.Licence;
     private bool _gone;
 
     // One module and one hand-over of the sign artwork for the whole app.
@@ -57,14 +60,19 @@
         return module;
     }
 
+    protected override void OnInitialized() => Progress.Changed += Refresh;
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_mounted == Id || _gone) return;
-        _mounted = Id;
+        var key = $"{Id}|{Licence}";
+        if (_mounted == key || _gone) return;
+        _mounted = key;
         try
         {
             var viewer = await Viewer();
-            if (!_gone) await viewer.InvokeVoidAsync("mount", _el, Id);
+            if (!_gone) await viewer.InvokeVoidAsync("mount", _el, Id, Licence);
         }
         catch (JSException)
         {
@@ -76,6 +84,7 @@
     public async ValueTask DisposeAsync()
     {
         _gone = true;
+        Progress.Changed -= Refresh;
         if (_mounted is null || _viewer is not { IsCompletedSuccessfully: true }) return;
         try { await (await _viewer).InvokeVoidAsync("unmount", _el); }
         catch (JSDisconnectedException) { }

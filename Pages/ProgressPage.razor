@@ -20,15 +20,15 @@
 <div class="readiness-checklist">
     <div class="readiness-check @(AllLessonsStudied ? "complete" : "")">
         <strong>@(AllLessonsStudied ? "✓" : "1")</strong>
-        <span><b>@T("Study every lesson")</b><small>@Localization.Format("{0} of {1} studied", StudiedLessons, Lessons.All.Count)</small></span>
+        <span><b>@T("Study every lesson")</b><small>@Localization.Format("{0} of {1} studied", StudiedLessons, Progress.Course.Count)</small></span>
     </div>
     <div class="readiness-check @(LatestExamPassed ? "complete" : "")">
         <strong>@(LatestExamPassed ? "✓" : "2")</strong>
         <span><b>@T("Pass a mock exam")</b><small>@LatestExamSummary</small></span>
     </div>
-    <div class="readiness-check @(Progress.Data.QuestionReview.Count == 0 ? "complete" : "")">
-        <strong>@(Progress.Data.QuestionReview.Count == 0 ? "✓" : "3")</strong>
-        <span><b>@T("Clear missed questions")</b><small>@(Progress.Data.QuestionReview.Count == 0 ? T("Nothing waiting for review") : Localization.Format("{0} to review", Progress.Data.QuestionReview.Count))</small></span>
+    <div class="readiness-check @(Progress.DueCount == 0 ? "complete" : "")">
+        <strong>@(Progress.DueCount == 0 ? "✓" : "3")</strong>
+        <span><b>@T("Clear missed questions")</b><small>@(Progress.DueCount == 0 ? T("Nothing waiting for review") : Localization.Format("{0} to review", Progress.DueCount))</small></span>
     </div>
     <div class="readiness-check @(CoreDrillsMastered >= 3 ? "complete" : "")">
         <strong>@(CoreDrillsMastered >= 3 ? "✓" : "4")</strong>
@@ -95,7 +95,7 @@
                         <tr>
                             <td>@exam.Date.ToString("g")</td>
                             <td>@exam.Correct / @exam.Total</td>
-                            <td><span class="pill @(exam.Correct >= PassMark(exam.Total) ? "pill-ok" : "pill-danger")">@(exam.Correct >= PassMark(exam.Total) ? T("Passed") : T("Keep practising"))</span></td>
+                            <td><span class="pill @(exam.Correct >= ExamRules.PassMark(exam.Total) ? "pill-ok" : "pill-danger")">@(exam.Correct >= ExamRules.PassMark(exam.Total) ? T("Passed") : T("Keep practising"))</span></td>
                         </tr>
                     }
                 </tbody>
@@ -140,27 +140,27 @@
         public int Accuracy => Attempts == 0 ? 0 : Correct * 100 / Attempts;
     }
 
-    private int StudiedLessons => Lessons.All.Count(lesson => Progress.IsStudied(lesson.Id));
-    private int StudyPercent => Lessons.All.Count == 0 ? 0 : StudiedLessons * 100 / Lessons.All.Count;
+    private int StudiedLessons => Progress.Course.Count(lesson => Progress.IsStudied(lesson.Id));
+    private int StudyPercent => Progress.Course.Count == 0 ? 0 : StudiedLessons * 100 / Progress.Course.Count;
     private int TotalQuestionAttempts => Progress.Data.QuestionAttempts.Values.Sum();
     private int TotalQuestionCorrect => Progress.Data.QuestionCorrect.Values.Sum();
     private int QuestionAccuracy => TotalQuestionAttempts == 0 ? 0 : TotalQuestionCorrect * 100 / TotalQuestionAttempts;
     private ExamRecord? LatestExam => Progress.Data.Exams.OrderByDescending(item => item.Date).FirstOrDefault();
-    private bool AllLessonsStudied => StudiedLessons == Lessons.All.Count;
-    private bool LatestExamPassed => LatestExam is not null && LatestExam.Correct >= PassMark(LatestExam.Total);
+    private bool AllLessonsStudied => StudiedLessons == Progress.Course.Count;
+    private bool LatestExamPassed => LatestExam is not null && LatestExam.Correct >= ExamRules.PassMark(LatestExam.Total);
     private static readonly string[] CoreDrillIds = new[] { "priority-right", "pedestrians", "rain", "motorway", "park-parallel" };
     private IEnumerable<ElDriving.Sim.Drill> CoreDrills => ElDriving.Sim.Drills.All.Where(drill => CoreDrillIds.Contains(drill.Id));
     private int CoreDrillsMastered => CoreDrills.Count(drill => Progress.DrillBest(drill.Id) == 3);
     private bool PassedLiveDrive => Progress.Data.Drives.Any(drive => drive.Passed);
-    private bool IsReady => AllLessonsStudied && LatestExamPassed && Progress.Data.QuestionReview.Count == 0
+    private bool IsReady => AllLessonsStudied && LatestExamPassed && Progress.DueCount == 0
         && CoreDrillsMastered >= 3 && PassedLiveDrive;
     private string LatestExamSummary => LatestExam is null
         ? T("No mock exam completed yet")
-        : Localization.Format("{0}/{1} correct · pass mark {2}", LatestExam.Correct, LatestExam.Total, PassMark(LatestExam.Total));
+        : Localization.Format("{0}/{1} correct · pass mark {2}", LatestExam.Correct, LatestExam.Total, ExamRules.PassMark(LatestExam.Total));
 
     private string NextStepText =>
-        Progress.Data.QuestionReview.Count > 0 ? T("Review missed questions") :
-        Lessons.All.FirstOrDefault(lesson => !Progress.IsStudied(lesson.Id)) is { } next ? Localization.Format("Study: {0}", T(next.Title)) :
+        Progress.DueCount > 0 ? T("Review missed questions") :
+        Progress.Course.FirstOrDefault(lesson => !Progress.IsStudied(lesson.Id)) is { } next ? Localization.Format("Study: {0}", T(next.Title)) :
         !LatestExamPassed ? T("Take a mock exam") :
         CoreDrillsMastered < 3 ? T("Practise a core drive") :
         !PassedLiveDrive ? T("Try a full live drive") :
@@ -168,8 +168,8 @@
         TotalQuestionAttempts > 0 ? T("Practise weak topics") : T("Start a live drive");
 
     private string NextStepLink =>
-        Progress.Data.QuestionReview.Count > 0 ? "review" :
-        Lessons.All.FirstOrDefault(lesson => !Progress.IsStudied(lesson.Id)) is { } next ? $"lessons/{next.Id}" :
+        Progress.DueCount > 0 ? "review" :
+        Progress.Course.FirstOrDefault(lesson => !Progress.IsStudied(lesson.Id)) is { } next ? $"lessons/{next.Id}" :
         !LatestExamPassed ? "exam" :
         CoreDrillsMastered < 3 ? NextCoreDrillLink :
         !PassedLiveDrive ? "drive" :
@@ -181,7 +181,7 @@
         : "practice";
 
     private IEnumerable<TopicScore> TopicScores =>
-        Lessons.All.Select(lesson =>
+        Progress.Course.Select(lesson =>
         {
             var questions = Questions.ForLesson(lesson.Id).ToList();
             return new TopicScore(
@@ -191,6 +191,5 @@
         }).OrderBy(topic => topic.Attempts == 0 ? int.MaxValue : topic.Accuracy)
           .ThenByDescending(topic => topic.Attempts);
 
-    private static int PassMark(int total) => (int)Math.Ceiling(total * .8);
     private string T(string source) => Localization.Translate(source);
 }

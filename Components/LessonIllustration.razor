@@ -1,12 +1,21 @@
-@* The lesson's cover: a still of one of its 3D scenes, drawn without words or ticks so that it never gives an exam answer away. *@
+@* The lesson's cover: a still of one of its 3D scenes, drawn without words or ticks so that it never gives an exam answer away.
+   The learner drives the vehicle of the licence category studied for. *@
 @inject LocalizationService Localization
+@inject ProgressService Progress
+@implements IDisposable
 
 <figure class="learning-illustration scene-cover" role="img" aria-label="@Localization.Format(Scenes.Say(Localization.CurrentLanguage, "Picture: {0}"), Title)">
-    <img src="@Scenes.Cover(LessonId)" alt="" width="640" height="360" loading="@(Eager ? "eager" : "lazy")" decoding="async" />
+    <img src="@Scenes.Cover(LessonId, Progress.Data.Licence)" alt="" width="640" height="360" loading="@(Eager ? "eager" : "lazy")" decoding="async" />
 </figure>
 
 @code {
     [Parameter, EditorRequired] public string LessonId { get; set; } = "";
     [Parameter, EditorRequired] public string Title { get; set; } = "";
     [Parameter] public bool Eager { get; set; }
+
+    protected override void OnInitialized() => Progress.Changed += Refresh;
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Progress.Changed -= Refresh;
 }

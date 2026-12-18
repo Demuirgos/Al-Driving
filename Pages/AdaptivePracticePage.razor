@@ -20,16 +20,16 @@
         }
         <p class="muted small">@FocusSummary</p>
     </div>
-    @if (Progress.Data.QuestionReview.Count > 0)
+    @if (Progress.DueCount > 0)
     {
-        <a class="btn btn-ghost" href="review">@Localization.Format("Review missed only ({0})", Progress.Data.QuestionReview.Count)</a>
+        <a class="btn btn-ghost" href="review">@Localization.Format("Review missed only ({0})", Progress.DueCount)</a>
     }
 </section>
 
 <QuizRunner Items="_items" PassPercent="80" OnFinished="Finished" OnRestart="StartNextSession">
-    @if (Progress.Data.QuestionReview.Count > 0)
+    @if (Progress.DueCount > 0)
     {
-        <a class="btn btn-ghost" href="review">@Localization.Format("Review missed questions ({0})", Progress.Data.QuestionReview.Count)</a>
+        <a class="btn btn-ghost" href="review">@Localization.Format("Review missed questions ({0})", Progress.DueCount)</a>
     }
 </QuizRunner>
 
@@ -46,7 +46,7 @@
         {
             if (Progress.Data.QuestionAttempts.Count == 0) return T("A balanced mix from across the course.");
             var topics = _items.Select(question => Lessons.Get(question.LessonId)?.Title)
-                .Where(title => title is not null).Distinct().Take(3);
+                .OfType<string>().Select(T).Distinct().Take(3);
             return Localization.Format("Prioritizing your weaker topics: {0}.", string.Join(", ", topics));
         }
     }
@@ -64,13 +64,10 @@
                 selected.Add(question);
         }
 
-        foreach (var question in Questions.All
-                     .Where(question => Progress.Data.QuestionReview.Contains(question.Id))
-                     .OrderByDescending(question => Progress.QuestionMissCount(question.Id))
-                     .ThenByDescending(question => Progress.Data.QuestionAttempts.GetValueOrDefault(question.Id)))
+        foreach (var question in Progress.DueQuestions)
             Add(question);
 
-        var weakestTopics = Questions.All.GroupBy(question => question.LessonId)
+        var weakestTopics = Progress.Pool.GroupBy(question => question.LessonId)
             .Select(group => new
             {
                 LessonId = group.Key,
@@ -89,7 +86,7 @@
             var remainingForTopic = MaxPerTopic - alreadySelected;
             if (remainingForTopic <= 0) continue;
 
-            var candidates = Questions.All.Where(question =>
+            var candidates = Progress.Pool.Where(question =>
                     question.LessonId == lessonId && !selectedIds.Contains(question.Id))
                 .OrderBy(question => QuestionAccuracy(question))
                 .ThenBy(_ => Random.Shared.Next())
@@ -97,8 +94,8 @@
             foreach (var question in candidates) Add(question);
         }
 
-        foreach (var question in Questions.All.Where(question => !selectedIds.Contains(question.Id))
-                     .OrderBy(_ => Random.Shared.Next()))
+        foreach (var question in Progress.Pool.Where(question => !selectedIds.Contains(question.Id))
+                     .OrderBy(question => Progress.TimesSeen(question.Id)).ThenBy(_ => Random.Shared.Next()))
         {
             if (selected.Count >= SessionSize) break;
             Add(question);

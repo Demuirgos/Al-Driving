@@ -1,0 +1,21 @@
+@* Which licence the learner studies for: it sets the lessons, the question pool and the exam paper. *@
+@inject ProgressService Progress
+@inject LocalizationService Localization
+
+<div class="row gap wrap filters licence-picker" role="group" aria-label="@Localization.Translate("Licence category")">
+    @foreach (var l in ExamRules.Licences)
+    {
+        <button type="button" class="chip @(Progress.Data.Licence == l.Code ? "active" : "")" aria-pressed="@(Progress.Data.Licence == l.Code ? "true" : "false")"
+                @onclick="() => Pick(l.Code)">@l.Emoji @Localization.Translate(l.Name)</button>
+    }
+</div>
+
+@code {
+    [Parameter] public EventCallback OnPicked { get; set; }
+
+    private async Task Pick(string code)
+    {
+        await Progress.SetLicenceAsync(code);
+        await OnPicked.InvokeAsync();
+    }
+}

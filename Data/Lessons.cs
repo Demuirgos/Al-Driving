@@ -1,7 +1,8 @@
 namespace ElDriving.Data;
 
-public static class Lessons
+public static partial class Lessons
 {
+    /// <summary>The lessons every candidate needs, whatever the licence (and all of those of category B).</summary>
     public static IReadOnlyList<Lesson> All { get; } = new List<Lesson>
     {
         new("basics", 1, "Foundations of Moroccan road law", "The Code de la route, your licence and your papers", "📘",
@@ -635,5 +636,8 @@ public static class Lessons
             }),
     };
 
-    public static Lesson? Get(string id) => All.FirstOrDefault(l => l.Id == id);
+    /// <summary>The course for a licence category: the common lessons, then those of the vehicle.</summary>
+    public static IReadOnlyList<Lesson> For(string licence) => licence is "B" or "" ? All : [.. All, .. Licences.Where(l => l.Licences.Contains(licence))];
+
+    public static Lesson? Get(string id) => All.FirstOrDefault(l => l.Id == id) ?? Licences.FirstOrDefault(l => l.Id == id);
 }

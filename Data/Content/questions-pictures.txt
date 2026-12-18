@@ -1,0 +1,176 @@
+// Questions with a picture (wwwroot/js/scenes/quiz.js, rendered to wwwroot/img/scenes). In every picture you drive the learner car,
+// the other road users are named by letters, and white arrows show where each one is going.
+
+@priorities
+40 pic=quiz-right
+There are no signs or lights at this junction. You and car A both go straight on. Who goes first?|Pas de panneau ni de feu à cette intersection. Vous et la voiture A allez tout droit. Qui passe en premier ?|لا توجد إشارات ولا أضواء في هذا التقاطع. أنت والسيارة A تواصلان مباشرة. من يمر أولاً؟
++Car A, which comes from your right|La voiture A, qui vient de votre droite|السيارة A القادمة من يمينك
+-You, because you are on the wider road|Vous, car votre route est plus large|أنت لأن طريقك أعرض
+-The faster car|La plus rapide|السيارة الأسرع
+!Without signs, priority goes to the vehicle on the right (art. 35).|Sans panneau, la priorité revient au véhicule de droite (art. 35).|دون إشارات تكون الأسبقية للمركبة القادمة من اليمين (المادة 35).
+
+41 pic=quiz-left-turn
+You turn left; car A, opposite, goes straight on. What do you do?|Vous tournez à gauche ; la voiture A, en face, va tout droit. Que faites-vous ?|تنعطف يساراً والسيارة A المقابلة تواصل مباشرة. ماذا تفعل؟
++Wait in the middle of the junction and let A pass|Attendez au centre de l'intersection et laissez passer A|تنتظر وسط التقاطع وتدع A تمر
+-Turn quickly before A arrives|Tournez vite avant l'arrivée de A|تنعطف بسرعة قبل وصول A
+-Go first, your indicator is on|Passez, votre clignotant est allumé|تمر أولاً لأن غمازك مشتغل
+!Turning left, you give way to oncoming traffic.|En tournant à gauche, on cède le passage à ceux d'en face.|عند الانعطاف يساراً تعطي الأسبقية للقادمين من الأمام.
+
+42 pic=quiz-left-right
+You turn left, and car A, opposite, turns to its right into the same street. Who goes first?|Vous tournez à gauche et la voiture A, en face, tourne à sa droite dans la même rue. Qui passe en premier ?|تنعطف يساراً والسيارة A المقابلة تنعطف يميناً إلى الشارع نفسه. من يمر أولاً؟
++Car A|La voiture A|السيارة A
+-You|Vous|أنت
+-Whoever arrived first|Le premier arrivé|من وصل أولاً
+!Your path crosses A's: you wait, then follow it into the street.|Votre trajectoire coupe celle de A : vous attendez, puis la suivez dans la rue.|مسارك يقطع مسار A: تنتظر ثم تتبعها إلى الشارع.
+
+43 pic=quiz-stop
+You want to turn right. Car A is still some way off on the main road. You…|Vous voulez tourner à droite. La voiture A est encore assez loin sur la route principale. Vous…|تريد الانعطاف يميناً والسيارة A ما زالت بعيدة على الطريق الرئيسية. أنت…
++Stop completely at the line, then go if A leaves you enough room|Vous arrêtez complètement à la ligne, puis passez si A vous laisse assez de place|تقف تماماً عند الخط ثم تمر إذا تركت لك A مجالاً كافياً
+-Turn without stopping, A is far away|Tournez sans vous arrêter, A est loin|تنعطف دون توقف لأن A بعيدة
+-Slow down to walking pace and turn|Ralentissez au pas et tournez|تخفف إلى سرعة الراجل وتنعطف
+!At a STOP the stop is compulsory, even when the road is clear.|Au STOP, l'arrêt est obligatoire, même si la route est libre.|عند علامة قف يكون الوقوف إجبارياً ولو كانت الطريق خالية.
+
+44 pic=quiz-yield
+You are on the main road and car A waits at the give-way line. You…|Vous êtes sur la route principale ; la voiture A attend à la ligne de cédez le passage. Vous…|أنت على الطريق الرئيسية والسيارة A تنتظر عند خط إعطاء الأسبقية. أنت…
++Have priority, but watch A in case it pulls out|Êtes prioritaire, mais surveillez A au cas où elle s'engagerait|لك الأسبقية لكنك تراقب A تحسباً لخروجها
+-Must stop to let A out|Devez vous arrêter pour la laisser sortir|يجب أن تقف لتدعها تخرج
+-Must give way, A comes from your right|Devez céder, A vient de droite|عليك إعطاء الأسبقية لأن A من يمينك
+!The yellow diamond gives you priority; the triangle tells A to give way.|Le losange jaune vous donne la priorité ; le triangle impose à A de céder.|المعين الأصفر يمنحك الأسبقية والمثلث يلزم A بإعطائها.
+
+45 pic=quiz-t-junction
+No signs here. You turn left; A comes from the left, B from the right. In which order do you go?|Pas de panneau. Vous tournez à gauche ; A vient de gauche, B de droite. Dans quel ordre passe-t-on ?|لا إشارات هنا. تنعطف يساراً، وA قادمة من اليسار وB من اليمين. بأي ترتيب تمرون؟
++B, then you, then A|B, puis vous, puis A|B ثم أنت ثم A
+-You, then A, then B|Vous, puis A, puis B|أنت ثم A ثم B
+-A, then B, then you|A, puis B, puis vous|A ثم B ثم أنت
+!B has nobody on its right; you are on A's right.|B n'a personne à sa droite ; vous êtes à la droite de A.|ليس على يمين B أحد، وأنت على يمين A.
+
+46 pic=quiz-lights-blocked
+Your light is green, but the cars beyond the junction are stopped. You…|Votre feu est vert, mais les voitures après l'intersection sont arrêtées. Vous…|ضوؤك أخضر لكن السيارات بعد التقاطع متوقفة. أنت…
++Wait before the line until there is room beyond|Attendez avant la ligne qu'il y ait de la place après|تنتظر قبل الخط حتى يتوفر مكان بعد التقاطع
+-Move into the junction, the light is green|Avancez dans l'intersection, le feu est vert|تدخل التقاطع لأن الضوء أخضر
+-Sound the horn at the queue|Klaxonnez la file|تستعمل المنبه في وجه الطابور
+!Never enter a junction you cannot leave: you would block the cross traffic.|N'entrez jamais dans une intersection sans pouvoir en sortir : vous bloqueriez la circulation transversale.|لا تدخل تقاطعاً لا يمكنك الخروج منه لأنك ستعرقل السير العرضي.
+
+47 pic=quiz-emergency
+Your light is green. An ambulance with its siren comes up the cross street. You…|Votre feu est vert. Une ambulance, sirène en marche, arrive par la rue transversale. Vous…|ضوؤك أخضر وسيارة إسعاف بصفارتها قادمة من الشارع العرضي. أنت…
++Stay where you are and let it pass|Restez sur place et laissez-la passer|تبقى في مكانك وتدعها تمر
+-Go, your light is green|Passez, votre feu est vert|تمر لأن ضوءك أخضر
+-Go quickly before it arrives|Passez vite avant qu'elle n'arrive|تمر بسرعة قبل وصولها
+!With siren and lights on, it goes before the traffic lights.|Sirène et feux en marche, elle passe avant les feux tricolores.|بصفارتها وأضوائها تسبق أضواء المرور.
+
+48 pic=quiz-tram
+A tram (A) comes down the street you want to cross. No sign or light. You…|Un tramway (A) descend la rue que vous voulez traverser. Ni panneau ni feu. Vous…|ترامواي (A) قادم في الشارع الذي تريد عبوره، دون إشارة أو ضوء. أنت…
++Let the tram pass|Le laissez passer|تدعه يمر
+-Go, it comes from your left|Passez, il vient de votre gauche|تمر لأنه قادم من يسارك
+-Sound the horn and go|Klaxonnez et passez|تستعمل المنبه وتمر
+!A tram cannot swerve and needs a long way to stop: let it go first.|Un tram ne peut pas dévier et s'arrête sur une longue distance : laissez-le passer.|لا يستطيع الترامواي الانحراف ويحتاج مسافة طويلة للتوقف: دعه يمر أولاً.
+
+@vulnerable
+40 pic=quiz-zebra
+A pedestrian is starting to cross on the zebra ahead, on the far side. You…|Un piéton commence à traverser sur le passage devant, de l'autre côté. Vous…|راجل يبدأ العبور في الممر أمامك من الجهة الأخرى. أنت…
++Stop before the crossing and let them cross|Vous arrêtez avant le passage et le laissez traverser|تقف قبل الممر وتدعه يعبر
+-Pass before they reach your lane|Passez avant qu'il atteigne votre voie|تمر قبل أن يصل إلى مسارك
+-Flash your lights so they wait|Faites un appel de phares pour qu'il attende|تومض بالأضواء لينتظر
+!A pedestrian on the crossing, or about to step onto it, has priority.|Le piéton engagé, ou qui va s'engager, est prioritaire.|الأسبقية للراجل الذي يعبر أو يوشك على العبور.
+
+41 pic=quiz-bus-stop
+A bus is stopped at its stop with its hazard lights on, and a child stands near it. You…|Un bus est à l'arrêt, feux de détresse allumés, et un enfant se tient près de lui. Vous…|حافلة متوقفة في محطتها بأضواء الاستغاثة وطفل يقف قربها. أنت…
++Slow right down, ready to stop|Ralentissez fortement, prêt à vous arrêter|تخفف كثيراً مستعداً للوقوف
+-Overtake it quickly|Le dépassez rapidement|تتجاوزها بسرعة
+-Sound the horn to warn the child|Klaxonnez pour prévenir l'enfant|تستعمل المنبه لتنبيه الطفل
+!Someone may cross in front of the bus, where you cannot see them.|Quelqu'un peut traverser devant le bus, là où vous ne le voyez pas.|قد يعبر أحد أمام الحافلة حيث لا تراه.
+
+42 pic=quiz-moped
+There is a continuous line, and car traffic may come the other way. How do you pass moped A?|La ligne est continue, des voitures peuvent venir en face. Comment dépasser le cyclomoteur A ?|الخط متصل وقد تأتي سيارات من الأمام. كيف تتجاوز الدراجة A؟
++Only if you can leave at least 1 m without crossing the line; otherwise wait|Seulement si vous laissez au moins 1 m sans franchir la ligne ; sinon attendez|فقط إذا تركت متراً على الأقل دون عبور الخط، وإلا فانتظر
+-Squeeze past within the lane|Passez de justesse dans la voie|تمر بصعوبة داخل المسار
+-Cross the line, it is only a moped|Franchissez la ligne, ce n'est qu'un cyclomoteur|تعبر الخط فهي مجرد دراجة
+!A continuous line may never be crossed, and a two-wheeler must be passed with at least 1 m to the side (art. 27).|Une ligne continue ne se franchit jamais, et on dépasse un deux-roues en laissant au moins 1 m (art. 27).|لا يُعبر الخط المتصل أبداً، ويُتجاوز صاحب الدراجة بترك متر على الأقل (المادة 27).
+
+43 pic=quiz-children
+Children play on the pavement next to the road. You…|Des enfants jouent sur le trottoir au bord de la route. Vous…|أطفال يلعبون على الرصيف بجانب الطريق. أنت…
++Slow down and be ready to stop|Ralentissez et soyez prêt à vous arrêter|تخفف وتستعد للوقوف
+-Keep your speed, they are on the pavement|Gardez votre vitesse, ils sont sur le trottoir|تحافظ على سرعتك لأنهم على الرصيف
+-Sound the horn as you pass|Klaxonnez en passant|تستعمل المنبه عند المرور
+!A child can run into the road without looking, even from behind a parked car.|Un enfant peut surgir sans regarder, même de derrière une voiture garée.|قد يندفع طفل إلى الطريق دون نظر، حتى من خلف سيارة متوقفة.
+
+44 pic=quiz-animals
+A cart drawn by an animal is ahead of you. You…|Une charrette tirée par un animal roule devant vous. Vous…|عربة يجرها حيوان أمامك. أنت…
++Slow down and pass wide, without the horn, when you can see far enough|Ralentissez et dépassez largement, sans klaxonner, quand vous voyez assez loin|تخفف وتتجاوز بمسافة واسعة دون منبه عندما ترى بعيداً بما يكفي
+-Sound the horn so it moves aside|Klaxonnez pour qu'elle s'écarte|تستعمل المنبه لتتنحى
+-Pass close to it, quickly|La frôlez rapidement|تمر قربها بسرعة
+!A frightened animal can jump into your path.|Un animal effrayé peut faire un écart.|قد ينحرف حيوان خائف نحو طريقك.
+
+@sharing
+40 pic=quiz-obstacle
+A van is stopped in your lane. Car A comes the other way. Who passes first?|Une camionnette est arrêtée sur votre voie. La voiture A arrive en face. Qui passe en premier ?|شاحنة صغيرة متوقفة في مسارك والسيارة A قادمة من الأمام. من يمر أولاً؟
++Car A: the obstacle is on your side|La voiture A : l'obstacle est de votre côté|السيارة A لأن العائق في جهتك
+-You, because you were there first|Vous, car vous étiez là avant|أنت لأنك كنت هناك أولاً
+-The faster car|La plus rapide|السيارة الأسرع
+!The driver whose lane is blocked waits.|Celui dont la voie est bloquée attend.|ينتظر السائق الذي يكون مساره مسدوداً.
+
+41 pic=quiz-no-overtaking
+You are behind a tractor. May you overtake it here?|Vous êtes derrière un tracteur. Pouvez-vous le dépasser ici ?|أنت خلف جرار. هل يمكنك تجاوزه هنا؟
++Yes, if you can do it without crossing the continuous line|Oui, si vous pouvez le faire sans franchir la ligne continue|نعم إذا استطعت ذلك دون عبور الخط المتصل
+-Yes, anyhow: the sign does not concern tractors|Oui, de toute façon : le panneau ne concerne pas les tracteurs|نعم في كل الأحوال لأن العلامة لا تعني الجرارات
+-Yes, by crossing the line quickly|Oui, en franchissant vite la ligne|نعم بعبور الخط بسرعة
+!The sign forbids overtaking motor vehicles other than two-wheelers; in practice the tractor fills its lane and you must wait.|Le panneau interdit de dépasser les véhicules à moteur autres que les deux-roues ; en pratique, le tracteur occupe sa voie et vous devez attendre.|تمنع العلامة تجاوز المركبات ذات المحرك غير الدراجات، وعملياً يشغل الجرار مساره فعليك الانتظار.
+
+42 pic=quiz-bus-lane
+The lane on the right is marked for buses. Traffic in your lane is slow. You…|La voie de droite est réservée aux autobus. Votre file avance lentement. Vous…|المسار الأيمن مخصص للحافلات وسير مسارك بطيء. أنت…
++Stay in your lane|Restez dans votre voie|تبقى في مسارك
+-Drive in the bus lane to the junction|Roulez dans la voie de bus jusqu'à l'intersection|تسير في مسار الحافلات حتى التقاطع
+-Park in the bus lane|Garez-vous dans la voie de bus|تركن في مسار الحافلات
+!Reserved lanes are only for the vehicles shown on the sign.|Les voies réservées ne servent qu'aux véhicules indiqués.|المسارات المخصصة للمركبات المبينة في الإشارة فقط.
+
+@parking
+40 pic=quiz-kerb
+The kerb is painted red and white. May you stop here to drop off a passenger?|La bordure est peinte en rouge et blanc. Pouvez-vous vous arrêter ici pour déposer un passager ?|حافة الرصيف مطلية بالأحمر والأبيض. هل يمكنك التوقف هنا لإنزال راكب؟
++No, stopping is forbidden here|Non, l'arrêt est interdit ici|لا، الوقوف ممنوع هنا
+-Yes, for a minute|Oui, une minute|نعم لدقيقة
+-Yes, with hazard lights on|Oui, avec les feux de détresse|نعم مع أضواء الاستغاثة
+!Red and white kerb: no stopping and no parking.|Bordure rouge et blanche : arrêt et stationnement interdits.|حافة حمراء وبيضاء: يمنع الوقوف والتوقف.
+
+@motorway
+40 pic=quiz-motorway-join
+You are on the acceleration lane and car A is in the right-hand lane. You…|Vous êtes sur la voie d'accélération et la voiture A est sur la voie de droite. Vous…|أنت في مسار التسارع والسيارة A في المسار الأيمن. أنت…
++Adjust your speed and join behind or ahead of A, giving way to it|Adaptez votre vitesse et vous insérez derrière ou devant A, en lui cédant le passage|تكيف سرعتك وتندمج خلف A أو أمامها مع إعطائها الأسبقية
+-Join at once, A must make room|Vous insérez aussitôt, A doit vous laisser la place|تندمج فوراً وعلى A أن تفسح لك
+-Stop at the end of the lane|Vous arrêtez au bout de la voie|تقف في نهاية المسار
+!Traffic already on the motorway has priority.|La circulation sur l'autoroute est prioritaire.|الأسبقية للسير على الطريق السيار.
+
+41 pic=quiz-motorway-queue
+The cars ahead have stopped with their hazard lights on. You…|Les voitures devant se sont arrêtées, feux de détresse allumés. Vous…|توقفت السيارات أمامك وأضواء الاستغاثة مشتعلة. أنت…
++Slow down and switch on your own hazard lights|Ralentissez et allumez aussi vos feux de détresse|تخفف وتشغل أضواء الاستغاثة أنت أيضاً
+-Move onto the hard shoulder to pass them|Passez sur la bande d'arrêt d'urgence pour les dépasser|تنتقل إلى الشريط الاستعجالي لتتجاوزها
+-Change lane at the last moment|Changez de voie au dernier moment|تغير المسار في آخر لحظة
+!Warn those behind you that the traffic has stopped.|Prévenez ceux qui vous suivent que la circulation est arrêtée.|نبه من يتبعك إلى أن السير متوقف.
+
+42 pic=quiz-shoulder
+This car has broken down on the hard shoulder. Where should its passengers wait?|Cette voiture est en panne sur la bande d'arrêt d'urgence. Où ses passagers doivent-ils attendre ?|تعطلت هذه السيارة على الشريط الاستعجالي. أين ينتظر ركابها؟
++Behind the safety barrier, away from the road|Derrière la glissière, loin de la chaussée|خلف حاجز السلامة بعيداً عن الطريق
+-In the car, belts on|Dans la voiture, ceinture attachée|داخل السيارة مع ربط الأحزمة
+-Behind the car, on the shoulder|Derrière la voiture, sur la bande|خلف السيارة على الشريط
+!A car on the hard shoulder can be hit; the barrier protects people.|Une voiture sur la bande peut être percutée ; la glissière protège les personnes.|قد تُصدم السيارة على الشريط، والحاجز يحمي الأشخاص.
+
+@weather
+40 pic=quiz-night-meet
+At night, your main beam is on and car A comes towards you. You…|La nuit, vos feux de route sont allumés et la voiture A arrive en face. Vous…|ليلاً، أضواء الطريق مشتعلة والسيارة A قادمة من الأمام. أنت…
++Switch to dipped headlights|Passez en feux de croisement|تنتقل إلى أضواء التقابل
+-Keep main beam to see better|Gardez les feux de route pour mieux voir|تبقي أضواء الطريق لترى أفضل
+-Switch off all your lights|Éteignez tous vos feux|تطفئ كل الأضواء
+!Main beam dazzles: dip it when you meet someone (art. 51).|Les feux de route éblouissent : passez en croisement en croisant quelqu'un (art. 51).|أضواء الطريق تبهر: انتقل إلى التقابل عند المقابلة (المادة 51).
+
+41 pic=quiz-night-follow
+At night you follow car A closely, main beam on. You…|La nuit, vous suivez de près la voiture A, feux de route allumés. Vous…|ليلاً تتبع السيارة A عن قرب وأضواء الطريق مشتعلة. أنت…
++Switch to dipped headlights|Passez en feux de croisement|تنتقل إلى أضواء التقابل
+-Flash to make A go faster|Faites des appels pour qu'A accélère|تومض لتسرع A
+-Keep main beam, A is not facing you|Gardez les feux de route, A ne vous fait pas face|تحافظ على أضواء الطريق لأن A لا تقابلك
+!Main beam dazzles the driver ahead through the mirrors.|Les feux de route éblouissent le conducteur de devant par ses rétroviseurs.|أضواء الطريق تبهر السائق الأمامي عبر مراياه.
+
+42 pic=quiz-rain
+It is raining and you follow car A. The gap should be…|Il pleut et vous suivez la voiture A. L'écart doit être…|إنها تمطر وأنت تتبع السيارة A. يجب أن تكون المسافة…
++At least three seconds|D'au moins trois secondes|ثلاث ثوانٍ على الأقل
+-One second, to stay in its tracks|D'une seconde, pour rester dans ses traces|ثانية واحدة لتبقى في أثرها
+-Two seconds, as in dry weather|De deux secondes, comme par temps sec|ثانيتين كما في الطقس الجاف
+!A wet road needs a much longer distance to stop.|Une route mouillée demande une distance d'arrêt bien plus longue.|الطريق المبللة تحتاج مسافة توقف أطول بكثير.

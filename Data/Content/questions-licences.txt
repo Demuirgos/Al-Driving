@@ -1,0 +1,510 @@
+// Questions for the lessons of the other licence categories (Data/Lessons.Licences.cs).
+
+@moto-gear
+1
+Who must wear a helmet on a motorcycle?|Qui doit porter un casque à moto ?|من يجب عليه ارتداء الخوذة على الدراجة النارية؟
++The rider and the passenger|Le conducteur et le passager|السائق والراكب
+-Only the rider|Seulement le conducteur|السائق فقط
+-Only outside towns|Seulement hors des villes|خارج المدن فقط
+!An approved helmet is compulsory for both, on every journey (art. 110).|Un casque homologué est obligatoire pour les deux, à chaque trajet (art. 110).|الخوذة المصادق عليها إجبارية للاثنين في كل رحلة (المادة 110).
+
+2
+A helmet with its chin strap open…|Un casque dont la jugulaire est ouverte…|خوذة حزام ذقنها مفتوح…
++Can come off at the first impact|Peut s'envoler au premier choc|قد تنزع عند أول اصطدام
+-Protects just as well|Protège tout aussi bien|تحمي بالقدر نفسه
+-Is allowed in town|Est permis en ville|مسموح بها داخل المدينة
+!A helmet protects only if it fits tightly and is fastened.|Un casque ne protège que bien ajusté et attaché.|لا تحمي الخوذة إلا إذا كانت محكمة ومربوطة.
+
+3
+Your helmet fell hard on the ground but shows no damage. You…|Votre casque est tombé violemment mais ne montre aucun dégât. Vous…|سقطت خوذتك بقوة دون أثر ظاهر. أنت…
++Replace it|Le remplacez|تستبدلها
+-Keep it, nothing shows|Le gardez, rien ne se voit|تحتفظ بها لأن لا شيء ظاهر
+-Glue the inside|Recollez l'intérieur|تلصق بطانتها
+!The inner shell can be crushed without any visible mark.|La calotte intérieure peut être écrasée sans trace visible.|قد تتضرر الطبقة الداخلية دون أثر ظاهر.
+
+4
+In hot weather, what should a motorcyclist wear?|Par forte chaleur, que doit porter un motard ?|ماذا يرتدي سائق الدراجة النارية في الحر؟
++Gloves, a long-sleeved jacket, strong trousers and shoes covering the ankles|Gants, blouson à manches longues, pantalon solide et chaussures montantes|قفازات وسترة بأكمام طويلة وسروالاً متيناً وحذاء يغطي الكاحل
+-A T-shirt and sandals|Un t-shirt et des sandales|قميصاً قصيراً وصندلاً
+-Only the helmet|Seulement le casque|الخوذة فقط
+!You have no bodywork: your clothes are your protection in a fall.|Pas de carrosserie : les vêtements protègent lors d'une chute.|لا هيكل يحميك: ملابسك هي حمايتك عند السقوط.
+
+5
+Why do light or reflective clothes help a motorcyclist?|Pourquoi des vêtements clairs ou réfléchissants aident-ils un motard ?|لماذا تفيد الملابس الفاتحة أو العاكسة سائق الدراجة؟
++Drivers see a narrow motorcycle more easily|Les conducteurs voient plus facilement une moto étroite|يرى السائقون الدراجة الضيقة بسهولة أكبر
+-They are compulsory|Ils sont obligatoires|لأنها إجبارية
+-They keep you cool|Ils rafraîchissent|لأنها تبرد الجسم
+!A motorcycle is easily hidden, even by a windscreen pillar.|Une moto se cache facilement, même derrière un montant de pare-brise.|تختفي الدراجة بسهولة حتى خلف عمود الزجاج الأمامي.
+
+6
+Before setting off, you check the tyres because…|Avant de partir, on vérifie les pneus parce que…|قبل الانطلاق تفحص العجلات لأن…
++Two small patches of rubber hold you on the road|Deux petites surfaces de gomme vous tiennent sur la route|رقعتين صغيرتين من المطاط تثبتانك على الطريق
+-They are expensive|Ils coûtent cher|ثمنها مرتفع
+-The police ask for it|La police le demande|الشرطة تطلب ذلك
+!Check pressure, wear and cuts.|Contrôlez la pression, l'usure et les coupures.|افحص الضغط والتآكل والشقوق.
+
+7
+Why must you fold the side stand before leaving?|Pourquoi relever la béquille avant de partir ?|لماذا ترفع الحامل الجانبي قبل الانطلاق؟
++A stand left down can throw you off in a left-hand bend|Une béquille baissée peut vous faire tomber dans un virage à gauche|الحامل المنخفض قد يسقطك في منعرج إلى اليسار
+-It makes noise|Elle fait du bruit|لأنه يحدث ضجيجاً
+-It uses fuel|Elle consomme du carburant|لأنه يستهلك الوقود
+!It touches the road when the machine leans left.|Elle touche le sol quand la moto se penche à gauche.|يلمس الطريق عند ميل الدراجة إلى اليسار.
+
+8
+Which of these do you check before a ride?|Que vérifiez-vous avant de rouler ?|ما الذي تفحصه قبل الانطلاق؟
++Chain, lights, horn and mirrors|Chaîne, feux, avertisseur et rétroviseurs|السلسلة والأضواء والمنبه والمرايا
+-Only the fuel|Seulement le carburant|الوقود فقط
+-Nothing if it ran yesterday|Rien si elle roulait hier|لا شيء إذا اشتغلت بالأمس
+!And the oil, the fuel, and both brakes as you move off.|Ainsi que l'huile, le carburant et les deux freins au départ.|وكذلك الزيت والوقود والفرامل عند الانطلاق.
+
+9
+With a passenger on board, the braking distance…|Avec un passager, la distance de freinage…|مع راكب تصبح مسافة الفرملة…
++Is longer|Est plus longue|أطول
+-Is shorter|Est plus courte|أقصر
+-Does not change|Ne change pas|كما هي
+!More weight: brake earlier and leave more room.|Plus de poids : freinez plus tôt et gardez plus de distance.|وزن أكبر: افرمل أبكر واترك مسافة أكبر.
+
+10
+Where does a passenger put their feet?|Où le passager pose-t-il les pieds ?|أين يضع الراكب قدميه؟
++On the passenger footrests|Sur les repose-pieds passager|على مساند القدمين المخصصة له
+-Wherever they like|Où il veut|أينما شاء
+-On the exhaust|Sur le pot d'échappement|على أنبوب العادم
+!They sit on a proper seat and lean with the rider.|Il est assis sur une vraie selle et se penche avec le conducteur.|يجلس على مقعد مخصص ويميل مع السائق.
+
+11
+A passenger on a motorcycle should…|Un passager à moto doit…|على الراكب في الدراجة النارية…
++Lean with the rider in bends|Se pencher avec le conducteur dans les virages|أن يميل مع السائق في المنعرجات
+-Lean the other way|Se pencher dans l'autre sens|أن يميل في الاتجاه المعاكس
+-Stand on the footrests|Se tenir debout sur les repose-pieds|أن يقف على مساند القدمين
+!Leaning against the rider upsets the machine.|Se pencher à contre-sens déséquilibre la moto.|الميل المعاكس يخل بتوازن الدراجة.
+
+12
+Your visor is scratched and dirty. At night it…|Votre visière est rayée et sale. La nuit, elle…|واقي وجهك مخدوش ومتسخ. ليلاً…
++Scatters headlights and hides the road|Diffuse les phares et cache la route|يشتت الأضواء ويحجب الطريق
+-Changes nothing|Ne change rien|لا يغير شيئاً
+-Protects better|Protège mieux|يحمي أفضل
+!Keep the visor clean, and replace a scratched one.|Gardez la visière propre et changez-la si elle est rayée.|حافظ على نظافة الواقي واستبدله إذا كان مخدوشاً.
+
+13
+A child too small to reach the footrests may ride as a passenger…|Un enfant trop petit pour atteindre les repose-pieds peut monter…|طفل صغير لا تصل قدماه إلى المساند يمكنه الركوب…
++Not as an ordinary passenger: their feet must rest on the footrests|Pas comme passager ordinaire : ses pieds doivent reposer sur les repose-pieds|ليس كراكب عادي: يجب أن تستند قدماه إلى المساند
+-Yes, held in front of the rider|Oui, tenu devant le conducteur|نعم أمام السائق
+-Yes, without a helmet|Oui, sans casque|نعم دون خوذة
+!A passenger must sit properly, feet on the footrests, helmet fastened.|Le passager doit être bien assis, pieds sur les repose-pieds, casque attaché.|يجب أن يجلس الراكب جيداً وقدماه على المساند وخوذته مربوطة.
+
+14
+Why ride with the dipped headlight on, even by day?|Pourquoi rouler en feu de croisement, même de jour ?|لماذا تسير بأضواء التقابل حتى في النهار؟
++So that others see the motorcycle sooner|Pour que les autres voient la moto plus tôt|ليرى الآخرون الدراجة مبكراً
+-To light the road|Pour éclairer la route|لإنارة الطريق
+-To charge the battery|Pour recharger la batterie|لشحن البطارية
+!Being seen is the first protection on two wheels.|Être vu est la première protection à deux-roues.|أن يراك الآخرون هو أول حماية على عجلتين.
+
+@moto-ride
+1
+How do you brake hard on a motorcycle?|Comment freiner fort à moto ?|كيف تفرمل بقوة على الدراجة النارية؟
++With both brakes, squeezing progressively|Avec les deux freins, progressivement|بالفرامل معاً وبالتدريج
+-Rear brake only|Avec le frein arrière seul|بالفرامل الخلفية فقط
+-Grab the front lever at once|En serrant d'un coup le levier avant|بالضغط المفاجئ على المقبض الأمامي
+!Grabbing the lever can lock the front wheel.|Serrer d'un coup peut bloquer la roue avant.|الضغط المفاجئ قد يقفل العجلة الأمامية.
+
+2
+Which brake does most of the work in a hard stop?|Quel frein travaille le plus lors d'un freinage fort ?|أي فرامل تؤدي معظم العمل عند الفرملة القوية؟
++The front|L'avant|الأمامية
+-The rear|L'arrière|الخلفية
+-Both equally|Les deux à égalité|الاثنتان بالتساوي
+!Weight moves forward under braking; the rear brake steadies the machine.|Le poids passe vers l'avant ; le frein arrière stabilise la moto.|ينتقل الوزن إلى الأمام والفرامل الخلفية تثبت الدراجة.
+
+3
+When should you brake for a bend?|Quand freiner pour un virage ?|متى تفرمل قبل المنعرج؟
++Before it, with the machine upright|Avant, la moto droite|قبله والدراجة مستقيمة
+-In the middle of the bend|Au milieu du virage|وسط المنعرج
+-At the exit|À la sortie|عند الخروج منه
+!Braking while leaned can make the tyres slide.|Freiner sur l'angle peut faire glisser les pneus.|الفرملة أثناء الميل قد تجعل العجلات تنزلق.
+
+4
+In a bend, where do you look?|Dans un virage, où regardez-vous ?|أين تنظر في المنعرج؟
++Far ahead, where you want to go|Loin, là où vous voulez aller|بعيداً إلى حيث تريد الذهاب
+-At the front wheel|La roue avant|إلى العجلة الأمامية
+-At the edge of the road|Le bord de la route|إلى حافة الطريق
+!The machine goes where your eyes go.|La moto va là où vont les yeux.|تذهب الدراجة حيث تنظر عيناك.
+
+5
+In a left-hand bend, a motorcyclist must watch that…|Dans un virage à gauche, le motard doit veiller à ce que…|في منعرج إلى اليسار يجب على سائق الدراجة الانتباه إلى أن…
++Their head does not lean over the oncoming lane|Sa tête ne déborde pas sur la voie d'en face|رأسه لا يميل فوق المسار المقابل
+-They ride on the centre line|Il roule sur la ligne médiane|يسير فوق الخط الأوسط
+-They brake in the bend|Il freine dans le virage|يفرمل في المنعرج
+!The wheels can be in your lane while your body is over the other one.|Les roues peuvent être dans votre voie et le corps sur l'autre.|قد تكون العجلات في مسارك وجسمك فوق المسار الآخر.
+
+6
+Why do so many collisions between cars and motorcycles happen?|Pourquoi tant de collisions entre voitures et motos ?|لماذا تكثر الاصطدامات بين السيارات والدراجات النارية؟
++The driver did not see the motorcycle|Le conducteur n'a pas vu la moto|لم ير السائق الدراجة
+-Motorcycles have no brakes|Les motos n'ont pas de freins|ليس للدراجات فرامل
+-Cars are too slow|Les voitures sont trop lentes|السيارات بطيئة جداً
+!Ride as if you had not been seen.|Roulez comme si l'on ne vous avait pas vu.|سر كأن أحداً لم يرك.
+
+7
+A car waits at a side road and the driver seems to look at you. You…|Une voiture attend à une intersection, le conducteur semble vous regarder. Vous…|سيارة تنتظر في طريق جانبية وسائقها يبدو أنه ينظر إليك. أنت…
++Cover the brakes, ready to stop|Couvrez les freins, prêt à vous arrêter|تضع يدك على الفرامل مستعداً للتوقف
+-Speed up to pass quickly|Accélérez pour passer vite|تسرع لتمر بسرعة
+-Assume they have seen you|Supposez qu'il vous a vu|تفترض أنه رآك
+!Looking is not seeing.|Regarder n'est pas voir.|النظر ليس رؤية.
+
+8
+Where should a motorcyclist ride behind a car?|Où se placer derrière une voiture à moto ?|أين يتموضع سائق الدراجة خلف سيارة؟
++Where they appear in its mirror|Là où l'on apparaît dans son rétroviseur|حيث يظهر في مرآتها
+-Right behind its bumper|Juste derrière son pare-chocs|خلف مصدها مباشرة
+-In its blind spot|Dans son angle mort|في زاويتها الميتة
+!If you can see the driver's eyes in the mirror, they can see you.|Si vous voyez les yeux du conducteur dans le rétroviseur, il peut vous voir.|إذا رأيت عيني السائق في المرآة فهو يستطيع رؤيتك.
+
+9
+Riding between lines of stopped cars, the danger is…|En remontant entre deux files arrêtées, le danger est…|عند السير بين صفين من السيارات المتوقفة، الخطر هو…
++A door opening or a car changing lane|Une portière qui s'ouvre ou une voiture qui change de file|باب يُفتح أو سيارة تغير مسارها
+-The heat of the engines|La chaleur des moteurs|حرارة المحركات
+-Nothing, the cars are stopped|Aucun, les voitures sont arrêtées|لا شيء لأن السيارات متوقفة
+!Go slowly, and be ready to stop.|Allez lentement, prêt à vous arrêter.|سر ببطء مستعداً للتوقف.
+
+10
+You must ride over a wet painted line in a bend. You…|Vous devez passer sur une bande peinte mouillée dans un virage. Vous…|عليك المرور فوق خط مطلي مبلل في منعرج. أنت…
++Cross it as upright as possible, without braking|La passez le plus droit possible, sans freiner|تعبره والدراجة مستقيمة قدر الإمكان ودون فرملة
+-Brake on it|Freinez dessus|تفرمل فوقه
+-Lean more|Vous penchez davantage|تميل أكثر
+!Paint, metal covers and rails are slippery when wet.|Peinture, plaques métalliques et rails glissent sous la pluie.|الطلاء والأغطية المعدنية والسكك زلقة عند البلل.
+
+11
+How do you cross tram or railway rails?|Comment franchir des rails de tram ou de train ?|كيف تعبر سكك الترامواي أو القطار؟
++As squarely as you can|Le plus perpendiculairement possible|بشكل عمودي قدر الإمكان
+-Along them|En les longeant|بمحاذاتها
+-At an angle, braking|En biais, en freinant|بشكل مائل مع الفرملة
+!A wheel can drop into the groove and throw you off.|Une roue peut tomber dans la rainure et vous faire chuter.|قد تسقط العجلة في المجرى فتسقطك.
+
+12
+There is gravel in the bend ahead. You…|Il y a des gravillons dans le virage. Vous…|توجد حصى في المنعرج القادم. أنت…
++Slow down early, before the bend|Ralentissez tôt, avant le virage|تخفف مبكراً قبل المنعرج
+-Brake hard in the gravel|Freinez fort sur les gravillons|تفرمل بقوة فوق الحصى
+-Lean more to get through|Vous penchez plus pour passer|تميل أكثر لتمر
+!Gravel, sand and diesel take away the grip of two small tyres.|Gravillons, sable et gazole privent les pneus d'adhérence.|الحصى والرمل والمازوت تفقد العجلات تماسكها.
+
+13
+You pass a lorry on the motorway on a windy day. Expect…|Vous dépassez un camion par vent fort. Attendez-vous à…|تتجاوز شاحنة في يوم عاصف. توقع…
++A push from the wind as you leave its shelter|Un coup de vent en sortant de son abri|دفعة ريح عند الخروج من حمايتها
+-Nothing at all|Rien du tout|لا شيء إطلاقاً
+-To be pulled behind it|Être aspiré derrière lui|أن تُسحب خلفها
+!Also when leaving a tunnel or riding over a bridge.|De même en sortant d'un tunnel ou sur un pont.|وكذلك عند الخروج من نفق أو فوق جسر.
+
+14
+The front wheel locks under braking. You…|La roue avant se bloque au freinage. Vous…|تقفلت العجلة الأمامية عند الفرملة. أنت…
++Release the front brake a little and squeeze again|Relâchez un peu le frein avant et resserrez|ترخي الفرامل الأمامية قليلاً ثم تضغط مجدداً
+-Squeeze harder|Serrez plus fort|تضغط أكثر
+-Turn the handlebar|Tournez le guidon|تدير المقود
+!A locked front wheel steers no more.|Une roue avant bloquée ne dirige plus.|العجلة الأمامية المقفلة لا توجه الدراجة.
+
+15
+Are motorcycles allowed to ride on the hard shoulder in a traffic jam?|Les motos peuvent-elles rouler sur la bande d'arrêt d'urgence dans un bouchon ?|هل يجوز للدراجات النارية السير على الشريط الاستعجالي عند الازدحام؟
++No|Non|لا
+-Yes|Oui|نعم
+-Yes, below 30 km/h|Oui, sous 30 km/h|نعم دون 30 كم/س
+!The hard shoulder is for emergencies only, for every vehicle.|La bande d'arrêt d'urgence est réservée aux urgences, pour tous.|الشريط الاستعجالي للطوارئ فقط لكل المركبات.
+
+@heavy
+1 sign=max-height
+Your lorry is 4 m high, load included. You reach this sign showing 3.5 m. You…|Votre camion fait 4 m de haut, chargement compris. Ce panneau indique 3,5 m. Vous…|ارتفاع شاحنتك 4 أمتار مع الحمولة وهذه العلامة تشير إلى 3.5 م. أنت…
++Do not pass, and take another route|Ne passez pas et prenez un autre itinéraire|لا تمر وتسلك طريقاً أخرى
+-Pass slowly|Passez lentement|تمر ببطء
+-Pass in the middle of the road|Passez au milieu de la route|تمر وسط الطريق
+!Know your vehicle's height by heart.|Connaissez par cœur la hauteur de votre véhicule.|احفظ ارتفاع مركبتك عن ظهر قلب.
+
+2 sign=max-weight
+This sign shows 10 t. Your vehicle weighs 14 t loaded. You…|Ce panneau indique 10 t. Votre véhicule pèse 14 t chargé. Vous…|تشير العلامة إلى 10 أطنان ومركبتك تزن 14 طناً محملة. أنت…
++May not go on|Ne pouvez pas continuer|لا يمكنك المواصلة
+-May go on if you drive slowly|Pouvez continuer lentement|يمكنك المواصلة ببطء
+-May go on when empty only on Sundays|Pouvez continuer à vide le dimanche|يمكنك المواصلة فارغاً يوم الأحد
+!The limit counts the vehicle and its load: bridges can give way.|La limite compte le véhicule et sa charge : un pont peut céder.|يحتسب الحد المركبة وحمولتها: قد ينهار الجسر.
+
+3
+Outside towns, a goods vehicle of 3.5 to 12 t is limited to…|Hors agglomération, un véhicule de marchandises de 3,5 à 12 t est limité à…|خارج المدن، تحدد سرعة مركبة البضائع من 3.5 إلى 12 طناً في…
++90 km/h|90 km/h|90 كم/س
+-100 km/h|100 km/h|100 كم/س
+-120 km/h|120 km/h|120 كم/س
+!Art. 17; on the motorway the limit is 100 km/h (art. 18).|Art. 17 ; sur autoroute, la limite est de 100 km/h (art. 18).|المادة 17؛ وعلى الطريق السيار 100 كم/س (المادة 18).
+
+4
+On the motorway, a passenger vehicle over 3.5 t is limited to…|Sur autoroute, un véhicule de transport de personnes de plus de 3,5 t est limité à…|على الطريق السيار تحدد سرعة مركبة نقل الأشخاص التي تفوق 3.5 أطنان في…
++100 km/h|100 km/h|100 كم/س
+-120 km/h|120 km/h|120 كم/س
+-80 km/h|80 km/h|80 كم/س
+!Heavy vehicles have lower limits of their own.|Les véhicules lourds ont leurs propres limites, plus basses.|للمركبات الثقيلة حدودها الخاصة الأدنى.
+
+5
+Where is a lorry driver's most dangerous blind spot when turning right?|Où est l'angle mort le plus dangereux d'un camion qui tourne à droite ?|أين أخطر زاوية ميتة لسائق الشاحنة عند الانعطاف يميناً؟
++Along the right side of the cab and trailer|Le long du côté droit de la cabine et de la remorque|على طول الجهة اليمنى للمقصورة والمقطورة
+-Far ahead|Loin devant|بعيداً أمامه
+-Along the left side|Du côté gauche|على الجهة اليسرى
+!A cyclist may come up on the right: check before and during the turn.|Un cycliste peut arriver à droite : vérifiez avant et pendant le virage.|قد يصل راكب دراجة من اليمين: تحقق قبل الانعطاف وأثناءه.
+
+6
+When a long vehicle turns, its rear wheels…|Quand un véhicule long tourne, ses roues arrière…|عندما تنعطف مركبة طويلة، فإن عجلاتها الخلفية…
++Cut the corner, inside the path of the front wheels|Coupent le virage, à l'intérieur de la trajectoire des roues avant|تقطع المنعرج داخل مسار العجلات الأمامية
+-Follow exactly the front wheels|Suivent exactement les roues avant|تتبع العجلات الأمامية تماماً
+-Go wider than the front wheels|Passent plus à l'extérieur que l'avant|تمر خارج مسار العجلات الأمامية
+!So take a wider line, slowly; and the rear overhang swings out on the other side.|Prenez donc large, lentement ; le porte-à-faux arrière balaie l'autre côté.|لذا خذ مساراً أوسع ببطء؛ والجزء الخلفي البارز ينحرف إلى الجهة الأخرى.
+
+7
+Before moving off with air brakes, you…|Avant de démarrer avec des freins à air comprimé, vous…|قبل الانطلاق بفرامل هوائية…
++Wait until the gauge shows enough pressure|Attendez que le manomètre indique une pression suffisante|تنتظر حتى يشير المقياس إلى ضغط كافٍ
+-Move off at once|Partez aussitôt|تنطلق فوراً
+-Pump the pedal while driving|Pompez sur la pédale en roulant|تضغط الدواسة مراراً أثناء السير
+!Without pressure, the brakes do not work properly.|Sans pression, les freins ne fonctionnent pas correctement.|دون ضغط لا تعمل الفرامل كما ينبغي.
+
+8
+The low air-pressure warning comes on while driving. You…|L'alerte de basse pression d'air s'allume en roulant. Vous…|اشتغل إنذار انخفاض ضغط الهواء أثناء السير. أنت…
++Stop at once in a safe place|Vous arrêtez aussitôt en lieu sûr|تقف فوراً في مكان آمن
+-Finish the delivery first|Terminez d'abord la livraison|تكمل التسليم أولاً
+-Drive faster to the garage|Roulez plus vite vers le garage|تسرع نحو الورشة
+!Your brakes may soon fail.|Vos freins risquent de lâcher.|قد تتعطل فراملك قريباً.
+
+9
+On a long descent with a heavy vehicle, you…|Dans une longue descente en poids lourd, vous…|في منحدر طويل بمركبة ثقيلة…
++Choose a low gear at the top and use the retarder|Choisissez un rapport bas en haut et utilisez le ralentisseur|تختار ناقلاً منخفضاً في الأعلى وتستعمل المبطئ
+-Brake continuously with the pedal|Freinez en continu avec la pédale|تفرمل باستمرار بالدواسة
+-Go down in neutral|Descendez au point mort|تنزل في وضع محايد
+!Save the wheel brakes for short, firm applications.|Gardez les freins de service pour des freinages brefs et fermes.|احتفظ بفرامل العجلات لضغطات قصيرة وحازمة.
+
+10
+Brakes that overheat on a descent…|Des freins qui surchauffent en descente…|الفرامل التي تسخن في المنحدر…
++Fade and may no longer hold the vehicle|Perdent leur efficacité et peuvent ne plus retenir le véhicule|تفقد فعاليتها وقد لا تمسك المركبة
+-Work better|Freinent mieux|تعمل أفضل
+-Stay just as efficient|Restent aussi efficaces|تبقى بالفعالية نفسها
+!This is why you use the engine brake and retarder.|C'est pourquoi on utilise le frein moteur et le ralentisseur.|لهذا تستعمل فرامل المحرك والمبطئ.
+
+11
+Why do air brakes need a longer stopping distance?|Pourquoi les freins à air demandent-ils une distance d'arrêt plus longue ?|لماذا تحتاج الفرامل الهوائية مسافة توقف أطول؟
++They act after a short delay|Ils agissent avec un léger temps de réponse|لأنها تعمل بعد تأخير قصير
+-They are weaker|Ils sont plus faibles|لأنها أضعف
+-They only work on the front|Ils ne freinent qu'à l'avant|لأنها تعمل في الأمام فقط
+!Add this delay to your reaction time: leave a long gap.|Ajoutez ce délai au temps de réaction : gardez une grande distance.|أضف هذا التأخير إلى زمن رد فعلك: اترك مسافة طويلة.
+
+12
+On a narrow road, slow traffic builds up behind your lorry. You…|Sur une route étroite, une file se forme derrière votre camion. Vous…|على طريق ضيقة يتراكم السير خلف شاحنتك. أنت…
++Pull over where you can to let them pass|Vous rangez dès que possible pour les laisser passer|تتنحى حيث أمكن لتدعهم يمرون
+-Drive in the middle to stop them overtaking|Roulez au milieu pour les empêcher de dépasser|تسير في الوسط لمنعهم من التجاوز
+-Speed up beyond your limit|Accélérez au-delà de votre limite|تسرع فوق حدك
+!Art. 33 asks slow and heavy vehicles to make way.|L'art. 33 demande aux véhicules lents et lourds de faciliter le dépassement.|تطلب المادة 33 من المركبات البطيئة والثقيلة تسهيل التجاوز.
+
+13
+You overtake a cyclist with a lorry. You leave…|Vous dépassez un cycliste en camion. Vous laissez…|تتجاوز راكب دراجة بشاحنة. تترك…
++Plenty of room: your air blast can upset them|Beaucoup de place : le souffle peut le déséquilibrer|مسافة كبيرة: قد يخل تيار الهواء بتوازنه
+-The same room as a car|La même place qu'une voiture|المسافة نفسها كسيارة
+-As little room as possible|Le moins de place possible|أقل مسافة ممكنة
+!Spray and air pushed by a heavy vehicle can knock a two-wheeler over.|Les projections et l'air déplacés peuvent faire tomber un deux-roues.|رذاذ الماء والهواء المدفوع قد يسقطان الدراجة.
+
+14 sign=no-trucks
+Where this sign stands, a goods vehicle…|Devant ce panneau, un véhicule de marchandises…|أمام هذه العلامة، مركبة البضائع…
++May not enter|Ne peut pas entrer|لا يمكنها الدخول
+-May enter by day|Peut entrer de jour|يمكنها الدخول نهاراً
+-Must go faster|Doit accélérer|عليها الإسراع
+!A plate below may give a weight above which the ban applies.|Un panonceau peut préciser le poids à partir duquel l'interdiction s'applique.|قد تحدد لويحة الوزن الذي يبدأ منه المنع.
+
+@goods
+1
+Where do you put the heaviest goods in a lorry?|Où placer les marchandises les plus lourdes dans un camion ?|أين تضع أثقل البضائع في الشاحنة؟
++Low down and near the middle|En bas et près du centre|في الأسفل وقرب الوسط
+-At the top|En haut|في الأعلى
+-Right at the back|Tout à l'arrière|في الخلف تماماً
+!A high load makes the vehicle tip over in bends.|Un chargement haut fait verser le véhicule dans les virages.|الحمولة المرتفعة تقلب المركبة في المنعرجات.
+
+2
+A load placed too far back…|Un chargement placé trop à l'arrière…|حمولة موضوعة في الخلف كثيراً…
++Lightens the steering|Allège la direction|تخفف ثقل التوجيه
+-Improves braking|Améliore le freinage|تحسن الفرملة
+-Has no effect|N'a aucun effet|لا تأثير لها
+!The front wheels lose grip and steer badly.|Les roues avant perdent de l'adhérence et dirigent mal.|تفقد العجلات الأمامية تماسكها وتوجه بشكل سيء.
+
+3
+A load placed too far forward…|Un chargement placé trop à l'avant…|حمولة موضوعة في الأمام كثيراً…
++Overloads the front axle|Surcharge l'essieu avant|تثقل المحور الأمامي
+-Lightens the vehicle|Allège le véhicule|تخفف المركبة
+-Is the best place|Est la meilleure place|هي أفضل موضع
+!Spread the weight over the whole floor.|Répartissez le poids sur tout le plancher.|وزع الوزن على كامل الأرضية.
+
+4
+Under hard braking an unsecured load…|Lors d'un freinage fort, un chargement non arrimé…|عند الفرملة القوية، الحمولة غير المثبتة…
++Is thrown forward|Est projeté vers l'avant|تندفع إلى الأمام
+-Stays in place|Reste en place|تبقى في مكانها
+-Moves backwards|Recule|ترجع إلى الخلف
+!Bends throw it sideways: strap it down.|Les virages le projettent sur le côté : arrimez-le.|والمنعرجات تقذفها جانباً: ثبّتها.
+
+5
+You carry sand in an open lorry. You…|Vous transportez du sable dans un camion ouvert. Vous…|تنقل الرمل في شاحنة مكشوفة. أنت…
++Cover it|Le bâchez|تغطيه
+-Drive fast to arrive sooner|Roulez vite pour arriver plus tôt|تسير بسرعة لتصل مبكراً
+-Wet it and leave it open|Le mouillez et laissez ouvert|تبلله وتتركه مكشوفاً
+!A load must not fall, blow away or leak onto the road.|Un chargement ne doit ni tomber, ni s'envoler, ni couler sur la route.|يجب ألا تسقط الحمولة أو تتطاير أو تسيل على الطريق.
+
+6
+When do you check the straps again after loading?|Quand revérifier les sangles après le chargement ?|متى تعيد فحص الأحزمة بعد التحميل؟
++After a few kilometres|Après quelques kilomètres|بعد بضعة كيلومترات
+-Never, once is enough|Jamais, une fois suffit|أبداً، مرة واحدة تكفي
+-Only on arrival|Seulement à l'arrivée|عند الوصول فقط
+!Loads settle and straps loosen at the start of the trip.|Le chargement se tasse et les sangles se détendent au début.|تستقر الحمولة وترتخي الأحزمة في بداية الرحلة.
+
+7
+A load sticks out at the back of your lorry. You…|Un chargement dépasse à l'arrière de votre camion. Vous…|حمولة بارزة من خلف شاحنتك. أنت…
++Mark it, and light it at night|La signalez, et l'éclairez la nuit|تضع عليها علامة وتضيئها ليلاً
+-Leave it as it is|La laissez telle quelle|تتركها كما هي
+-Drive with the hazard lights all day|Roulez feux de détresse allumés toute la journée|تسير بأضواء الاستغاثة طوال اليوم
+!Whoever follows must see where your vehicle ends.|Celui qui suit doit voir où finit votre véhicule.|يجب على من يتبعك أن يرى أين تنتهي مركبتك.
+
+8
+Where do you find the maximum permitted weight of your vehicle?|Où trouver le poids total autorisé de votre véhicule ?|أين تجد الوزن الإجمالي المسموح به لمركبتك؟
++On the registration certificate (carte grise)|Sur la carte grise|في البطاقة الرمادية
+-On the tyres|Sur les pneus|على العجلات
+-Nowhere, you estimate it|Nulle part, on l'estime|في أي مكان، تقدره بنفسك
+!It is written for the whole vehicle and for each axle.|Il est indiqué pour le véhicule entier et pour chaque essieu.|يذكر للمركبة كلها ولكل محور.
+
+9
+An overloaded lorry…|Un camion en surcharge…|شاحنة محملة فوق طاقتها…
++Brakes badly and can be immobilised by the authorities|Freine mal et peut être immobilisé|تفرمل بشكل سيء ويمكن توقيفها
+-Is more stable|Est plus stable|أكثر ثباتاً
+-Is allowed on short trips|Est permis sur de courts trajets|مسموح بها في الرحلات القصيرة
+!It also wears its tyres and damages the road.|Il use aussi ses pneus et abîme la route.|كما تستهلك عجلاتها وتتلف الطريق.
+
+10
+What does the tachograph record?|Qu'enregistre le chronotachygraphe ?|ماذا يسجل جهاز مراقبة السير؟
++Driving and rest times, and speed|Les temps de conduite et de repos, et la vitesse|أوقات السياقة والراحة والسرعة
+-The radio station|La station de radio|محطة المذياع
+-Fuel prices|Les prix du carburant|أسعار الوقود
+!Driving and rest times exist because tiredness kills.|Les temps de conduite et de repos existent parce que la fatigue tue.|وُضعت أوقات السياقة والراحة لأن التعب يقتل.
+
+11
+Tampering with the tachograph is…|Trafiquer le chronotachygraphe est…|التلاعب بجهاز مراقبة السير…
++A serious offence|Une infraction grave|مخالفة خطيرة
+-Allowed when late|Permis en cas de retard|مسموح عند التأخر
+-A private matter|Une affaire privée|أمر خاص
+!Never tamper with the recorder, and stop before you are tired.|Ne touchez jamais à l'enregistreur et arrêtez-vous avant d'être fatigué.|لا تعبث بالمسجل أبداً وتوقف قبل أن تتعب.
+
+12
+Besides the usual papers, a lorry driver carries…|En plus des papiers habituels, le chauffeur de camion a…|إضافة إلى الوثائق المعتادة، يحمل سائق الشاحنة…
++The documents of the transport and of the goods|Les documents du transport et des marchandises|وثائق النقل والبضائع
+-Nothing else|Rien d'autre|لا شيء آخر
+-Only a map|Seulement une carte|خريطة فقط
+!They may be asked for at a roadside check.|Ils peuvent être demandés lors d'un contrôle.|قد تطلب عند المراقبة.
+
+13
+Who answers for a badly secured load that falls on the road?|Qui répond d'un chargement mal arrimé tombé sur la route ?|من يتحمل مسؤولية حمولة سيئة التثبيت سقطت على الطريق؟
++The driver, among others|Le conducteur, entre autres|السائق ضمن آخرين
+-Nobody|Personne|لا أحد
+-The driver behind|Le conducteur de derrière|السائق الذي خلفه
+!The driver must check the load before leaving.|Le conducteur doit vérifier le chargement avant de partir.|على السائق فحص الحمولة قبل الانطلاق.
+
+14
+A loaded lorry compared with the same lorry empty…|Un camion chargé, comparé au même camion vide…|الشاحنة المحملة مقارنة بنفسها فارغة…
++Needs much longer to stop and is slower to climb|S'arrête sur une plus longue distance et monte plus lentement|تحتاج مسافة أطول للتوقف وتصعد ببطء أكبر
+-Stops faster|S'arrête plus vite|تتوقف أسرع
+-Behaves the same|Se comporte de la même façon|تتصرف بالطريقة نفسها
+!Keep a longer gap and plan your braking.|Gardez une plus grande distance et anticipez vos freinages.|حافظ على مسافة أطول وخطط لفرملتك.
+
+@passengers
+1 sign=bus-stop
+Where do you stop a bus to let passengers off?|Où arrêter un autobus pour faire descendre les passagers ?|أين توقف الحافلة لإنزال الركاب؟
++At the stop, close to the kerb|À l'arrêt, près du trottoir|في المحطة قرب الرصيف
+-In the middle of the road|Au milieu de la route|وسط الطريق
+-Wherever a passenger asks|Là où un passager le demande|حيث يطلب الراكب
+!Nobody should have to step into the road.|Personne ne doit avoir à descendre sur la chaussée.|يجب ألا يضطر أحد للنزول إلى الطريق.
+
+2
+When do you open the doors?|Quand ouvrir les portes ?|متى تفتح الأبواب؟
++Only when the vehicle has stopped|Seulement à l'arrêt complet|فقط عند توقف المركبة تماماً
+-Just before stopping, to save time|Juste avant l'arrêt, pour gagner du temps|قبل التوقف بقليل لربح الوقت
+-Whenever someone asks|Dès qu'on le demande|متى طُلب ذلك
+!And close them before you move off.|Et fermez-les avant de repartir.|وأغلقها قبل الانطلاق.
+
+3
+Before moving off from a stop, you check…|Avant de quitter un arrêt, vous vérifiez…|قبل الانطلاق من المحطة تفحص…
++The mirrors, for someone running or caught in a door|Les rétroviseurs : quelqu'un qui court ou coincé dans une porte|المرايا بحثاً عن شخص يركض أو عالق في الباب
+-Only the ticket machine|Seulement la machine à tickets|آلة التذاكر فقط
+-Nothing, passengers are responsible|Rien, les passagers sont responsables|لا شيء فالركاب مسؤولون
+!Then signal left and give way.|Puis clignotant à gauche et cédez le passage.|ثم أشر يساراً وأعط الأسبقية.
+
+4
+Leaving a bus stop, does the bus have priority over traffic?|En quittant un arrêt, l'autobus est-il prioritaire ?|عند مغادرة المحطة، هل للحافلة الأسبقية على السير؟
++No, it signals and gives way|Non, il signale et cède le passage|لا، تشير وتعطي الأسبقية
+-Yes, always|Oui, toujours|نعم دائماً
+-Yes, because it is bigger|Oui, car il est plus gros|نعم لأنها أكبر
+!The size of the vehicle gives no priority.|La taille du véhicule ne donne aucune priorité.|حجم المركبة لا يمنح أسبقية.
+
+5
+Why must a bus driver brake and turn gently?|Pourquoi un chauffeur de bus doit-il freiner et tourner en douceur ?|لماذا يفرمل سائق الحافلة وينعطف بلطف؟
++Some passengers are standing|Des passagers sont debout|لأن بعض الركاب واقفون
+-To save fuel only|Seulement pour économiser du carburant|لتوفير الوقود فقط
+-Because the law forbids braking|Parce que la loi interdit de freiner|لأن القانون يمنع الفرملة
+!A stop that is ordinary in a car can throw a standing passenger to the floor.|Un arrêt banal en voiture peut faire tomber un passager debout.|توقف عادي في سيارة قد يسقط راكباً واقفاً.
+
+6
+How do you avoid sudden braking with passengers on board?|Comment éviter les freinages brusques avec des passagers ?|كيف تتجنب الفرملة المفاجئة مع وجود ركاب؟
++Look far ahead and anticipate|Regarder loin et anticiper|بالنظر بعيداً والتوقع
+-Drive close to the vehicle ahead|Coller le véhicule de devant|بالاقتراب من المركبة الأمامية
+-Use only the handbrake|Utiliser seulement le frein à main|باستعمال فرامل اليد فقط
+!Seeing early lets you brake rarely and gently.|Voir tôt permet de freiner rarement et doucement.|الرؤية المبكرة تسمح بفرملة نادرة ولطيفة.
+
+7
+Children get off a school bus. The danger is that they…|Des enfants descendent d'un car scolaire. Le danger est qu'ils…|ينزل أطفال من حافلة مدرسية. الخطر أن…
++Run across in front of or behind the bus|Traversent en courant devant ou derrière le car|يعبروا ركضاً أمام الحافلة أو خلفها
+-Stay on the pavement|Restent sur le trottoir|يبقوا على الرصيف
+-Wait for an adult|Attendent un adulte|ينتظروا شخصاً بالغاً
+!Other drivers cannot see them there.|Les autres conducteurs ne les voient pas à cet endroit.|لا يراهم السائقون الآخرون هناك.
+
+8
+When stopping to let children off, the driver…|En s'arrêtant pour faire descendre des enfants, le chauffeur…|عند التوقف لإنزال الأطفال، السائق…
++Uses the hazard lights and tells the children to wait until the bus has left|Allume les feux de détresse et demande aux enfants d'attendre le départ du car|يشغل أضواء الاستغاثة ويطلب من الأطفال الانتظار حتى تغادر الحافلة
+-Lets them cross in front of the bus|Les fait traverser devant le car|يدعهم يعبرون أمام الحافلة
+-Sounds the horn to hurry them|Klaxonne pour les presser|يستعمل المنبه ليسرعوا
+!Look all round before moving off.|Regardez tout autour avant de repartir.|انظر حولك قبل الانطلاق.
+
+9
+You drive past a stopped school bus. You…|Vous passez à côté d'un car scolaire arrêté. Vous…|تمر بجانب حافلة مدرسية متوقفة. أنت…
++Slow right down, ready for a child to appear|Ralentissez fortement, prêt à voir surgir un enfant|تخفف كثيراً مستعداً لظهور طفل
+-Keep your speed|Gardez votre vitesse|تحافظ على سرعتك
+-Sound the horn as you pass|Klaxonnez en passant|تستعمل المنبه عند المرور
+!A child can come out from in front of the bus.|Un enfant peut surgir de devant le car.|قد يخرج طفل من أمام الحافلة.
+
+10
+How many passengers may a coach carry?|Combien de passagers un autocar peut-il transporter ?|كم راكباً يمكن أن تحمل الحافلة؟
++No more than the registration certificate allows|Pas plus que ce qu'autorise la carte grise|لا أكثر مما تسمح به البطاقة الرمادية
+-As many as can get in|Autant qu'il en entre|بقدر ما يمكن أن يدخل
+-Double on short trips|Le double sur de courts trajets|الضعف في الرحلات القصيرة
+!An overloaded coach brakes badly and endangers everyone.|Un car surchargé freine mal et met tout le monde en danger.|الحافلة المكتظة تفرمل بشكل سيء وتعرض الجميع للخطر.
+
+11
+Where may luggage be placed inside a coach?|Où placer les bagages dans un autocar ?|أين توضع الأمتعة داخل الحافلة؟
++Anywhere but the aisle and the exits|Partout sauf dans l'allée et devant les sorties|في أي مكان عدا الممر والمخارج
+-In the aisle|Dans l'allée|في الممر
+-In front of the emergency exits|Devant les issues de secours|أمام مخارج الطوارئ
+!In an emergency everyone must get out fast.|En urgence, tout le monde doit sortir vite.|عند الطوارئ يجب أن يخرج الجميع بسرعة.
+
+12
+Before a trip, a coach driver should know where…|Avant le départ, le chauffeur doit savoir où se trouvent…|قبل الرحلة يجب أن يعرف سائق الحافلة أين…
++The extinguisher, first-aid kit and emergency exits are|L'extincteur, la trousse de secours et les issues de secours|توجد طفاية الحريق وعدة الإسعاف ومخارج الطوارئ
+-The nearest café is|Le café le plus proche|يوجد أقرب مقهى
+-The passengers live|Les passagers habitent|يسكن الركاب
+!In an emergency there is no time to look for them.|En urgence, on n'a pas le temps de les chercher.|عند الطوارئ لا وقت للبحث عنها.
+
+13
+Smoke comes from the engine of your coach. You…|De la fumée sort du moteur de votre car. Vous…|يخرج دخان من محرك حافلتك. أنت…
++Stop, switch off, open the doors and get everyone out away from traffic|Arrêtez, coupez le moteur, ouvrez les portes et évacuez loin de la circulation|تقف وتطفئ المحرك وتفتح الأبواب وتخرج الجميع بعيداً عن السير
+-Keep going to the next town|Continuez jusqu'à la ville suivante|تواصل حتى المدينة القادمة
+-Ask the passengers to stay seated|Demandez aux passagers de rester assis|تطلب من الركاب البقاء جالسين
+!Gather them well away from the vehicle, then call for help.|Regroupez-les loin du véhicule, puis appelez les secours.|اجمعهم بعيداً عن المركبة ثم اطلب النجدة.
+
+14
+When evacuating on a road, passengers get out…|En évacuant sur une route, les passagers descendent…|عند الإخلاء على الطريق ينزل الركاب…
++On the side away from the traffic|Du côté opposé à la circulation|من الجهة البعيدة عن السير
+-On the traffic side, it is quicker|Côté circulation, c'est plus rapide|من جهة السير لأنه أسرع
+-Wherever suits them|Où ils veulent|من حيث شاؤوا
+!Then keep them behind the barrier or well off the road.|Puis gardez-les derrière la glissière ou loin de la route.|ثم أبقهم خلف الحاجز أو بعيداً عن الطريق.
+
+15
+A passenger stands at the front and talks to you while you drive. You…|Un passager se tient à l'avant et vous parle en roulant. Vous…|راكب يقف في الأمام ويحدثك أثناء السياقة. أنت…
++Ask them to sit down and keep your eyes on the road|Lui demandez de s'asseoir et gardez les yeux sur la route|تطلب منه الجلوس وتبقي عينيك على الطريق
+-Turn to talk to them|Vous retournez pour lui parler|تلتفت لتحدثه
+-Brake to make them sit down|Freinez pour le faire asseoir|تفرمل ليجلس
+!Distraction and a standing passenger at the front are both dangers.|La distraction et un passager debout à l'avant sont deux dangers.|التشتت والراكب الواقف في الأمام خطران معاً.

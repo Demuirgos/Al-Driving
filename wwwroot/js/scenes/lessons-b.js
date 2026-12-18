@@ -128,7 +128,7 @@ export default {
         const bike = st.car({ type: 'scooter', id: 3, color: 0, path: Array.from({ length: 30 }, (_, k) => [-28 + k * 2, 2.6 + Math.sin(k * 1.1) * 0.14]), keys: [[0, 14], [12, 44]] });
         const you = st.car({ you: true, path: [[-28, LANE], ...shift(-15, LANE, -7, -0.9), ...shift(8, -0.9, 16, LANE), [28, LANE]], keys: [[0, 0], [2.4, 11], [10.4, 56.4]], left: [1.6, 4.2], right: [7, 8.8] });
         const gap = st.strip(-1.3, 0, 1.3, 1, C.mint, [3.6, 7.4], { opacity: 0.9 }), text = st.tag('≥ 1 m', [0, 1.8, 0], [3.4, 7.4], C.mint, { size: 2.6 });
-        st.on(() => { const a = you.z + 0.95, b = bike.z - 0.35; gap.position.set(bike.x, 0.24, a); gap.scale.set(1, 1, Math.max(0.1, b - a)); text.position.set(bike.x, 1, 5.8); });
+        st.on(() => { const a = you.z + you.side - 0.08, b = bike.z - 0.35; gap.position.set(bike.x, 0.24, a); gap.scale.set(1, 1, Math.max(0.1, b - a)); text.position.set(bike.x, 1, 5.8); });
         st.ok(you, [4, 7.2]); st.scatter(16, (x, z) => Math.abs(z) > 7.5);
     }],
 
@@ -283,7 +283,7 @@ export default {
         st.tag('1', you, [0.6, 2], C.mint); st.tag('2', you, [2, 3.6], C.mint); st.tag('3', you, [3.6, 7.8], C.mint); st.ok(you, [8.2, 11]);
     }],
 
-    'observation-mirrors': [{ size: [44, 24], ground: C.field, T: 12, still: 10, view: { az: -0.3, el: 0.95 } }, st => {
+    'observation-mirrors': [{ carOnly: true, size: [44, 24], ground: C.field, T: 12, still: 10, view: { az: -0.3, el: 0.95 } }, st => {
         st.road(lane(st, 0), { w: 10.5, line: 'none', edges: true, verge: C.sand });
         for (const z of [-1.75, 1.75]) st.line(-22, z, 22, z, 0.16, C.paint, 1.8);
         const you = st.car({ you: true, path: [[8, 0], [9, 0]], keys: [[0, 0], [12, 0.01]] });
@@ -296,7 +296,7 @@ export default {
         st.scatter(16, (x, z) => Math.abs(z) > 8);
     }],
 
-    'observation-blind': [{ size: [44, 24], ground: C.field, T: 12, still: 5.6, view: { az: -0.3, el: 0.95 } }, st => {
+    'observation-blind': [{ carOnly: true, size: [44, 24], ground: C.field, T: 12, still: 5.6, view: { az: -0.3, el: 0.95 } }, st => {
         st.road(lane(st, 0), { w: 10.5, line: 'none', edges: true, verge: C.sand });
         for (const z of [-1.75, 1.75]) st.line(-22, z, 22, z, 0.16, C.paint, 1.8);
         const you = st.car({ you: true, path: [[3, 0], [4, 0]], keys: [[0, 0], [12, 0.01]], left: [1, 11] });

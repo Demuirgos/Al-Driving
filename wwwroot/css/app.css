@@ -472,6 +472,8 @@ kbd {
 .tell.gear { opacity: 1; color: var(--amber); font-weight: 800; }
 .tell.lights.on { opacity: 1; filter: drop-shadow(0 0 4px #7fd3ff); }
 .tell.lights.warn { opacity: 1; animation: blink 1s steps(1) infinite; }
+.tell.beam.on { opacity: 1; color: #7fb8ff; font-weight: 800; letter-spacing: -0.12em; filter: drop-shadow(0 0 4px #7fb8ff); }
+.tell.hazard { color: #ff5a4f; }
 .tell.damage { opacity: 1; font-size: .85rem; font-weight: 700; color: var(--amber); }
 .tell.damage.warn { color: var(--red-strong); }
 .hud-engine { display: flex; align-items: center; gap: .5rem; margin-top: .45rem; }
@@ -522,6 +524,7 @@ kbd {
 .full-map-canvas { display: block; width: 100%; height: clamp(160px, 58dvh, 640px); flex: none; border: 1px solid var(--line); border-radius: 14px; background: #101820; }
 .full-map-legend { display: flex; flex-wrap: wrap; gap: .55rem 1rem; color: var(--ink-2); font-size: .85rem; }
 .full-map-legend span { display: inline-flex; align-items: center; gap: .4rem; }
+.full-map-legend .full-map-hint { margin-inline-start: auto; color: var(--ink-3, var(--ink-2)); opacity: .8; }
 .full-map-legend i { display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; }
 .map-legend-player { background: #fff; border: 2px solid #c8102e; }
 .map-legend-destination { background: #2ecc71; }
@@ -943,6 +946,12 @@ body:has(.drive-wrap) { overflow: hidden; }
     font-family: var(--mono); font-size: .72rem; font-weight: 700; letter-spacing: .06em; color: var(--accent);
     text-transform: uppercase; margin-bottom: .1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+.hud-police {
+    display: inline-block; margin: .1rem 0 .2rem; padding: .18rem .55rem; border-radius: 6px; background: #1d4ed8; color: #fff; font-weight: 700; font-size: .85rem;
+    animation: hud-police 1s steps(2, jump-none) infinite;
+}
+@keyframes hud-police { from { background: #1d4ed8; } to { background: #b91c1c; } }
+@media (prefers-reduced-motion: reduce) { .hud-police { animation: none; } }
 .overlay-card .drill-steps { text-align: left; font-size: .92rem; }
 
 .drill-head { align-items: center; }
@@ -1574,3 +1583,17 @@ html[dir="rtl"] .scene { direction: ltr; }
 @media (max-height: 520px) {
     .guided-panel { max-height: calc(100% - 60px); bottom: 6px; }
 }
+
+/* ---- quiz pictures, licence choice, progress backup */
+.quiz-picture { display: block; width: min(100%, 720px); height: auto; aspect-ratio: 16 / 9; margin: 0 auto 0.4rem; border-radius: var(--radius); }
+.quiz-picture-note { text-align: center; margin: 0 auto 1rem; max-width: 720px; }
+.review-picture { display: block; width: min(100%, 320px); height: auto; border-radius: 10px; margin-bottom: .5rem; }
+.quiz-confirm { align-items: center; margin-top: 1rem; }
+.licence-picker { margin: .6rem 0; }
+.exam-pace { max-width: 420px; margin: 0 0 1.1rem; }
+.backup-settings { display: grid; gap: .9rem; max-width: 720px; margin-top: 1.2rem; padding: clamp(1rem, 3vw, 1.5rem); }
+.backup-settings h2, .backup-settings p { margin: 0; }
+.backup-file { position: relative; overflow: hidden; cursor: pointer; }
+.backup-file:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
+.backup-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.backup-confirm { display: grid; gap: .6rem; border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; }

@@ -38,14 +38,17 @@
             {
                 <p class="muted">@T("Tap to reveal")</p>
             }
-            <button type="button" class="btn btn-ghost btn-small sign-scene-btn" @onclick="() => _open = s" @onclick:stopPropagation="true">
-                @Scenes.Say(Localization.CurrentLanguage, "See it on the road")
-            </button>
+            @if (Scenes.ForSign(s.Code) is not null)
+            {
+                <button type="button" class="btn btn-ghost btn-small sign-scene-btn" @onclick="() => _open = s" @onclick:stopPropagation="true">
+                    @Scenes.Say(Localization.CurrentLanguage, "See it on the road")
+                </button>
+            }
         </div>
     }
 </Deck>
 
-@if (_open is { } open)
+@if (_open is { } open && Scenes.ForSign(open.Code) is { } scene)
 {
     <div class="sign-detail-backdrop" @onclick="() => _open = null" @onkeydown="Key">
         <div class="sign-detail" role="dialog" aria-modal="true" aria-labelledby="sign-detail-title" @onclick:stopPropagation="true">
@@ -58,8 +61,8 @@
                 </div>
                 <button type="button" class="btn btn-ghost btn-small" @ref="_close" @onclick="() => _open = null">✕ @Scenes.Say(Localization.CurrentLanguage, "Close")</button>
             </div>
-            <LessonScene @key="open.Code" Id="@Scenes.ForSign(open.Code)" Title="@Localization.SignName(open)" Eager="true"
-                         Caption="@Scenes.Say(Localization.CurrentLanguage, "Your car is the white learner car with the mint ring.")" />
+            <LessonScene @key="open.Code" Id="@scene" Title="@Localization.SignName(open)" Eager="true"
+                         Caption="@Scenes.YouAre(Localization.CurrentLanguage, scene, Progress.Data.Licence)" />
         </div>
     </div>
 }

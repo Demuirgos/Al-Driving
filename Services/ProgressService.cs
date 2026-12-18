@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using ElDriving.Data;
 using Microsoft.JSInterop;
 
 namespace ElDriving.Services;
@@ -23,10 +24,29 @@ public sealed class ExamRecord
     public DateTime Date { get; set; }
     public int Correct { get; set; }
     public int Total { get; set; }
+    public string Licence { get; set; } = "B";
+}
+
+/// <summary>Where a missed question stands in its spaced review: right answers in a row, and when to ask it again.</summary>
+public sealed class ReviewItem
+{
+    public int Stage { get; set; }
+    public DateTime Due { get; set; }
+}
+
+/// <summary>The file a learner downloads to keep or move their progress.</summary>
+public sealed class ProgressBackup
+{
+    public string App { get; set; } = "";
+    public int Version { get; set; }
+    public DateTime Saved { get; set; }
+    public ProgressData? Progress { get; set; }
 }
 
 public sealed class ProgressData
 {
+    /// <summary>The licence category studied for: B, A, C or D.</summary>
+    public string Licence { get; set; } = "B";
     public HashSet<string> LessonsRead { get; set; } = new();
     public Dictionary<string, int> QuizBest { get; set; } = new();
     public List<ExamRecord> Exams { get; set; } = new();
@@ -42,7 +62,9 @@ public sealed class ProgressData
     public HashSet<string> BookmarkedLessons { get; set; } = new();
     public HashSet<string> BookmarkedSigns { get; set; } = new();
     public HashSet<string> BookmarkedQuestions { get; set; } = new();
+    /// <summary>The missed questions of older versions, moved to <see cref="Reviews"/> when loaded.</summary>
     public HashSet<string> QuestionReview { get; set; } = new();
+    public Dictionary<string, ReviewItem> Reviews { get; set; } = new();
     public Dictionary<string, int> QuestionAttempts { get; set; } = new();
     public Dictionary<string, int> QuestionCorrect { get; set; } = new();
     public Dictionary<string, int> QuestionMisses { get; set; } = new();
@@ -50,6 +72,7 @@ public sealed class ProgressData
 }
 
 [JsonSerializable(typeof(ProgressData))]
+[JsonSerializable(typeof(ProgressBackup))]
 internal partial class ProgressJsonContext : JsonSerializerContext;
 
 /// <summary>Stores the learner's progress in the browser's localStorage.</summary>
@@ -73,6 +96,7 @@ public sealed class ProgressService(IJSRuntime js)
         {
             Data = new();
         }
+        Repair(Data);
         Loaded = true;
     }
 
@@ -99,7 +123,7 @@ public sealed class ProgressService(IJSRuntime js)
 
     public async Task RecordExamAsync(int correct, int total)
     {
-        Data.Exams.Add(new ExamRecord { Date = DateTime.Now, Correct = correct, Total = total });
+        Data.Exams.Add(new ExamRecord { Date = DateTime.Now, Correct = correct, Total = total, Licence = Data.Licence });
         await SaveAsync();
     }
 
@@ -160,12 +184,17 @@ public sealed class ProgressService(IJSRuntime js)
         if (correct)
         {
             Data.QuestionCorrect[questionId] = Data.QuestionCorrect.GetValueOrDefault(questionId) + 1;
-            Data.QuestionReview.Remove(questionId);
+            // Asked again only when it is due: answering it five times in one evening teaches nothing more.
+            if (Data.Reviews.TryGetValue(questionId, out var item) && item.Due <= DateTime.Now)
+            {
+                if (++item.Stage > ReviewDays.Length) Data.Reviews.Remove(questionId);
+                else item.Due = DateTime.Now.Date.AddDays(ReviewDays[item.Stage - 1]);
+            }
         }
         else
         {
             Data.QuestionMisses[questionId] = Data.QuestionMisses.GetValueOrDefault(questionId) + 1;
-            Data.QuestionReview.Add(questionId);
+            Data.Reviews[questionId] = new ReviewItem { Due = DateTime.Now };
         }
         await SaveAsync();
     }
@@ -191,9 +220,76 @@ public sealed class ProgressService(IJSRuntime js)
     /// <summary>Best stars in a drill, or -1 when it was never driven.</summary>
     public int DrillBest(string drillId) => Data.DrillBest.GetValueOrDefault(drillId, -1);
 
+    // ---- spaced review
+
+    /// <summary>Days until a missed question comes back after the first, second… right answer; one more right answer clears it.</summary>
+    public static readonly int[] ReviewDays = [1, 3, 7, 14];
+
+    /// <summary>The missed questions to answer today, the most missed first.</summary>
+    public IEnumerable<Question> DueQuestions => Data.Reviews.Where(r => r.Value.Due <= DateTime.Now)
+        .Select(r => Questions.Get(r.Key)).OfType<Question>().OrderByDescending(q => QuestionMissCount(q.Id));
+    public int DueCount => DueQuestions.Count();
+    /// <summary>Missed questions that come back on a later day.</summary>
+    public int WaitingCount => Data.Reviews.Count(r => r.Value.Due > DateTime.Now && Questions.Get(r.Key) is not null);
+    public DateTime? NextReview => Data.Reviews.Where(r => r.Value.Due > DateTime.Now && Questions.Get(r.Key) is not null).Select(r => (DateTime?)r.Value.Due).Min();
+
+    // ---- licence and course
+
+    public IReadOnlyList<Lesson> Course => Lessons.For(Data.Licence);
+    public IEnumerable<Question> Pool => Course.SelectMany(l => Questions.ForLesson(l.Id));
+    public int TimesSeen(string questionId) => Data.QuestionAttempts.GetValueOrDefault(questionId);
+
+    public async Task SetLicenceAsync(string licence)
+    {
+        if (ExamRules.Licences.All(l => l.Code != licence) || licence == Data.Licence) return;
+        Data.Licence = licence;
+        await SaveAsync();
+    }
+
+    // ---- backup
+
+    private const string BackupApp = "ElDriving";
+
+    public string Export() => JsonSerializer.Serialize(
+        new ProgressBackup { App = BackupApp, Version = 1, Saved = DateTime.Now, Progress = Data }, ProgressJsonContext.Default.ProgressBackup);
+
+    /// <summary>Reads a backup without applying it, or returns null when the text is not one.</summary>
+    public static ProgressBackup? ReadBackup(string json)
+    {
+        try
+        {
+            var backup = JsonSerializer.Deserialize(json, ProgressJsonContext.Default.ProgressBackup);
+            if (backup is not { App: BackupApp, Version: 1, Progress: not null }) return null;
+            Repair(backup.Progress);
+            return backup;
+        }
+        catch (JsonException) { return null; }
+    }
+
+    /// <summary>Replaces the progress of this device with that of a backup.</summary>
+    public async Task RestoreAsync(ProgressBackup backup)
+    {
+        Data = backup.Progress!;
+        await SaveAsync();
+    }
+
+    /// <summary>Brings data from an older version or an edited file into a state the app can rely on.</summary>
+    private static void Repair(ProgressData d)
+    {
+        d.LessonsRead ??= new(); d.QuizBest ??= new(); d.Exams ??= new(); d.Drives ??= new(); d.DriveByLesson ??= new(); d.DrillBest ??= new(); d.DrillRuns ??= new();
+        d.Situations ??= new(); d.BookmarkedLessons ??= new(); d.BookmarkedSigns ??= new(); d.BookmarkedQuestions ??= new(); d.QuestionReview ??= new();
+        d.Reviews ??= new(); d.QuestionAttempts ??= new(); d.QuestionCorrect ??= new(); d.QuestionMisses ??= new(); d.LessonNotes ??= new();
+        d.Exams.RemoveAll(e => e is null); d.Drives.RemoveAll(e => e is null);
+        foreach (var key in d.DriveByLesson.Where(kv => kv.Value is not { Length: 2 }).Select(kv => kv.Key).ToList()) d.DriveByLesson.Remove(key);
+        foreach (var key in d.Reviews.Where(kv => kv.Value is null).Select(kv => kv.Key).ToList()) d.Reviews.Remove(key);
+        if (ExamRules.Licences.All(l => l.Code != d.Licence)) d.Licence = "B";
+        foreach (var id in d.QuestionReview) d.Reviews.TryAdd(id, new ReviewItem { Due = DateTime.Now });
+        d.QuestionReview.Clear();
+    }
+
     public async Task ResetAsync()
     {
-        Data = new();
+        Data = new() { Licence = Data.Licence };
         await SaveAsync();
     }
 

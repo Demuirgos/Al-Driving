@@ -1,7 +1,7 @@
 namespace ElDriving.Data;
 
 /// <summary>Hand-drawn SVG versions of Moroccan road signs (Vienna-convention style), 100x100 viewBox.</summary>
-public static class SignSvg
+public static partial class SignSvg
 {
     private const string Red = "#c8102e";
     private const string Blue = "#1f5fbf";
@@ -103,7 +103,7 @@ public static class SignSvg
             "agglo-start" => Agglo(false),
             "agglo-end" => Agglo(true),
             "light" => "<rect x='32' y='6' width='36' height='88' rx='10' fill='#111'/><circle cx='50' cy='24' r='10' fill='#e33'/><circle cx='50' cy='50' r='10' fill='#fb3'/><circle cx='50' cy='76' r='10' fill='#3c3'/>",
-            _ => Triangle(Text("?", 40, "#111", 60))
+            _ => More(code) ?? Triangle(Text("?", 40, "#111", 60))
         };
         return inner;
     }

@@ -19,6 +19,9 @@ else
 
 @code {
     private string T(string source) => Localization.Translate(source);
+    /// <summary>Questions in one quiz; the next one starts with those not seen yet.</summary>
+    public const int Size = 12;
+
     [Parameter] public string Id { get; set; } = "";
     private Lesson? _lesson;
     private List<Question> _items = new();
@@ -29,7 +32,7 @@ else
         Shuffle();
     }
 
-    private void Shuffle() => _items = Questions.ForLesson(Id).OrderBy(_ => Random.Shared.Next()).ToList();
+    private void Shuffle() => _items = ExamRules.Freshest(Questions.ForLesson(Id), Progress.TimesSeen).Take(Size).OrderBy(_ => Random.Shared.Next()).ToList();
 
     private async Task Finished((int correct, int total) r)
         => await Progress.RecordQuizAsync(Id, r.total == 0 ? 0 : r.correct * 100 / r.total);

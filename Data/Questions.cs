@@ -1,219 +1,87 @@
 namespace ElDriving.Data;
 
+/// <summary>
+/// The question bank. The questions themselves are in Data/Content/questions-*.txt, in three languages:
+///
+///   @lesson-id
+///   8 sign=stop pic=quiz-right        number, then the sign or the picture it is about (optional)
+///   Question?|Question ?|سؤال؟
+///   +right answer|…|…
+///   -wrong answer|…|…
+///   !explanation|…|…
+///
+/// The order of the answers does not matter: they are shuffled when shown. tools/check-content.mjs checks the files.
+/// Every sign also gets a question of its own, "what does this sign mean?", made from the sign catalogue.
+/// </summary>
 public static class Questions
 {
-    private static Question Q(string lesson, string id, string text, string[] options, int answer, string explanation, string? sign = null)
-        => new($"{lesson}-{id}", lesson, text, options, answer, explanation, sign);
+    private static readonly string[] Files = ["questions-core.txt", "questions-more.txt", "questions-pictures.txt", "questions-licences.txt"];
 
-    public static IReadOnlyList<Question> All { get; } = new List<Question>
+    public static IReadOnlyList<Question> All { get; } = Files.SelectMany(Read).Concat(FromSigns()).ToList();
+
+    private static readonly Dictionary<string, Question> ById = All.ToDictionary(q => q.Id);
+    private static readonly ILookup<string, Question> ByLesson = All.ToLookup(q => q.LessonId);
+
+    public static Question? Get(string id) => ById.GetValueOrDefault(id);
+
+    public static IEnumerable<Question> ForLesson(string id) => ByLesson[id];
+
+    private static IEnumerable<Question> Read(string file)
     {
-        // ---------------- basics
-        Q("basics", "1", "Which law is the Moroccan Highway Code?", new[] { "Law 52-05", "Law 18-00", "Dahir of 1953 only", "Law 31-08" }, 0,
-            "Law n° 52-05 on the Highway Code has been in force since October 2010."),
-        Q("basics", "2", "On which side of the road do you drive in Morocco?", new[] { "Left", "Right", "Either, if the road is empty", "The centre" }, 1,
-            "You drive on the right and overtake on the left."),
-        Q("basics", "3", "Which of these documents is NOT required to drive a private car?", new[] { "Driving licence", "Carte grise", "Insurance certificate", "Birth certificate" }, 3,
-            "You must carry your licence, the registration certificate (carte grise), the insurance certificate and the technical-inspection certificate when applicable."),
-        Q("basics", "4", "How many points does a full Moroccan driving licence carry?", new[] { "12", "20", "30", "40" }, 2,
-            "A full licence has 30 points. New drivers start on a probationary licence with fewer points."),
-        Q("basics", "5", "Which agency is responsible for road safety and the driving-licence system?", new[] { "ONCF", "NARSA", "ONDA", "ANRT" }, 1,
-            "NARSA — Agence Nationale de la Sécurité Routière."),
-        Q("basics", "6", "Licence category B allows you to drive…", new[] { "Buses", "Heavy goods vehicles", "Cars up to 3.5 t", "Large motorcycles" }, 2,
-            "Category B covers cars and light vehicles up to 3.5 t with at most 8 passenger seats besides the driver."),
-        Q("basics", "7", "May you cross a continuous white centre line to overtake?", new[] { "Yes, if no one is coming", "No, never", "Only at night", "Only on a straight road" }, 1,
-            "A continuous line may never be crossed or straddled."),
+        string lesson = "", id = "", text = "", explanation = "";
+        string? sign = null, picture = null;
+        var options = new List<string>();
+        int answer = -1;
+        foreach (var raw in ContentText.Lines(file).Append(""))
+        {
+            var line = raw.Trim();
+            if (line.StartsWith("//")) continue;     // a comment
+            if (line.Length == 0)
+            {
+                if (text.Length > 0)
+                {
+                    if (answer < 0 || options.Count < 2 || explanation.Length == 0) throw new FormatException($"{file}: question {lesson}-{id} is incomplete.");
+                    yield return new Question($"{lesson}-{id}", lesson, text, options.ToArray(), answer, explanation, sign, picture);
+                }
+                text = explanation = ""; sign = picture = null; options.Clear(); answer = -1;
+                continue;
+            }
+            switch (line[0])
+            {
+                case '@': lesson = line[1..]; break;
+                case '+': answer = options.Count; options.Add(ContentText.Add(line[1..])); break;
+                case '-': options.Add(ContentText.Add(line[1..])); break;
+                case '!': explanation = ContentText.Add(line[1..]); break;
+                case >= '0' and <= '9' when text.Length == 0 && !line.Contains('|'):
+                    var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    id = parts[0];
+                    foreach (var p in parts.Skip(1))
+                        if (p.StartsWith("sign=")) sign = p[5..]; else if (p.StartsWith("pic=")) picture = p[4..];
+                    break;
+                default: text = ContentText.Add(line); break;
+            }
+        }
+    }
 
-        // ---------------- signs
-        Q("signs", "1", "What must you do at this sign?", new[] { "Slow down and continue if clear", "Stop completely, then give way to all traffic", "Give way only to the right", "Stop only if a car is coming" }, 1,
-            "STOP means a full stop at the line (wheels not turning), then give way to everyone.", "stop"),
-        Q("signs", "2", "What does this sign mean?", new[] { "Danger ahead", "Give way to the road you are joining", "No entry", "Priority road" }, 1,
-            "The inverted triangle is « Cédez le passage »: you stop only if traffic is coming.", "yield"),
-        Q("signs", "3", "This sign means…", new[] { "You have priority at the next junctions", "End of priority", "Roundabout ahead", "Danger" }, 0,
-            "The yellow diamond marks a priority road until the end-of-priority sign.", "priority-road"),
-        Q("signs", "4", "What does this sign announce?", new[] { "Railway crossing", "Junction with priority to the right", "No parking", "Junction where you have priority" }, 1,
-            "The X in a danger triangle announces a junction where priority to the right applies.", "danger-priority-right"),
-        Q("signs", "5", "You see this sign at the entrance of a street. You…", new[] { "May enter slowly", "Must not enter", "May enter only to park", "Must turn right" }, 1,
-            "No entry (sens interdit): the street is one-way in the other direction.", "no-entry"),
-        Q("signs", "6", "The traffic light turns amber as you arrive 40 m away at 50 km/h. You…", new[] { "Accelerate to pass", "Stop at the line", "Sound the horn and go", "Continue at the same speed" }, 1,
-            "Steady amber means stop, unless you are too close to stop safely. 40 m at 50 km/h leaves room to stop."),
-        Q("signs", "7", "Which has the highest authority?", new[] { "Traffic light", "Road sign", "Police officer's signals", "Priority to the right" }, 2,
-            "Police officer > traffic lights > signs > general rules."),
-        Q("signs", "8", "In a narrow passage you see this sign. Who goes first?", new[] { "You", "The oncoming driver", "Whoever arrives first", "The bigger vehicle" }, 1,
-            "Red-bordered circle with the red arrow: you must give way to oncoming traffic.", "yield-oncoming"),
-        Q("signs", "9", "Blue circular signs are…", new[] { "Prohibitions", "Dangers", "Obligations", "Information" }, 2,
-            "Blue circles impose an obligation (direction, minimum speed…)."),
-
-        // ---------------- priorities
-        Q("priorities", "1", "At a junction with no signs or lights, a car arrives at the same time from your right. Who goes first?", new[] { "You", "The car on your right", "Whoever is faster", "The bigger street" }, 1,
-            "General rule: priorité à droite."),
-        Q("priorities", "2", "Same junction with no signs: a car arrives from your LEFT. You…", new[] { "Must give way to it", "Have priority, but stay careful", "Must stop completely", "Sound the horn" }, 1,
-            "The car on your left must give way to you. Use your priority, but remain ready to react."),
-        Q("priorities", "3", "You are stopped at a STOP sign. A car comes from the left on the main road. You…", new[] { "Go, because it is on your left", "Let it pass", "Go if it is far enough to brake", "Flash your lights and go" }, 1,
-            "At a STOP sign you give way to all traffic on the other road, left and right."),
-        Q("priorities", "4", "At a roundabout with give-way signs at the entries, who has priority?", new[] { "Vehicles entering", "Vehicles already on the roundabout", "Heavy vehicles", "Vehicles on the right" }, 1,
-            "With give-way signs at the entries, traffic on the ring has priority."),
-        Q("priorities", "5", "The light is green but the traffic beyond the junction is stopped. You…", new[] { "Enter the junction anyway", "Wait before the line until you can clear it", "Use the opposite lane", "Sound the horn" }, 1,
-            "Never enter a junction you cannot leave — you would block crossing traffic."),
-        Q("priorities", "6", "You drive on a priority road (yellow diamond). A car is waiting at a give-way sign on a side road. You…", new[] { "Stop to let it out", "Continue normally", "Flash it to go", "Give way because it is on the right" }, 1,
-            "You have priority. Hesitating for no reason confuses drivers who are correctly waiting."),
-        Q("priorities", "7", "You come out of a petrol station. You must give way to…", new[] { "Nobody", "Only cars from the left", "All road users, including pedestrians", "Only heavy vehicles" }, 2,
-            "Leaving a private place (car park, station, driveway) you give way to everyone."),
-        Q("priorities", "8", "At a roundabout WITHOUT any give-way sign at the entry, which rule applies?", new[] { "Vehicles on the ring have priority", "Priority to the right — entering vehicles have priority", "The largest vehicle goes first", "Nobody has priority" }, 1,
-            "Without a give-way sign, the general rule (priority to the right) applies to the entry."),
-
-        // ---------------- speed
-        Q("speed", "1", "Default speed limit for cars inside a built-up area?", new[] { "40 km/h", "50 km/h", "60 km/h", "80 km/h" }, 2,
-            "60 km/h in agglomération unless signs say otherwise."),
-        Q("speed", "2", "Default speed limit for cars on a road outside built-up areas?", new[] { "80 km/h", "90 km/h", "100 km/h", "120 km/h" }, 2,
-            "100 km/h outside towns, 120 km/h on motorways."),
-        Q("speed", "3", "Maximum speed on a Moroccan motorway?", new[] { "100 km/h", "110 km/h", "120 km/h", "130 km/h" }, 2,
-            "120 km/h on autoroutes."),
-        Q("speed", "4", "If you double your speed, your braking distance is roughly…", new[] { "The same", "Doubled", "Multiplied by four", "Halved" }, 2,
-            "Braking distance grows with the square of the speed."),
-        Q("speed", "5", "What is the minimum recommended gap to the vehicle in front?", new[] { "1 car length", "2 seconds", "5 metres", "Half a second" }, 1,
-            "Keep at least two seconds — more in rain or at night."),
-        Q("speed", "6", "Stopping distance is…", new[] { "Braking distance only", "Reaction distance + braking distance", "Reaction distance only", "Speed × 2" }, 1,
-            "You travel during your reaction time, then while braking."),
-        Q("speed", "7", "It is raining heavily. The sign says 60. You…", new[] { "Drive at 60", "Adapt and drive slower", "Drive at 70 to get home faster", "Put hazard lights on and drive at 60" }, 1,
-            "A limit is a maximum. Braking distance can double on a wet road."),
-
-        // ---------------- sharing
-        Q("sharing", "1", "A broken-down truck blocks YOUR lane. A car is coming the other way. You…", new[] { "Pass the truck quickly before the car arrives", "Stop behind the truck and let the car pass", "Flash your lights so the car stops", "Sound the horn and go" }, 1,
-            "When the obstacle is on your side, the free space belongs to the oncoming driver."),
-        Q("sharing", "2", "A parked van blocks the ONCOMING lane. A car is coming towards you. Who goes first?", new[] { "You", "The oncoming car", "The faster car", "Whoever flashes first" }, 0,
-            "The obstacle is on the other side, so the oncoming driver must wait for you."),
-        Q("sharing", "3", "On a narrow mountain road, who must give way?", new[] { "The vehicle going uphill", "The vehicle going downhill", "The faster vehicle", "The vehicle on the right" }, 1,
-            "Downhill gives way to uphill: restarting uphill is harder."),
-        Q("sharing", "4", "Overtaking is forbidden…", new[] { "On a straight road with good visibility", "Near the top of a hill", "On a dashed line", "When the vehicle ahead is slow" }, 1,
-            "Overtaking is forbidden where visibility is insufficient: hilltops, bends, junctions."),
-        Q("sharing", "5", "On which side do you overtake?", new[] { "Left", "Right", "Either", "Only on the hard shoulder" }, 0,
-            "In Morocco you overtake on the left."),
-        Q("sharing", "6", "When should you use your indicator?", new[] { "Only on motorways", "Before every change of direction or lane", "Only when other cars are present", "Only at night" }, 1,
-            "Signal every manoeuvre early — it informs others, even if you see no one."),
-        Q("sharing", "7", "A car is overtaking you. You…", new[] { "Accelerate", "Keep right and do not accelerate", "Move left", "Brake hard" }, 1,
-            "Help the overtaking driver by keeping right and maintaining or reducing speed."),
-
-        // ---------------- vulnerable
-        Q("vulnerable", "1", "A pedestrian is waiting at the edge of a zebra crossing, clearly about to cross. You…", new[] { "Continue, he is not on the road yet", "Stop and let him cross", "Sound the horn", "Speed up" }, 1,
-            "A pedestrian clearly about to use the crossing has priority."),
-        Q("vulnerable", "2", "The car in the next lane has stopped before a pedestrian crossing. You…", new[] { "Overtake it", "Slow down and stop too", "Sound the horn", "Change lane and continue" }, 1,
-            "It may hide a pedestrian. Never overtake a vehicle stopped before a crossing."),
-        Q("vulnerable", "3", "What does this sign warn about?", new[] { "Pedestrian zone", "Children — school nearby", "Playground closed", "Bus stop" }, 1,
-            "Places frequented by children: slow down.", "danger-children"),
-        Q("vulnerable", "4", "Minimum lateral gap when overtaking a cyclist?", new[] { "30 cm", "50 cm", "1 m", "There is no rule" }, 2,
-            "The law (décret 2-10-420, art. 27) forbids passing a cyclist, moped, pedestrian, rider or animal with less than 1 m to the side."),
-        Q("vulnerable", "5", "Can you drive on the pavement to get around a traffic jam?", new[] { "Yes, briefly", "Yes, with hazard lights", "No, never", "Only motorcycles can" }, 2,
-            "The pavement belongs to pedestrians."),
-        Q("vulnerable", "6", "You turn right into a side street where pedestrians are crossing. You…", new[] { "Have priority", "Give way to them", "Sound the horn", "Pass behind them quickly" }, 1,
-            "When turning, give way to pedestrians crossing the road you enter."),
-
-        // ---------------- emergency
-        Q("emergency", "1", "You hear a siren behind you and see an ambulance with flashing lights. You…", new[] { "Keep your speed", "Move as far right as safely possible and slow down", "Brake hard immediately", "Follow it to go faster" }, 1,
-            "Make way calmly: move right, slow down or stop."),
-        Q("emergency", "2", "Emergency number for the Gendarmerie Royale (outside towns)?", new[] { "15", "19", "177", "112" }, 2,
-            "177 Gendarmerie, 19 Police, 15 Protection civile."),
-        Q("emergency", "3", "Which number calls the Protection civile (fire service and ambulances)?", new[] { "15", "19", "177", "110" }, 0,
-            "15 is the Protection civile."),
-        Q("emergency", "4", "Your car breaks down on the road. Where do you place the warning triangle?", new[] { "On the roof", "About 30 m behind the vehicle", "Right next to the car", "In front of the car" }, 1,
-            "Around 30 m behind (further on fast roads) so others are warned in time."),
-        Q("emergency", "5", "The order of actions at an accident is…", new[] { "Help, Alert, Protect", "Protect, Alert, Help", "Alert, Help, Protect", "Help, Protect, Alert" }, 1,
-            "First protect the scene, then alert the services, then help the victims."),
-        Q("emergency", "6", "An injured motorcyclist lies on the road. You should…", new[] { "Remove his helmet", "Not move him unless there is immediate danger", "Give him water", "Drive him to hospital yourself" }, 1,
-            "Do not move an injured person (or remove a helmet) unless there is an immediate danger."),
-
-        // ---------------- safety
-        Q("safety", "1", "What is the legal blood-alcohol limit for drivers in Morocco?", new[] { "0.0 g/l", "0.2 g/l", "0.5 g/l", "0.8 g/l" }, 1,
-            "0.2 g/l — in practice, don't drink at all before driving."),
-        Q("safety", "2", "Using a hand-held phone while driving is…", new[] { "Allowed at red lights", "Allowed under 30 km/h", "Forbidden", "Allowed for short calls" }, 2,
-            "Hand-held phone use while driving is forbidden."),
-        Q("safety", "3", "Who must wear a seat belt?", new[] { "Only the driver", "Driver and front passenger only", "All occupants", "Only outside towns" }, 2,
-            "The seat belt is compulsory for every occupant."),
-        Q("safety", "4", "May a 7-year-old child sit in the front passenger seat?", new[] { "Yes", "Yes, with a belt", "No, children under 10 travel in the back", "Only in town" }, 2,
-            "Children under 10 must not sit in the front."),
-        Q("safety", "5", "On a long journey you should take a break…", new[] { "Every 2 hours", "Every 5 hours", "Only when you feel tired", "Never, to arrive earlier" }, 0,
-            "Take a break at least every two hours."),
-        Q("safety", "6", "Refusing an alcohol test is…", new[] { "Your right", "Punished like a positive test", "Only a warning", "Allowed if you have not drunk" }, 1,
-            "Refusal is punished like driving under the influence."),
-
-        // ---------------- observation
-        Q("observation", "1", "You are about to change lane to the left. In which order?", new[] { "Signal, move, then check the mirror", "Mirror, signal, look over your left shoulder, move", "Move, then signal", "Look over your shoulder only" }, 1,
-            "Mirror – signal – look – manoeuvre: the mirror tells you what is behind, the shoulder check covers the blind spot."),
-        Q("observation", "2", "What is the blind spot?", new[] { "The area hidden by the windscreen pillar only", "An area beside and slightly behind the car that the mirrors do not show", "The road behind the car", "The area under the bonnet" }, 1,
-            "Beside the car and a little behind it, a car or a motorbike can be invisible in the mirrors. A look over the shoulder covers it."),
-        Q("observation", "3", "When must you check your mirrors?", new[] { "Only before reversing", "Only on the motorway", "Before slowing down, signalling, turning or changing lane — and regularly in between", "Only when the examiner asks" }, 2,
-            "Mirrors are used constantly, and always before any change of speed or direction."),
-        Q("observation", "4", "At a give-way junction, how should you look?", new[] { "Right only", "Left only", "Left, right, then left again", "Straight ahead" }, 2,
-            "The last look to the left confirms that the lane you are about to cross is still clear."),
-        Q("observation", "5", "You move off from the kerb. What do you do last before pulling out?", new[] { "Sound the horn", "Look over your left shoulder", "Switch on the hazard lights", "Turn on the headlights" }, 1,
-            "The shoulder check covers the blind spot, where a cyclist or a car can be hidden from the mirrors.",
-            null),
-        Q("observation", "6", "Why does the examiner want to see your head move?", new[] { "It is a tradition", "Because a check they cannot see is a check they cannot count", "To check that you are awake", "It is not needed if you use the mirrors" }, 1,
-            "The examiner can only assess the observation they can see."),
-
-        // ---------------- motorway
-        Q("motorway", "1", "What is the speed limit for a car on a Moroccan motorway?", new[] { "100 km/h", "110 km/h", "120 km/h", "130 km/h" }, 2,
-            "120 km/h (art. 18), and 90 km/h for a probationary licence (art. 16).", "motorway"),
-        Q("motorway", "2", "On the slip road joining the motorway, you should…", new[] { "Stop at the end and wait for a large gap", "Accelerate to the speed of the traffic and give way to it", "Join slowly so others see you", "Join directly into the left lane" }, 1,
-            "The acceleration lane lets you match the traffic's speed; you give way to vehicles already on the motorway (art. 154)."),
-        Q("motorway", "3", "Which lane should you normally drive in?", new[] { "The left lane", "The middle lane", "The right-hand lane", "Any lane" }, 2,
-            "Keep right; the lanes to the left are for overtaking (art. 6)."),
-        Q("motorway", "4", "You have missed your exit. You…", new[] { "Reverse on the hard shoulder", "Make a U-turn through the central reservation", "Continue to the next exit", "Stop and wait" }, 2,
-            "Reversing, U-turns and stopping are all forbidden on the motorway (art. 152)."),
-        Q("motorway", "5", "The hard shoulder (bande d'arrêt d'urgence) may be used…", new[] { "To overtake in a traffic jam", "For a short rest", "Only in an emergency", "To make a phone call" }, 2,
-            "Driving or stopping on the hard shoulder is forbidden except in a real emergency (art. 152)."),
-        Q("motorway", "6", "In normal traffic, the minimum speed on the motorway is…", new[] { "There is none", "40 km/h", "60 km/h", "80 km/h" }, 2,
-            "Do not drive below 60 km/h in normal traffic (art. 18)."),
-        Q("motorway", "7", "Where should you slow down to leave the motorway?", new[] { "In the left lane", "On the exit lane", "On the hard shoulder", "Before the exit sign, on the motorway" }, 1,
-            "Move right in good time, signal, and slow down on the exit lane itself (art. 154)."),
-
-        // ---------------- country
-        Q("country", "1", "Outside built-up areas, the general speed limit for a car is…", new[] { "80 km/h", "90 km/h", "100 km/h", "120 km/h" }, 2,
-            "100 km/h outside towns (art. 17), unless signs say otherwise.", "agglo-end"),
-        Q("country", "2", "When should you brake for a sharp bend?", new[] { "In the middle of the bend", "Before the bend, while the car is straight", "At the exit of the bend", "You should not slow down" }, 1,
-            "Slow down before the bend; braking hard in it can make the car slide.", "danger-bend-right"),
-        Q("country", "3", "Going down a long steep hill, you should…", new[] { "Put the car in neutral", "Use a lower gear and brake in short applications", "Keep the brake pressed all the way", "Switch off the engine" }, 1,
-            "Engine braking in a low gear saves the brakes from overheating.", "danger-descent"),
-        Q("country", "4", "This sign means…", new[] { "You have priority over oncoming traffic", "You must give way to oncoming traffic", "Two-way traffic ahead", "No overtaking" }, 1,
-            "The red-ringed sign with the red arrow means you give way to oncoming vehicles in the narrow section (art. 77).", "yield-oncoming"),
-        Q("country", "5", "On a narrow mountain road without signs, who stops first?", new[] { "The vehicle going uphill", "The vehicle going downhill", "The bigger vehicle", "Whoever is slower" }, 1,
-            "The vehicle going downhill stops first (art. 26): it is easier to restart downhill."),
-        Q("country", "6", "A flock of sheep is crossing the road ahead. You…", new[] { "Sound the horn and drive on", "Slow right down, be ready to stop and pass with plenty of room", "Keep your speed — they will move", "Overtake them on the left at speed" }, 1,
-            "Animals are unpredictable: slow down and keep at least 1 m from them (art. 27).", "danger-animals"),
-        Q("country", "7", "Where may you not overtake?", new[] { "On a long straight with a broken line", "At the top of a hill or in a bend without visibility", "On a dual carriageway", "Behind a tractor on a straight road" }, 1,
-            "Never overtake without seeing far enough ahead (art. 29)."),
-
-        // ---------------- weather
-        Q("weather", "1", "When must you switch on your dipped headlights?", new[] { "Only on the motorway", "From dusk to dawn and whenever visibility is poor", "Only in tunnels", "Only when it is completely dark" }, 1,
-            "Dusk to dawn and in rain, fog, snow or blowing sand (art. 50)."),
-        Q("weather", "2", "You meet an oncoming car at night on main beam. You…", new[] { "Keep main beam to see better", "Dip your headlights", "Switch off your lights", "Flash it repeatedly" }, 1,
-            "Dip your headlights when meeting or following another vehicle (art. 51)."),
-        Q("weather", "3", "On a wet road, braking distances…", new[] { "Are the same", "Are shorter", "Can be half as long again or double", "Depend only on the tyres' colour" }, 2,
-            "Water cuts grip: allow much more room and keep a three-second gap."),
-        Q("weather", "4", "Your steering goes light in deep standing water. You…", new[] { "Brake hard", "Ease off the accelerator and hold the wheel straight", "Accelerate to get through", "Turn sharply to the side" }, 1,
-            "That is aquaplaning: ease off gently until the tyres grip again; hard braking or steering can make you spin."),
-        Q("weather", "5", "In thick fog, which lights should you NOT use?", new[] { "Dipped headlights", "Fog lamps", "Main beam", "Rear lights" }, 2,
-            "Main beam reflects off the fog and blinds you."),
-        Q("weather", "6", "In fog, how fast may you drive?", new[] { "At the speed limit", "Fast enough to keep up with the car in front", "So that you can stop within the distance you can see", "At 30 km/h exactly" }, 2,
-            "You must always be able to stop within the distance you can see to be clear (art. 11)."),
-        Q("weather", "7", "An oncoming car dazzles you at night. Where do you look?", new[] { "Straight at its lights", "At the right-hand edge of the road", "At the mirror", "Close your eyes briefly" }, 1,
-            "Look towards the right-hand edge and slow down until you can see again."),
-
-        // ---------------- parking
-        Q("parking", "1", "On a two-way street, on which side may you park?", new[] { "Either side", "The left side only", "The right-hand side in your direction of travel", "In the middle" }, 2,
-            "Park on the right, parallel to the kerb (art. 45, 46)."),
-        Q("parking", "2", "What does this sign forbid?", new[] { "Parking only", "Stopping and parking", "Entry", "Overtaking" }, 1,
-            "The cross forbids stopping as well as parking.", "no-stopping"),
-        Q("parking", "3", "And this one?", new[] { "Parking, but a brief stop is allowed", "Stopping and parking", "Parking for lorries only", "Nothing at night" }, 0,
-            "One bar: no parking; you may still stop briefly to let someone in or out.", "no-parking"),
-        Q("parking", "4", "How close to a junction may you park?", new[] { "Right at the corner", "No closer than about 5 m, more where required", "1 m", "Anywhere if your hazard lights are on" }, 1,
-            "Parking near junctions hides other road users from each other (art. 48)."),
-        Q("parking", "5", "How fast should you drive in a car park?", new[] { "30 km/h", "As fast as in the street", "At walking pace", "20 km/h" }, 2,
-            "Very slowly, at walking pace: people walk between the cars (art. 129)."),
-        Q("parking", "6", "Parallel parking: when do you steer fully towards the kerb?", new[] { "Before you start reversing", "When the back of your car passes the other car's rear bumper", "When you touch the kerb", "Never, you reverse straight" }, 1,
-            "Reverse straight until your rear passes the other car's bumper, then steer fully towards the kerb."),
-        Q("parking", "7", "You move off from a parking place. Who has priority?", new[] { "You", "The traffic already on the road", "Whoever is bigger", "Whoever signals first" }, 1,
-            "Rejoining the traffic, you give way to everyone on the road, after mirrors, shoulder check and signal (art. 42)."),
-    };
-
-    public static IEnumerable<Question> ForLesson(string id) => All.Where(q => q.LessonId == id);
+    private static IEnumerable<Question> FromSigns()
+    {
+        var text = ContentText.Add("What does this sign or marking mean?", "Que signifie ce panneau ou ce marquage ?", "ما معنى هذه الإشارة أو العلامة؟");
+        foreach (var family in Signs.All.GroupBy(s => s.Category))
+        {
+            var signs = family.ToList();
+            for (int i = 0; i < signs.Count; i++)
+            {
+                // Three others of the same family, always the same ones, and never one that says nearly the same thing.
+                var options = new List<string> { signs[i].Name };
+                for (int step = 1; options.Count < 4 && step < signs.Count; step++)
+                {
+                    var other = signs[(i + step * 3) % signs.Count];
+                    if (!options.Contains(other.Name) && other.Code != signs[i].Code) options.Add(other.Name);
+                }
+                for (int step = 1; options.Count < 4 && step < signs.Count; step++)
+                    if (signs[(i + step) % signs.Count].Name is var name && !options.Contains(name)) options.Add(name);
+                yield return new Question($"sign-{signs[i].Code}", "signs", text, options, 0, signs[i].Meaning, signs[i].Code);
+            }
+        }
+    }
 }

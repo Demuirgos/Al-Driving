@@ -17,7 +17,7 @@ else
     <div class="lesson-header">
         <div class="lesson-emoji big">@_lesson.Emoji</div>
         <div>
-            <div class="lesson-num">@Localization.Format("Lesson {0} of {1}", _lesson.Order, Lessons.All.Count)</div>
+            <div class="lesson-num">@Localization.Format("Lesson {0} of {1}", _lesson.Order, Math.Max(_lesson.Order, Progress.Course.Count))</div>
             <h1>@T(_lesson.Title)</h1>
             <p class="lead">@T(_lesson.Subtitle)</p>
         </div>
@@ -47,7 +47,7 @@ else
                                 }
                             </div>
                         }
-                        @((MarkupString)s.Html)
+                        @((MarkupString)T(s.Html))
                     </section>
                 }
             </Deck>
@@ -102,7 +102,7 @@ else
                         }
                     </div>
                 }
-                <button class="btn btn-primary block" @onclick="TakeQuiz">@Localization.Format("Take the quiz ({0} questions)", Questions.ForLesson(_lesson.Id).Count())</button>
+                <button class="btn btn-primary block" @onclick="TakeQuiz">@Localization.Format("Take the quiz ({0} questions)", Math.Min(QuizPage.Size, Questions.ForLesson(_lesson.Id).Count()))</button>
                 @if (Next is not null)
                 {
                     <a class="btn btn-ghost block" href="lessons/@Next.Id">@Localization.Format("Next: {0} →", T(Next.Title))</a>
@@ -122,7 +122,7 @@ else
     private Lesson? _lesson;
     private string _note = "";
     private string _noteMessage = "";
-    private Lesson? Next => _lesson is null ? null : Lessons.All.FirstOrDefault(l => l.Order == _lesson.Order + 1);
+    private Lesson? Next => _lesson is null ? null : Progress.Course.FirstOrDefault(l => l.Order == _lesson.Order + 1);
 
     protected override async Task OnParametersSetAsync()
     {

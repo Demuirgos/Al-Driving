@@ -40,12 +40,14 @@ function close() {
     R.canvas.remove(); R = null;
 }
 
-function build(id) {
+/** The stage of a scene. learner: the licence category, which sets the vehicle the learner drives. */
+function stage(id, learner = 'B') {
     const [options, make] = SCENES[id];
-    const st = new Stage(options);
+    const st = new Stage({ ...options, learner });
     make(st);
-    return st.finish(renderer().env);
+    return st;
 }
+const build = (id, learner) => stage(id, learner).finish(renderer().env);
 
 // ---------------------------------------------------------------- camera
 
@@ -128,7 +130,7 @@ function setPlaying(M, on) { M.playing = on; M.dirty = true; M.el.dataset.playin
 function enter(M) {
     try {
         renderer();
-        M.stage = build(M.id);
+        M.stage = build(M.id, M.learner);
     } catch (error) {
         console.error(`The 3D scene "${M.id}" could not be shown; its picture stays.`, error);
         M.el.dataset.state = 'failed'; M.failed = true;
@@ -172,13 +174,16 @@ function choose() {
 export function init(signs) { setSignArt(signs); }
 export const ids = () => Object.keys(SCENES);
 
-/** Brings a figure to life: it holds a .scene3d-view (with its picture), and controls marked with data-act. */
-export function mount(el, id) {
+/** Whether the learner of a licence category drives something else than the car in a scene (it then has pictures of its own). */
+export function swaps(id, learner) { const st = stage(id, learner), swapped = st.swapped; st.dispose(); return swapped; }
+
+/** Brings a figure to life: it holds a .scene3d-view (with its picture), and controls marked with data-act. learner: the licence category. */
+export function mount(el, id, learner = 'B') {
     if (!SCENES[id]) { console.error(`There is no 3D scene called "${id}".`); return; }
     if (mounts.has(el)) unmount(el);
     clearTimeout(closing);
     const host = el.querySelector('.scene3d-view'), off = new AbortController(), on = { signal: off.signal };
-    const M = { el, id, host, off, ratio: 0, t: undefined, clock: 0, view: 'orbit', az: 0, tilt: 0, playing: false, seek: el.querySelector('[data-act="seek"]') };
+    const M = { el, id, learner, host, off, ratio: 0, t: undefined, clock: 0, view: 'orbit', az: 0, tilt: 0, playing: false, seek: el.querySelector('[data-act="seek"]') };
     mounts.set(el, M);
     el.dataset.state = 'poster';
     el.addEventListener('click', e => {
@@ -234,11 +239,14 @@ export function unmount(el) {
 
 // ---------------------------------------------------------------- pictures
 
-/** A still of a scene as a WebP data URL. clean: without words, ticks, arrows or zones (for covers and the exam). t: seconds, or the scene's own still. */
-export async function snapshot(id, w = 800, h = 450, { clean = false, t, quality = 0.82, view } = {}) {
+/**
+ * A still of a scene as a WebP data URL. clean: without words, ticks, arrows or zones (for covers and the exam).
+ * t: seconds, or the scene's own still. learner: the licence category, which sets the learner's vehicle.
+ */
+export async function snapshot(id, w = 800, h = 450, { clean = false, t, quality = 0.82, view, learner } = {}) {
     renderer();
     if (active) leave(active);
-    const st = build(id), M = { stage: st, view: view ?? 'orbit', az: 0, tilt: 0, playing: false, clock: 0 };
+    const st = build(id, learner), M = { stage: st, view: view ?? 'orbit', az: 0, tilt: 0, playing: false, clock: 0 };
     await Promise.all(st.signs);
     R.gl.setPixelRatio(1); R.gl.setSize(w * 2, h * 2, false);
     R.camera.aspect = w / h;
@@ -256,4 +264,4 @@ export async function snapshot(id, w = 800, h = 450, { clean = false, t, quality
 }
 
 // Lets tools/render-illustrations.mjs reach the module instance the app has set up.
-window.elDrivingScenes = { ids, snapshot, init };
+window.elDrivingScenes = { ids, snapshot, swaps, init };

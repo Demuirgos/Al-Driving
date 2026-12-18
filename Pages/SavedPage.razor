@@ -79,7 +79,7 @@
             @foreach (var item in NotedLessons)
             {
                 <article class="saved-note">
-                    <a href="lessons/@item.Lesson.Id"><strong>@item.Lesson.Title</strong></a>
+                    <a href="lessons/@item.Lesson.Id"><strong>@T(item.Lesson.Title)</strong></a>
                     <p>@item.Note</p>
                 </article>
             }
@@ -90,16 +90,16 @@
 @code {
     private string T(string source) => Localization.Translate(source);
     private IEnumerable<Lesson> SavedLessons =>
-        Lessons.All.Where(lesson => Progress.Data.BookmarkedLessons.Contains(lesson.Id));
+        Progress.Data.BookmarkedLessons.Select(Lessons.Get).OfType<Lesson>().OrderBy(lesson => lesson.Order);
 
     private IEnumerable<SignInfo> SavedSigns =>
         Signs.All.Where(sign => Progress.Data.BookmarkedSigns.Contains(sign.Code));
 
     private IEnumerable<Question> SavedQuestions =>
-        Questions.All.Where(question => Progress.Data.BookmarkedQuestions.Contains(question.Id));
+        Progress.Data.BookmarkedQuestions.Select(Questions.Get).OfType<Question>();
 
     private IEnumerable<(Lesson Lesson, string Note)> NotedLessons =>
-        Lessons.All.Where(lesson => Progress.Data.LessonNotes.ContainsKey(lesson.Id))
+        Progress.Data.LessonNotes.Keys.Select(Lessons.Get).OfType<Lesson>().OrderBy(lesson => lesson.Order)
             .Select(lesson => (lesson, Progress.Data.LessonNotes[lesson.Id]));
 
     private async Task RemoveLesson(string lessonId) =>

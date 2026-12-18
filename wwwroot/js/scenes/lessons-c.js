@@ -25,7 +25,7 @@ export default {
         far(st); stream(st, MW.left, 'E', 21, [[1, {}], [7, {}]], 0); st.car({ color: 1, path: lane(st, MW.right), keys: [[0.2, 0], [5, 84]] }); verge(st);
     }],
 
-    'motorway-speed': [{ ...WAY, T: 11, still: 4.6 }, st => {
+    'motorway-speed': [{ carOnly: true, ...WAY, T: 11, still: 4.6 }, st => {
         motorway(st); st.sign('speed-120', -33, 13.9, 'E', { size: 2.8, y: 3 });
         const fast = st.car({ color: 1, path: lane(st, MW.left), keys: [[1, 0], [11, 84]] }), you = st.car({ you: true, path: lane(st, MW.right), keys: [[0, 20], [11, 80]] });
         const slow = st.car({ color: 4, path: lane(st, MW.right), keys: [[0, 50], [11, 84]] });
@@ -75,7 +75,7 @@ export default {
 
     // ------------------------------------------------------------ 11. country roads
 
-    'country-town': [{ size: [72, 28], ground: C.field, T: 11, still: 3.6 }, st => {
+    'country-town': [{ carOnly: true, size: [72, 28], ground: C.field, T: 11, still: 3.6 }, st => {
         country(st); st.sign('agglo-end', -8, 5, 'E', { size: 3.2, y: 2.8 }); st.sign('agglo-start', -8, -5, 'W', { size: 3.2, y: 2.8 }); st.sign('speed-100', 4, 5, 'E', { size: 2.2 });
         for (let x = -33; x < -12; x += 7) st.building(x, -10, 6.2, 6, 2); st.palm(-30, 8).palm(-20, 8.4).building(-25, 11.4, 6, 4, 1);
         const you = st.car({ you: true, path: lane(st), keys: [[0, 0], [3.8, 26], [8.6, 72]] });
@@ -176,7 +176,7 @@ export default {
 
     // ------------------------------------------------------------ 13. parking
 
-    'parking-stop': [{ ...CROSS, size: [52, 26], T: 11, still: 6.6 }, st => {
+    'parking-stop': [{ carOnly: true, ...CROSS, size: [52, 26], T: 11, still: 6.6 }, st => {
         st.town({ ew: 9, arms: 'EW' }); st.sign('parking', -2, 5.4, 'E', { size: 2.2 });
         st.line(-10, 2.4, 14, 2.4, 0.14, C.paint, 1); st.car({ color: 5, pos: [11, 3.4, 'E'] });
         const path = [[-26, 1.3], ...shift(-13, 1.3, -5, 3.4, 12), [8, 3.4]], you = st.car({ you: true, path, keys: [[0, 0], [2.6, 14], [6, 28.6], [11, 28.61]], right: [1, 6.2] });
@@ -192,7 +192,7 @@ export default {
         st.arrow([[9.6, -4.4], [16, -4.4]], C.red, [8.8, 12.7], { w: 0.5 });
     }],
 
-    'parking-bay': [{ size: [38, 26], ground: C.country, T: 13, still: 5.4, view: { el: 0.85 } }, st => {
+    'parking-bay': [{ carOnly: true, size: [38, 26], ground: C.country, T: 13, still: 5.4, view: { el: 0.85 } }, st => {
         st.block(-19, -13, 19, -9.4, { r: 1, inner: null }); st.block(-19, 10.4, 19, 13, { r: 1, inner: null });
         for (let x = -16.5; x <= 16.5; x += 3) st.line(x, -9.2, x, -3.8, 0.15).line(x, 4.8, x, 10.2, 0.15);
         for (let x = -15; x < 17; x += 7.5) st.tree(x, -11.2, 2.8); st.sign('parking', -17.6, -10.4, 'N', { size: 1.8 });
@@ -203,7 +203,7 @@ export default {
         st.walker({ outfit: 2, id: 5, path: [[18, 3.4], [8, 3.4]], keys: [[0, 0], [8, 6.4]] });
     }],
 
-    'parking-parallel': [{ size: [34, 18], ground: C.asphalt, T: 17, still: 8, view: { az: -0.3, el: 0.85 } }, st => {
+    'parking-parallel': [{ carOnly: true, size: [34, 18], ground: C.asphalt, T: 17, still: 8, view: { az: -0.3, el: 0.85 } }, st => {
         st.town({ ew: 8.4, arms: 'EW' });
         const z = 3.1; st.car({ color: 1, pos: [7.4, z, 'E'] }); st.car({ color: 5, pos: [-6, z, 'E'], model: 1 }); st.car({ color: 2, pos: [-11.6, z, 'E'] });
         st.strip(-3.6, 2.1, 5, 4.1, C.mint, [0.6, 16], { opacity: 0.4 });
@@ -217,7 +217,7 @@ export default {
         st.tag('1', [8.2, 3.4, 0.6], [3.6, 5.6], C.amber); st.tag('2', [4.4, 3.4, 1.2], [5.8, 8.6], C.amber); st.tag('3', [2.6, 3.4, 2.2], [8.6, 10.8], C.amber); st.tag('4', [0.6, 3.4, 3], [10.8, 12.6], C.amber); st.ok(you, [12.8, 16.6]);
     }],
 
-    'parking-moveoff': [{ ...CROSS, size: [52, 26], T: 13, still: 5 }, st => {
+    'parking-moveoff': [{ carOnly: true, ...CROSS, size: [52, 26], T: 13, still: 5 }, st => {
         st.town({ ew: 9, arms: 'EW' }); st.car({ color: 5, pos: [6, 3.4, 'E'] }); st.car({ color: 2, pos: [-13, 3.4, 'E'], model: 1 });
         const you = st.car({ you: true, path: [[-5, 3.4], [-2, 3.4, 9], [4, 1.1, 14], [26, 1.1]], keys: [[0, 0], [6.8, 0], [12, 31.4]], left: [2.4, 9.4] });
         const a = st.car({ color: 0, path: lane(st, 1.1), keys: [[2, 0], [7, 52]] });

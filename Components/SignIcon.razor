@@ -1,5 +1,6 @@
-<svg class="sign @Class" viewBox="0 0 100 100" width="@Size" height="@Size" role="img" aria-label="@(Signs.Get(Code)?.Name ?? Code)">
-    <title>@(Signs.Get(Code)?.Name ?? Code)</title>
+@inject LocalizationService Localization
+<svg class="sign @Class" viewBox="0 0 100 100" width="@Size" height="@Size" role="img" aria-label="@Name">
+    <title>@Name</title>
     @((MarkupString)SignSvg.Render(Code))
 </svg>
 
@@ -7,4 +8,8 @@
     [Parameter, EditorRequired] public string Code { get; set; } = "";
     [Parameter] public int Size { get; set; } = 64;
     [Parameter] public string? Class { get; set; }
+    /// <summary>In a quiz: the tooltip must not say which sign it is.</summary>
+    [Parameter] public bool Unnamed { get; set; }
+
+    private string Name => Unnamed ? Localization.Translate("Road sign") : Signs.Get(Code) is { } sign ? Localization.SignName(sign) : Code;
 }

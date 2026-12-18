@@ -16,7 +16,7 @@
                 @if (Progress.Loaded)
                 {
                     <a class="btn btn-outline top-progress" href="progress" title="@T("Learning progress")" aria-label="@T("Learning progress")">
-                        <Icon Name="book" /> <span>@Studied/@Lessons.All.Count</span>
+                        <Icon Name="book" /> <span>@Studied/@Progress.Course.Count</span>
                     </a>
                 }
                 <a class="btn btn-outline accessibility-link" href="settings" aria-label="@T("Accessibility settings")"
@@ -80,7 +80,7 @@
         var p when p.StartsWith("lessons") || p.StartsWith("quiz") || p.StartsWith("signs") || p.StartsWith("exam") || p.StartsWith("saved") || p.StartsWith("review") || p.StartsWith("progress") => "learn",
         _ => "",
     };
-    private int Studied => Lessons.All.Count(l => Progress.IsStudied(l.Id));
+    private int Studied => Progress.Course.Count(l => Progress.IsStudied(l.Id));
     private string T(string source) => Localization.Translate(source);
 
     protected override async Task OnInitializedAsync()

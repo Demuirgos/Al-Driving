@@ -1,7 +1,8 @@
 @implements IDisposable
 @inject ProgressService Progress
 @inject LocalizationService Localization
-@* Runs a list of questions. Practice mode explains each answer immediately; exam mode reveals everything at the end. *@
+@* Runs a list of questions. Practice mode explains each answer immediately; exam mode reveals everything at the end,
+   and an answer can be changed until it is confirmed or the time runs out. *@
 
 @if (!_finished)
 {
@@ -15,19 +16,24 @@
             }
             else
             {
-                <span class="pill pill-ok">✓ @_correct correct</span>
+                <span class="pill pill-ok">✓ @Localization.Format("{0} correct", _correct)</span>
             }
         </div>
         <div class="progress-bar"><div style="width:@((_index * 100) / Items.Count)%"></div></div>
 
         <div class="quiz-card">
-            @if (ExamMode)
+            @if (q.Picture is not null)
+            {
+                <img class="quiz-picture" src="@Scenes.Picture(q.Picture, Progress.Data.Licence)" alt="@T("Picture of the situation in the question")" width="800" height="450" decoding="async" />
+                <p class="quiz-picture-note muted small">@T("You drive the car in the green ring; letters name the others and white arrows show where they are going.")</p>
+            }
+            else if (ExamMode && q.Sign is null)
             {
                 <LessonIllustration LessonId="@q.LessonId" Title="@T(Lessons.Get(q.LessonId)?.Title ?? "Road rules")" Eager="true" />
             }
             @if (q.Sign is not null)
             {
-                <div class="quiz-sign"><SignIcon Code="@q.Sign" Size="120" /></div>
+                <div class="quiz-sign"><SignIcon Code="@q.Sign" Size="120" Unnamed="true" /></div>
             }
             <h2 class="quiz-q">@T(q.Text)</h2>
             <div class="quiz-question-tools">
@@ -38,16 +44,23 @@
                 <ContentFeedback ContentType="@T("question")" ContentTitle="@T(q.Text)" />
             </div>
             <div class="options">
-                @for (int i = 0; i < q.Options.Count; i++)
+                @for (int i = 0; i < _order.Length; i++)
                 {
-                    var idx = i;
-                    <button class="option @OptionClass(q, idx)" disabled="@(_answered && !ExamMode)" @onclick="() => Choose(idx)">
-                        <span class="option-letter">@((char)('A' + idx))</span>
+                    int idx = _order[i], place = i;
+                    <button class="option @OptionClass(q, idx)" disabled="@(_answered && !ExamMode)" aria-pressed="@(_choice == idx ? "true" : "false")" @onclick="() => Choose(idx)">
+                        <span class="option-letter">@((char)('A' + place))</span>
                         <span>@T(q.Options[idx])</span>
                     </button>
                 }
             </div>
 
+            @if (ExamMode)
+            {
+                <div class="row gap wrap quiz-confirm">
+                    <button class="btn btn-primary" disabled="@(_choice < 0)" @onclick="Next">@T(_index + 1 < Items.Count ? "Confirm and continue" : "Confirm and finish")</button>
+                    <span class="muted small">@T(_choice < 0 ? "Choose an answer." : "You can still change your answer before you confirm it.")</span>
+                </div>
+            }
             @if (_answered && !ExamMode)
             {
                 <div class="explain @(_choice == q.Answer ? "explain-ok" : "explain-bad")">
@@ -61,10 +74,10 @@
 else
 {
     int percent = Items.Count == 0 ? 0 : _correct * 100 / Items.Count;
-    bool passed = percent >= PassPercent;
+    bool passed = PassCount > 0 ? _correct >= PassCount : percent >= PassPercent;
     <div class="result-card @(passed ? "result-pass" : "result-fail")">
         <div class="result-score">@_correct / @Items.Count</div>
-        <div class="result-label">@(passed ? T("Passed") : T("Not yet")) — @percent% (pass mark @PassPercent%)</div>
+        <div class="result-label">@(passed ? T("Passed") : T("Not yet")) — @percent% (@(PassCount > 0 ? Localization.Format("pass mark {0} / {1}", PassCount, Items.Count) : Localization.Format("pass mark {0}%", PassPercent)))</div>
         <div class="row gap">
             @if (AllowRestart)
             {
@@ -81,6 +94,7 @@ else
             var q = Items[i];
             var a = _answers[i];
             <div class="review-item @(a == q.Answer ? "ok" : "bad")">
+                @if (q.Picture is not null) { <img class="review-picture" src="@Scenes.Picture(q.Picture, Progress.Data.Licence)" alt="" width="800" height="450" loading="lazy" decoding="async" /> }
                 <div class="review-q">
                     @if (q.Sign is not null) { <SignIcon Code="@q.Sign" Size="40" /> }
                     <span>@(i + 1). @T(q.Text)</span>
@@ -102,6 +116,8 @@ else
     [Parameter, EditorRequired] public List<Question> Items { get; set; } = new();
     [Parameter] public bool ExamMode { get; set; }
     [Parameter] public int PassPercent { get; set; } = 80;
+    /// <summary>Right answers needed to pass, when the rule is a number rather than a percentage.</summary>
+    [Parameter] public int PassCount { get; set; }
     [Parameter] public int SecondsPerQuestion { get; set; } = 30;
     [Parameter] public bool AllowRestart { get; set; } = true;
     [Parameter] public EventCallback<(int correct, int total)> OnFinished { get; set; }
@@ -112,19 +128,29 @@ else
     private int _index, _correct, _choice = -1, _timeLeft;
     private bool _answered, _finished, _advancing;
     private int[] _answers = Array.Empty<int>();
+    private int[] _order = Array.Empty<int>();      // the answers as shown, shuffled for every question
+    private List<Question>? _shown;
     private System.Threading.Timer? _timer;
     private string T(string source) => Localization.Translate(source);
 
     protected override void OnParametersSet()
     {
-        if (_answers.Length != Items.Count) Reset();
+        if (!ReferenceEquals(_shown, Items)) Reset();
     }
 
     private void Reset()
     {
         _index = 0; _correct = 0; _choice = -1; _answered = false; _finished = false;
+        _shown = Items;
         _answers = Enumerable.Repeat(-1, Items.Count).ToArray();
+        Shuffle();
         StartTimer();
+    }
+
+    private void Shuffle()
+    {
+        _order = Items.Count == 0 ? [] : Enumerable.Range(0, Items[_index].Options.Count).ToArray();
+        Random.Shared.Shuffle(_order);
     }
 
     private void StartTimer()
@@ -151,12 +177,12 @@ else
         return idx == _choice ? "wrong" : "dim";
     }
 
-    private async Task Choose(int idx)
+    private void Choose(int idx)
     {
         if (_finished || _advancing || (_answered && !ExamMode)) return;
         _choice = idx;
         _answers[_index] = idx;
-        if (ExamMode) { await Next(); return; }
+        if (ExamMode) return;       // it counts once confirmed, or when the time runs out
         _answered = true;
         if (idx == Items[_index].Answer) _correct++;
     }
@@ -172,7 +198,7 @@ else
             await Progress.RecordQuestionAnswerAsync(question.Id, isCorrect);
             if (ExamMode && isCorrect) _correct++;
             _choice = -1; _answered = false;
-            if (_index + 1 < Items.Count) { _index++; StartTimer(); }
+            if (_index + 1 < Items.Count) { _index++; Shuffle(); StartTimer(); }
             else
             {
                 _finished = true;
@@ -193,7 +219,7 @@ else
     private async Task Restart()
     {
         await OnRestart.InvokeAsync();
-        Reset();
+        if (ReferenceEquals(_shown, Items)) Reset();
     }
 
     private async Task ToggleQuestion(string questionId) =>

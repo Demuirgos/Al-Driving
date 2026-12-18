@@ -2,18 +2,17 @@
 // vehicles and people (the same models as the live drive), plus the teaching layer: arrows, zones, distances and labels.
 // Axes: x to the right (east), z towards the viewer (south), y up. Traffic keeps right, so a car heading +x is at +z.
 
-import { THREE, Builder, hash, shade, NIGHT } from '../drive/core.js';
-import { materials, vehicleParts, wheelGeometry, pedestrianBody, lampMaterial, THIGH_GEO, SHIN_GEO, ARM_GEO, HAND_GEO, THIGH, HIP, SHOULDER } from '../drive/models.js';
+import { THREE, Builder, hash, shade, NIGHT, PALETTE, WALL_COLORS as WALLS, LEAF_COLORS } from '../drive/core.js';
+import { materials, vehicleParts, wheelGeometry, pedestrianBody, lampMaterial, PLAYER_VEHICLES, THIGH_GEO, SHIN_GEO, FOOT_GEO, UPPER_GEO, FORE_GEO, HAND_GEO } from '../drive/models.js';
+import { dressFigure, figureMaterial, handPose, makeFigure, poseFigure, stepLength, swingHand } from '../drive/gait.js';
 import { Path, track, visibility, during, clamp, smooth, lerp } from './motion.js';
 
 export { THREE, Path, track, visibility, during, clamp, smooth, lerp };
 
 export const C = {
-    asphalt: '#4b5157', country: '#565a5b', paint: '#f4f3ec', pave: '#cfc3ae', kerb: '#e9e3d6',
-    grass: '#86a35c', dry: '#c9ad75', field: '#a9b465', sand: '#dcc08a', earth: '#8a6242', earthDark: '#5d4030',
+    ...PALETTE,
     mint: '#4df0b4', red: '#ff5a52', amber: '#ffb830', blue: '#4aa8ff', violet: '#b79cff', white: '#ffffff'
 };
-const WALLS = ['#f4ece0', '#e9c79c', '#f1dfc2', '#dc9a72', '#e8b48e', '#c9785a', '#f7f3ea'];
 
 // ---------------------------------------------------------------- shared resources
 
@@ -47,12 +46,17 @@ const partsCache = new Map();
 let signArt = {};
 export const setSignArt = art => { signArt = art; };
 
-// type: [kind, length, width] for the vehicle factory of drive/models.js
+// type: [kind, length, width, model?] for the vehicle factory of drive/models.js
 const VEHICLES = {
     learner: [-1, 4.3, 1.8], car: [0, 4.2, 1.75], taxi: [5, 4.1, 1.72], van: [7, 5, 1.95], truck: [1, 7.6, 2.35], bus: [4, 10.5, 2.5],
-    ambulance: [2, 5.3, 2], wreck: [3, 7, 2.35], scooter: [6, 1.8, 0.7], moto: [10, 2.1, 0.8], tractor: [8, 6.3, 2], cart: [9, 4.2, 1.6]
+    ambulance: [2, 5.3, 2], wreck: [3, 7, 2.35], scooter: [6, 1.8, 0.7], moto: [10, 2.1, 0.8], tractor: [8, 6.3, 2], cart: [9, 4.2, 1.6],
+    // The driving-school motorcycle, truck and minibus of the live drive (PLAYER_VEHICLES), the heavy ones shortened to fit the slabs.
+    learnerMoto: [-1, 2.1, 0.8, 7], learnerTruck: [-1, 6.4, 2.3, 5], learnerBus: [-1, 7, 2.35, 6]
 };
-const TWO_WHEELS = new Set(['scooter', 'moto']);
+const TWO_WHEELS = new Set(['scooter', 'moto', 'learnerMoto']);
+/** The learner's vehicle for each licence category. */
+const LEARNERS = { B: 'learner', A: 'learnerMoto', C: 'learnerTruck', D: 'learnerBus' };
+const CAR_SPAN = VEHICLES.learner[1] * 1.14;      // the learner car's length on the slab: other learners keep its front where it was
 
 const at = (x, y, z, yaw = 0, sx = 1, sy = sx, sz = sx) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z),
     new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -yaw, 0)), new THREE.Vector3(sx, sy, sz));
@@ -64,8 +68,12 @@ export class Stage {
     /**
      * size: the slab in metres [x, z]; ground: its surface colour; T: length of the loop in seconds; still: the moment
      * shown on pictures and with reduced motion; height: optional (x, z) => metres for hills; night: 0..1.
+     * learner: the licence category (B, A, C, D), which sets the vehicle the learner drives; carOnly: the scene is about
+     * a car (its limits, its mirrors, its parking bay), so the learner keeps the car whatever the category.
      */
-    constructor({ size = [48, 32], ground = C.grass, T = 12, still, height = null, night = 0, dusk = false, wet = false, bg, view = {} } = {}) {
+    constructor({ size = [48, 32], ground = C.grass, T = 12, still, height = null, night = 0, dusk = false, wet = false, bg, view = {}, learner = 'B', carOnly = false } = {}) {
+        this.learner = carOnly ? 'B' : learner;
+        this.swapped = false;                       // whether the learner drives something other than the car
         this.w = size[0]; this.d = size[1];
         this.T = T; this.still = still ?? T * 0.5;
         this.h = height; this.night = night; this.wet = wet; this.dusk = dusk;
@@ -255,7 +263,7 @@ export class Stage {
             this.solid.box(x + ox, Y + H + 0.22, z + oz, sx, 0.5, sz, shade(color, -0.07));
         const pane = (px, py, pz, s, h, side, lit) => {
             this.solid.box(px, py, pz, side ? 0.1 : s + 0.24, h + 0.24, side ? s + 0.24 : 0.1, shade(color, 0.09));
-            this.win.box(px, py, pz, side ? 0.16 : s, h, side ? s : 0.16, lit && this.night > 0.3 ? '#ffd489' : '#54636f');
+            this.win.box(px, py, pz, side ? 0.16 : s, h, side ? s : 0.16, lit && this.night > 0.3 ? '#ffd489' : C.glass);
         };
         const n = Math.max(1, Math.floor(w / 1.9)), nd = Math.max(1, Math.floor(d / 2.3)), door = Math.floor(n / 2);
         for (let k = 0; k < floors; k++) {
@@ -273,7 +281,7 @@ export class Stage {
     }
 
     tree(x, z, h = 3) {
-        const Y = this.y(x, z), g = ['#5f8f45', '#6d9c4c', '#4f7f41'][Math.floor(this.rnd() * 3)];
+        const Y = this.y(x, z), g = LEAF_COLORS[Math.floor(this.rnd() * 3)];
         this.solid.add(geom('trunk', () => new THREE.CylinderGeometry(0.14, 0.22, 1, 7).translate(0, 0.5, 0)), at(x, Y, z, 0, 1, h * 0.55, 1), '#7a5a3e');
         const crown = geom('crown', () => new THREE.IcosahedronGeometry(1, 1));
         this.solid.add(crown, at(x, Y + h * 0.8, z, this.rnd() * 3, h * 0.36), g);
@@ -395,11 +403,24 @@ export class Stage {
     /**
      * A vehicle. type: a key of VEHICLES. path: points or Path, with keys [time, where]; or pos [x, z, dir] for a parked
      * one. Brake lamps follow the motion. left / right / hazard / siren / lights / beam / brake: time windows or true.
-     * you: the learner. ghost: 0..1 see-through. tint: colour over the paint. roll: fn(t) tilting the body.
+     * you: the learner, in the vehicle of the stage's licence category unless a type is given. ghost: 0..1 see-through.
+     * tint: colour over the paint. roll: fn(t) tilting the body. length: metres, in place of the type's own.
      */
-    car({ type = 'car', color = 0, id = 1, model = 0, path, keys, pos, left, right, hazard, siren, lights = this.night > 0.3, beam, brake, you = false, scale = 1.14, when, ghost = 0, tint, roll } = {}) {
-        if (you && type === 'car') type = 'learner';
-        const [kind, L, W] = VEHICLES[type], M = materials(), key = `${kind}|${color}|${id}|${model}`;
+    car({ type = 'car', color = 0, id = 1, model = 0, length, path, keys, pos, left, right, hazard, siren, lights = this.night > 0.3, beam, brake, you = false, scale = 1.14, when, ghost = 0, tint, roll } = {}) {
+        // In place of the car, the learner's motorcycle, truck or minibus: its front where the car's was, so that it
+        // still stops at the line and keeps the gap ahead; the heavy ones drawn at their true size.
+        let back = 0;
+        if (you && type === 'car') {
+            type = LEARNERS[this.learner] ?? 'learner';
+            if (type !== 'learner') {
+                this.swapped = true;
+                if (VEHICLES[type][1] > 5) scale = Math.min(scale, 1);
+                back = (VEHICLES[type][1] * scale - CAR_SPAN) / 2;
+            }
+        }
+        const [kind, L0, W, fixedModel] = VEHICLES[type], L = length ?? L0;
+        if (fixedModel !== undefined) model = fixedModel;
+        const M = materials(), key = `${kind}|${color}|${id}|${model}|${L}`;
         if (!partsCache.has(key)) partsCache.set(key, vehicleParts(kind, color, L, W, id, model));
         const P = partsCache.get(key), group = new THREE.Group(), body = new THREE.Group();
         group.add(body); this.scene.add(group);
@@ -432,16 +453,18 @@ export class Stage {
             s: type === 'ambulance' ? [glow(L / 2 - 1.6, 2.7, -0.4, 3, '#ff3030'), glow(L / 2 - 1.6, 2.7, 0.4, 3, '#3a7bff')] : []
         };
         if (you) {
-            // The learner: a school sign on the roof and a mint ring on the ground.
-            if (type === 'learner') {
+            // The learner: a school sign on the roof (where the vehicle has one) and a mint ring on the ground.
+            const spot = type === 'learner' ? [-0.3, 1.7] : kind === -1 ? PLAYER_VEHICLES[model]?.sign?.(L) : null;
+            if (spot) {
                 const face = mat('school', () => new THREE.MeshStandardMaterial({ roughness: 0.5, map: texture(256, 80, (c, w, h) => {
                     c.fillStyle = '#1f5fbf'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = `800 38px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('AUTO-ÉCOLE', w / 2, h / 2 + 3);
                 }) }));
                 const side = std('schoolSide', { color: '#1f5fbf', roughness: 0.5 });
-                this.mesh(geom('schoolSign', () => new THREE.BoxGeometry(0.34, 0.42, 1.25)), [face, face, side, side, side, side], { parent: body, x: -0.3, y: 1.7 });
+                this.mesh(geom('schoolSign', () => new THREE.BoxGeometry(0.34, 0.42, 1.25)), [face, face, side, side, side, side], { parent: body, x: spot[0], y: spot[1] });
             }
             const ring = this.mesh(geom('youRing', () => new THREE.RingGeometry(2.75, 3.05, 48).rotateX(-Math.PI / 2)),
                 mat('youRing', () => new THREE.MeshBasicMaterial({ color: C.mint, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false })), { parent: group, y: 0.17, cast: false, receive: false });
+            ring.scale.setScalar(Math.max(1, (L / 2 + 0.6) / 2.75));
             ring.renderOrder = 3;
         }
         let cone = null;
@@ -461,16 +484,16 @@ export class Stage {
         const on = { l: during(left), r: during(right), hz: during(hazard), si: during(siren), li: during(lights), br: during(brake), hi: during(beam) };
         const vis = visibility(when), wb = L * 0.58, fixed = pos ? [pos[0], pos[1], heading(pos[2] ?? 'E')] : null;
         const halts = !!S && S(0) !== S(this.T);       // a car that only stands still keeps its brake lamps off
-        const V = { group, body, L, W, path: run, x: 0, z: 0, a: 0, v: 0, vis: 1 };
+        const V = { group, body, L, W, k: scale, s: null, front: L * scale / 2, side: W * scale / 2, path: run, x: 0, z: 0, a: 0, v: 0, vis: 1 };
         this.on(t => {
             let x, z, a, v = 0, acc = 0, s = 0;
-            if (fixed) [x, z, a] = fixed;
+            if (fixed) { [x, z, a] = fixed; x -= Math.cos(a) * back; z -= Math.sin(a) * back; }
             else {
                 const e = 0.06, s1 = S(Math.min(this.T, t + e)), s0 = S(Math.max(0, t - e));
                 s = S(t); v = (s1 - s0) / (2 * e); acc = (Math.abs(s1 - s) - Math.abs(s - s0)) / (e * e);
-                [x, z] = run.at(s); a = run.angle(s, wb);
+                [x, z] = run.at(s - back); a = run.angle(s - back, wb);
             }
-            V.x = x; V.z = z; V.a = a; V.v = v;
+            V.x = x; V.z = z; V.a = a; V.v = v; V.s = fixed ? null : s - back;
             // Cars rise out of the slab's edge and sink back into it.
             V.vis = vis(t) * (fixed ? 1 : smooth(Math.min(this.w / 2 - Math.abs(x), this.d / 2 - Math.abs(z)) / (L * 0.55)));
             group.visible = V.vis > 0.02;
@@ -479,7 +502,7 @@ export class Stage {
             group.position.set(x, (yf + yr) / 2 + 0.03, z);
             group.rotation.set(0, -a, Math.atan2(yf - yr, wb), 'YZX');
             group.scale.setScalar(scale * V.vis);
-            const turn = run ? wrap(run.angle(s + 0.6, 0.6) - run.angle(s - 0.6, 0.6)) / 1.2 : 0;
+            const turn = run ? wrap(run.angle(s - back + 0.6, 0.6) - run.angle(s - back - 0.6, 0.6)) / 1.2 : 0;
             body.rotation.z = clamp(acc * 0.004, -0.035, 0.03);
             body.rotation.x = roll ? roll(t) : two ? clamp(v * v * turn / 9.8, -0.5, 0.5) : clamp(-v * v * turn * 0.004, -0.04, 0.04);
             for (const { pivot, m, w } of wheels) { if (w.front) pivot.rotation.y = -clamp(Math.atan(turn * wb), -0.6, 0.6); m.rotation.z = -s / w.r; }
@@ -503,50 +526,90 @@ export class Stage {
     }
 
     /**
+     * A full trailer towed on a drawbar by a vehicle that moves along a path: a box body on two axles, following in its
+     * tracks. length: metres; cargo: colour of the box; gap: metres between the vehicle and the trailer.
+     */
+    trailer(V, { length = 6.4, cargo = '#cfc6b4', gap = 1.2 } = {}) {
+        const k = V.k, h = length / 2, W = V.W, g = gap / k, r = 0.5, b = new Builder(), dark = '#202124';
+        const tyre = geom('tyre', () => new THREE.CylinderGeometry(1, 1, 1, 18).rotateX(Math.PI / 2));
+        b.box(0, 0.84, 0, length - 0.5, 0.2, 0.9, dark);                                    // chassis
+        b.box(0, 2.24, 0, length, 2.52, W, cargo);                                          // box
+        b.box(0, 3.52, 0, length + 0.03, 0.08, W + 0.03, shade(cargo, -0.22));             // top rail
+        b.box(0, 1.03, 0, length + 0.03, 0.1, W + 0.03, '#4a4d52');                         // bottom rail
+        for (let x = -h + 1.1; x < h - 0.5; x += 1.15) b.box(x, 2.24, 0, 0.05, 2.36, W + 0.02, shade(cargo, -0.08));
+        b.box(-h - 0.01, 2.24, 0, 0.03, 2.4, 0.03, '#2b2d31');                             // split of the rear doors
+        b.box(h + g / 2, 0.62, 0, g + 0.4, 0.12, 0.14, '#26282b');                         // drawbar
+        for (const s of [-1, 1]) {
+            b.add(geom('drawbarArm', () => new THREE.BoxGeometry(1, 0.1, 0.1)), at(h - 0.25, 0.66, s * 0.38, s * 0.62, 1.1), '#26282b');
+            b.box(-h - 0.02, 0.74, s * (W / 2 - 0.3), 0.04, 0.14, 0.36, '#c4302b');        // rear lamps
+            for (const x of [h - 1.3, -h + 1.3]) {
+                b.add(tyre, at(x, r, s * (W / 2 - 0.22), 0, r, r, 0.32), '#1b1b1d');
+                b.add(tyre, at(x, r, s * (W / 2 - 0.05), 0, r * 0.55, r * 0.55, 0.02), '#9aa0a7');
+                b.box(x, r + 0.56, s * (W / 2 - 0.22), 1.2, 0.06, 0.4, dark);              // mudguard
+            }
+        }
+        b.box(-h + 0.06, 0.52, 0, 0.1, 0.13, W * 0.94, '#c8ccd1');                         // underrun bar
+        const group = new THREE.Group();
+        this.mesh(this.own(b.build()), std('solid', { vertexColors: true, side: THREE.DoubleSide, roughness: 0.86 }), { parent: group });
+        this.scene.add(group);
+        this.on(() => {
+            if (V.s === null || !V.path || !V.group.visible) { group.visible = false; return; }
+            const s = V.s - V.front - gap - h * k, [x, z] = V.path.at(s), a = V.path.angle(s, length * k * 0.6);
+            const fade = smooth(Math.min(this.w / 2 - Math.abs(x), this.d / 2 - Math.abs(z)) / (length * k * 0.55));
+            group.visible = fade > 0.02;
+            group.position.set(x, this.y(x, z) + 0.03, z); group.rotation.set(0, -a, 0);
+            group.scale.setScalar(k * fade);
+        });
+        return group;
+    }
+
+    /**
      * Someone on foot. outfit 0-5 (see pedestrianBody), 6 a sheep. path and keys as for cars, or pos [x, z, dir].
      * pose: 'phone' | 'stop' | 'point' | 'wave' raises an arm (or a function of t returning one of them).
      */
     walker({ outfit = 1, id = 3, child = false, path, keys, pos, pose, when, scale = 1.4, y = 0, lie = false } = {}) {
         const b = pedestrianBody(outfit, id, child), g = new THREE.Group(), sc = scale * (child ? 0.66 : 1);
-        this.mesh(b.geo, materials().cloth, { parent: g });
-        const slim = outfit === 2 || outfit === 3, limbs = [];
+        const body = this.mesh(b.geo, b.animal ? materials().cloth : this.own(figureMaterial()), { parent: g });
+        const slim = outfit === 2 || outfit === 3, limbs = [], F = makeFigure(), hands = [0, 1].map(() => handPose(0, -0.49, 0.05, -1, 0, 0.2)), q = { robed: b.robed, slim, hands };
         if (!b.animal) {
             const tint = color => this.own(new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: true, color }));
             const leg = tint(b.legColor), sleeve = tint(b.armColor), skin = tint(b.handColor);
-            for (const s of [-1, 1]) {
-                const arm = new THREE.Group();
-                arm.position.set(0, SHOULDER, s * (slim ? 0.142 : 0.168)); g.add(arm);
-                this.mesh(ARM_GEO, sleeve, { parent: arm }); this.mesh(HAND_GEO, skin, { parent: arm });
-                limbs.push({ s, arm, thigh: this.mesh(THIGH_GEO, leg, { parent: g, y: HIP, z: s * 0.088 }), shin: this.mesh(SHIN_GEO, leg, { parent: g, z: s * 0.088 }) });
-            }
+            const shoe = tint('#ffffff');
+            for (const k of [0, 1])
+                for (const [geo, mat, m] of [[THIGH_GEO, leg, F.thigh[k]], [SHIN_GEO, leg, F.shin[k]], [FOOT_GEO, shoe, F.foot[k]], [UPPER_GEO, sleeve, F.upper[k]], [FORE_GEO, sleeve, F.fore[k]], [HAND_GEO, skin, F.fore[k]]]) {
+                    const o = this.mesh(geo, mat, { parent: g });
+                    o.matrixAutoUpdate = false; limbs.push([o, m]);
+                }
+            body.matrixAutoUpdate = false; limbs.push([body, F.body]);
         }
         this.scene.add(g);
         const [run, S] = this.#run(path, keys), vis = visibility(when), V = { group: g, x: 0, z: 0, a: 0, vis: 1, L: 0.5, W: 0.6 };
         this.actors.push(V);
         const gesture = typeof pose === 'function' ? pose : () => pose;
         this.on(t => {
-            let x, z, a, s = 0, moving = false, edge = 1;
+            let x, z, a, s = 0, v = 0, edge = 1;
             if (run) {
                 s = S(t); [x, z] = run.at(s); a = run.angle(s, 0.6);
                 const ds = S(Math.min(this.T, t + 0.05)) - S(Math.max(0, t - 0.05));
-                moving = Math.abs(ds) > 0.01; if (ds < -0.01) a += Math.PI;
+                v = Math.abs(ds) / Math.max(0.05, Math.min(this.T, t + 0.05) - Math.max(0, t - 0.05)) / sc; if (ds < -0.01) a += Math.PI;
                 edge = smooth(Math.min(this.w / 2 - Math.abs(x), this.d / 2 - Math.abs(z)) / 0.8);
             } else { [x, z] = pos; a = heading(pos[2] ?? 'S'); }
             V.x = x; V.z = z; V.a = a; V.vis = vis(t) * edge;
             g.visible = V.vis > 0.02;
             // Feet on the pavement: blocks stand 0.15 m above the road.
             const floor = this.blocks.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1) ? 0.17 : 0.03;
-            const ph = s / (0.75 * sc) * Math.PI, amp = moving ? (b.robed ? 0.2 : 0.45) : 0, p = gesture(t);
-            g.position.set(x, this.y(x, z) + y + floor + (moving ? Math.abs(Math.cos(ph)) * 0.04 : 0) + (lie ? 0.25 : 0), z);
+            const p = gesture(t), m = smooth(v / 0.5);
+            g.position.set(x, this.y(x, z) + y + floor + (lie ? 0.25 : 0), z);
             g.rotation.set(lie ? Math.PI / 2 : 0, -a, 0, 'YXZ');
             g.scale.setScalar(sc * V.vis);
-            for (const l of limbs) {
-                // Thigh from the hip, shin from the knee (bent while the leg swings forward), arms opposite.
-                const u = l.s * Math.sin(ph) * amp, knee = (0.12 + 1.9 * Math.max(0, l.s * Math.cos(ph))) * amp;
-                l.thigh.rotation.z = u;
-                l.shin.position.x = Math.sin(u) * THIGH; l.shin.position.y = HIP - Math.cos(u) * THIGH; l.shin.rotation.z = u - knee;
-                l.arm.rotation.set(-l.s * 0.14, 0, p && l.s === 1 ? { phone: 2.1, stop: 2.7, point: 1.3, wave: 2.4 + Math.sin(t * 7) * 0.35 }[p] : -l.s * Math.sin(ph) * amp * 0.85);
-            }
+            if (!limbs.length) return;
+            // Steps of one length, so the feet stay where they are put.
+            Object.assign(q, { u: s / sc / (2 * stepLength(1.35, b.robed)), v: m > 0 ? 1.35 : 0, m, sway: (1 - m) * Math.sin(t * 0.8 + id) * 0.015, breath: (1 - m) * Math.sin(t * 1.7 + id) * 0.003, stance: 0.02 });
+            for (const k of [0, 1]) swingHand(hands[k], q.u, q.v, m, k);
+            if (p) Object.assign(hands[0], { phone: { x: 0.12, y: 0.16, z: -0.03, px: 0.3, py: -1, pz: 0.6 }, stop: { x: 0.2, y: 0.45, z: 0.03, px: 0, py: -0.3, pz: 1 }, point: { x: 0.49, y: 0.06, z: 0, px: 0, py: -1, pz: 0.3 },
+                wave: { x: 0.12 + Math.sin(t * 7) * 0.03, y: 0.42, z: 0.12 + Math.sin(t * 7) * 0.13, px: 0, py: -1, pz: 0.8 } }[p]);
+            poseFigure(F, q); dressFigure(F, body.material, b.robed);
+            for (const [o, M] of limbs) { o.matrix.copy(M); o.matrixWorldNeedsUpdate = true; }
         });
         return V;
     }

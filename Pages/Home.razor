@@ -22,8 +22,8 @@
 
 <section class="journey">
     <div class="scene-wrap">
-        <NeonScene Order="@Current.Order" SignCode="@SignOf(Current)" Caption="@Chapter(Current)" Note="@Current.Title"
-                   Emoji="@Current.Emoji" Chapter="@(Progress.IsStudied(Current.Id) ? "Studied ✓" : "Up next")" />
+        <NeonScene Order="@Current.Order" SignCode="@SignOf(Current)" Caption="@T(Chapter(Current))" Note="@T(Current.Title)"
+                   Emoji="@Current.Emoji" Chapter="@(Progress.IsStudied(Current.Id) ? T("Studied ✓") : T("Up next"))" />
         <div class="scene-tag">@Localization.Format("The driver's journey · {0} of {1} studied", Studied, Total)</div>
         <div class="scene-nav">
             <button class="round-btn" @onclick="() => Move(-1)" disabled="@(_index == 0)" aria-label="@T("Previous lesson")"><Icon Name="chevron-left" /></button>
@@ -33,9 +33,9 @@
 
     <div class="scene-info">
         <div class="eyebrow">@Localization.Format("Lesson {0} of {1} · {2}", Current.Order, Total, T(Chapter(Current)))</div>
-        <h2>@Current.Title</h2>
-        <p>@Current.Summary</p>
-        <p class="muted">@Localization.Format("About {0} min reading · {1} quiz questions", ReadingMinutes(Current), Questions.ForLesson(Current.Id).Count())</p>
+        <h2>@T(Current.Title)</h2>
+        <p>@T(Current.Summary)</p>
+        <p class="muted">@Localization.Format("About {0} min reading · {1} quiz questions", ReadingMinutes(Current), Math.Min(QuizPage.Size, Questions.ForLesson(Current.Id).Count()))</p>
         <div class="scene-actions">
             <span class="status @(Progress.IsStudied(Current.Id) ? "status-done" : "")">@(Progress.IsStudied(Current.Id) ? T("Studied") : T("Ready"))</span>
             <a class="btn btn-accent" href="lessons/@Current.Id">@(Progress.Data.LessonsRead.Contains(Current.Id) ? T("Review") : T("Start lesson"))</a>
@@ -52,11 +52,11 @@
     </div>
 </section>
 
-@if (Progress.Data.QuestionReview.Count > 0)
+@if (Progress.DueCount > 0)
 {
     <section class="review-prompt" aria-label="@T("Missed questions")">
         <div>
-            <strong>@Progress.Data.QuestionReview.Count @T(Progress.Data.QuestionReview.Count == 1 ? "question needs" : "questions need") @T("another look")</strong>
+            <strong>@Progress.DueCount @T(Progress.DueCount == 1 ? "question needs" : "questions need") @T("another look")</strong>
             <p class="muted small">@T("Review explanations and clear the queue by answering correctly.")</p>
         </div>
         <a class="btn btn-primary" href="review">@T("Review now")</a>
@@ -66,7 +66,7 @@
 <section class="stats">
     <div class="stat"><div class="stat-value">@Studied<span class="muted"> / @Total</span></div><div class="stat-label">@T("lessons studied")</div></div>
     <div class="stat"><div class="stat-value">@QuizzesPassed</div><div class="stat-label">@T("quizzes passed")</div></div>
-    <div class="stat"><div class="stat-value">@(BestExam?.ToString() ?? "—")</div><div class="stat-label">@T("best mock exam / 40")</div></div>
+    <div class="stat"><div class="stat-value">@(BestExam ?? "—")</div><div class="stat-label">@T("best mock exam")</div></div>
     <div class="stat"><div class="stat-value">@(Progress.Data.Drives.Count == 0 ? "—" : Progress.Data.Drives.Max(d => d.Score).ToString())</div><div class="stat-label">@T("best live-drive score")</div></div>
 </section>
 
@@ -74,7 +74,7 @@
 <h2 class="section-title">@T("Four steps to the road")</h2>
 <Deck TrackClass="steps" Label="@Scenes.Say(Localization.CurrentLanguage, "Steps")">
     <a class="step" href="lessons"><div class="step-n">01</div><h3>@T("Study")</h3><p>@Localization.Format("{0} focused lessons, from signs and priorities to motorways, mountain roads, bad weather and parking.", Total)</p></a>
-    <a class="step" href="lessons"><div class="step-n">02</div><h3>@T("Quiz")</h3><p>@T("Each lesson ends with a quiz that explains every answer. The mock exam draws 40 questions; 32 are needed to pass.")</p></a>
+    <a class="step" href="lessons"><div class="step-n">02</div><h3>@T("Quiz")</h3><p>@Localization.Format("Each lesson ends with a quiz that explains every answer. The mock exam draws {0} questions; {1} are needed to pass.", ExamRules.Count(Progress.Data.Licence), ExamRules.PassMark(ExamRules.Count(Progress.Data.Licence)))</p></a>
     <a class="step" href="practice"><div class="step-n">03</div><h3>@T("Practise")</h3><p>@Localization.Format("{0} short drills, each on one skill: priority to the right, roundabouts, fog, the motorway, parallel parking… Earn three stars in each.", ElDriving.Sim.Drills.All.Count)</p></a>
     <a class="step" href="drive"><div class="step-n">04</div><h3>@T("Drive")</h3><p>@T("Drive from A to B in a new city. The examiner hides tests along your route, and the debrief links every remark to its rule and lesson.")</p></a>
 </Deck>
@@ -103,18 +103,18 @@
 @code {
     private int _index = -1;
 
-    private int Total => Lessons.All.Count;
+    private int Total => Progress.Course.Count;
     private int Remaining => Total - Studied;
-    private int Studied => Lessons.All.Count(l => Progress.IsStudied(l.Id));
+    private int Studied => Progress.Course.Count(l => Progress.IsStudied(l.Id));
     private int QuizzesPassed => Progress.Data.QuizBest.Count(kv => kv.Value >= 80);
-    private int? BestExam => Progress.Data.Exams.Count == 0 ? null : Progress.Data.Exams.Max(e => e.Correct);
-    private Lesson Current => Lessons.All[_index];
+    private string? BestExam => Progress.Data.Exams.MaxBy(e => (double)e.Correct / Math.Max(1, e.Total)) is { } best ? $"{best.Correct} / {best.Total}" : null;
+    private Lesson Current => Progress.Course[_index];
     private string T(string source) => Localization.Translate(source);
 
     protected override void OnInitialized()
     {
-        var next = Lessons.All.FirstOrDefault(l => !Progress.IsStudied(l.Id));
-        _index = next is null ? 0 : Lessons.All.ToList().IndexOf(next);
+        var next = Progress.Course.FirstOrDefault(l => !Progress.IsStudied(l.Id));
+        _index = next is null ? 0 : Progress.Course.ToList().IndexOf(next);
     }
 
     private void Move(int d) => _index = Math.Clamp(_index + d, 0, Total - 1);
@@ -124,6 +124,7 @@
         ["basics"] = "The law", ["signs"] = "Signs", ["priorities"] = "Junctions", ["speed"] = "Speed",
         ["sharing"] = "Lanes", ["vulnerable"] = "Vulnerable users", ["emergency"] = "Emergencies", ["safety"] = "Safety",
         ["observation"] = "Observation", ["motorway"] = "Motorway", ["country"] = "Open road", ["weather"] = "Conditions", ["parking"] = "Manoeuvres",
+        ["moto-gear"] = "Motorcycle", ["moto-ride"] = "Motorcycle", ["heavy"] = "Heavy vehicles", ["goods"] = "Goods vehicles", ["passengers"] = "Passengers",
     };
 
     private static readonly Dictionary<string, string> SceneSigns = new()
