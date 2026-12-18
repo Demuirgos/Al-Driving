@@ -28,6 +28,31 @@
     <a class="btn btn-primary" href="guided">@T("Start the guided drive")</a>
 </section>
 
+@if (Progress.SuggestedDrills().Take(3).ToList() is { Count: > 0 } suggested)
+{
+    <section class="practice-group suggested-drills">
+        <div class="practice-group-head">
+            <div>
+                <h2>@T("Suggested for you")</h2>
+                <p class="muted small">@T("Topics where your quiz answers are weakest. Seeing the rule on the road helps it stick.")</p>
+            </div>
+        </div>
+        <div class="drill-grid">
+            @foreach (var (drill, accuracy) in suggested)
+            {
+                <a class="drill-card" href="drive?drill=@drill.Id">
+                    <div class="drill-card-top">
+                        <span class="lesson-emoji">@drill.Emoji</span>
+                        <Stars Value="@Progress.DrillBest(drill.Id)" />
+                    </div>
+                    <h3>@T(drill.Title)</h3>
+                    <p class="muted small">@Localization.Format("{0}: {1}% right in quizzes", T(Lessons.Get(drill.Lesson)?.Title ?? ""), accuracy)</p>
+                </a>
+            }
+        </div>
+    </section>
+}
+
 <div class="practice-summary">
     <div class="stat"><div class="stat-value">@Stars3<span class="muted">/@Drills.All.Count</span></div><div class="stat-label">@T("drills with three stars")</div></div>
     <div class="stat"><div class="stat-value">@TotalStars<span class="muted">/@(Drills.All.Count * 3)</span></div><div class="stat-label">@T("stars earned")</div></div>

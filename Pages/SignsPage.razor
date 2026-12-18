@@ -1,6 +1,7 @@
 @page "/signs"
 @inject ProgressService Progress
 @inject LocalizationService Localization
+@inject IJSRuntime JS
 
 <PageTitle>@T("Road signs — ElDriving")</PageTitle>
 
@@ -9,19 +10,35 @@
 <p class="lead">@T("Moroccan signs follow the international (Vienna) conventions. Learn the families by shape and colour first.")</p>
 
 <div class="row gap wrap filters">
-    <button class="chip @(_cat is null ? "active" : "")" @onclick="() => _cat = null">@T("All")</button>
+    <button class="chip @(_cat is null && !_dueOnly ? "active" : "")" @onclick="() => { _cat = null; _dueOnly = false; }">@T("All")</button>
+    @if (DueSigns.Count > 0 || _dueOnly)
+    {
+        <button class="chip chip-due @(_dueOnly ? "active" : "")" @onclick="ShowDue">@Localization.Format("Due for review ({0})", DueSigns.Count)</button>
+    }
     @foreach (var c in Signs.Categories)
     {
-        <button class="chip @(_cat == c ? "active" : "")" @onclick="() => _cat = c">@T(c)</button>
+        <button class="chip @(_cat == c && !_dueOnly ? "active" : "")" @onclick="() => { _cat = c; _dueOnly = false; }">@T(c)</button>
     }
     <label class="check flash-toggle small"><input type="checkbox" @bind="_flash" /> @T("Flashcards (hide meanings)")</label>
 </div>
+@if (_flash)
+{
+    <p class="muted small flash-help">@T("Say what each sign means, then tap it. Mark the ones you did not know: they come back after 1, 3, 7 and 14 days, with your missed questions.")</p>
+}
+@if (_dueOnly && Shown.Count == 0)
+{
+    <p class="card muted">@T("No sign is due for review today.")</p>
+}
 
 <Deck TrackClass="sign-grid" Label="@Scenes.Say(Localization.CurrentLanguage, "Road signs")">
-    @foreach (var s in Signs.All.Where(s => _cat is null || s.Category == _cat))
+    @foreach (var s in Shown)
     {
         bool revealed = !_flash || _revealed.Contains(s.Code);
-        <div class="sign-card @(revealed ? "" : "hidden-meaning")" @onclick="() => Toggle(s.Code)">
+        <div class="sign-card @(revealed ? "" : "hidden-meaning") @(s.Code == Sign ? "sign-target" : "")" id="sign-@s.Code" @onclick="() => Toggle(s.Code)">
+            @if (Progress.IsDue(QuestionId(s.Code)))
+            {
+                <span class="sign-due" title="@T("Due for review")">↻</span>
+            }
             <button type="button" class="sign-bookmark" aria-pressed="@Progress.IsSignBookmarked(s.Code)"
                     aria-label="@(Progress.IsSignBookmarked(s.Code) ? Localization.Format("Remove {0} from saved signs", Localization.SignName(s)) : Localization.Format("Save {0}", Localization.SignName(s)))"
                     @onclick="() => ToggleBookmark(s.Code)" @onclick:stopPropagation="true">
@@ -37,6 +54,17 @@
             else
             {
                 <p class="muted">@T("Tap to reveal")</p>
+            }
+            @if (_flash && revealed && !_marked.ContainsKey(s.Code))
+            {
+                <div class="flash-grade" @onclick:stopPropagation="true">
+                    <button type="button" class="btn btn-small btn-primary" @onclick="() => Grade(s.Code, true)">✓ @T("I knew it")</button>
+                    <button type="button" class="btn btn-small btn-ghost" @onclick="() => Grade(s.Code, false)">✗ @T("Not yet")</button>
+                </div>
+            }
+            else if (_flash && _marked.TryGetValue(s.Code, out var knew))
+            {
+                <p class="small @(knew ? "ok-text" : "bad-text")">@T(knew ? "Marked as known" : "Added to your review")</p>
             }
             @if (Scenes.ForSign(s.Code) is not null)
             {
@@ -75,12 +103,47 @@
     private SignInfo? _open;
     private SignInfo? _shown;
     private ElementReference _close;
+    private bool _dueOnly;
+    private readonly Dictionary<string, bool> _marked = new();
+    private string? _scrolledTo;
+
+    /// <summary>A sign to show, from a search result: its family is selected and its card is scrolled into view.</summary>
+    [SupplyParameterFromQuery(Name = "sign")] public string? Sign { get; set; }
+
+    private static string QuestionId(string code) => $"sign-{code}";
+    private List<SignInfo> DueSigns => Signs.All.Where(s => Progress.IsDue(QuestionId(s.Code))).ToList();
+    private List<SignInfo> Shown => _dueOnly ? DueSigns : Signs.All.Where(s => _cat is null || s.Category == _cat).ToList();
+
+    protected override void OnParametersSet()
+    {
+        if (Sign is not null && Signs.Get(Sign) is { } sign) { _cat = sign.Category; _dueOnly = false; }
+    }
+
+    private void ShowDue()
+    {
+        _dueOnly = true;
+        _flash = true;
+        _revealed.Clear();
+        _marked.Clear();
+    }
+
+    /// <summary>A flashcard answer counts as an answer to the sign's question, so it follows the same spaced review.</summary>
+    private async Task Grade(string code, bool knew)
+    {
+        _marked[code] = knew;
+        await Progress.RecordQuestionAnswerAsync(QuestionId(code), knew);
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         // Move the focus into the panel when it opens, so the keyboard and screen readers follow.
         if (_open is not null && _open != _shown) await _close.FocusAsync();
         _shown = _open;
+        if (Sign is not null && Sign != _scrolledTo)
+        {
+            _scrolledTo = Sign;
+            try { await JS.InvokeVoidAsync("elDrivingUi.reveal", $"sign-{Sign}"); } catch (JSException) { }
+        }
     }
 
     private void Key(KeyboardEventArgs e)

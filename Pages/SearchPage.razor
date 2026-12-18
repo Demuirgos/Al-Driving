@@ -1,0 +1,136 @@
+@page "/search"
+@inject ProgressService Progress
+@inject LocalizationService Localization
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+
+<PageTitle>@T("Search — ElDriving")</PageTitle>
+
+<div class="eyebrow">@T("Learn · Search")</div>
+<h1>@T("Search the course")</h1>
+<p class="lead">@T("Lessons, road signs and quiz questions, in your language or in English.")</p>
+
+<form class="search-box" role="search" @onsubmit="Submit" @onsubmit:preventDefault="true">
+    <Icon Name="search" Size="22" />
+    <input type="search" @ref="_input" value="@_query" @oninput="Typed" placeholder="@T("Try: roundabout, STOP, overtaking, fog…")"
+           aria-label="@T("Search the course")" autocomplete="off" enterkeyhint="search" />
+</form>
+
+@if (_query.Trim().Length < 2)
+{
+    <div class="search-suggest">
+        <span class="muted small">@T("Popular:")</span>
+        @foreach (var s in Suggestions)
+        {
+            <button type="button" class="chip" @onclick="() => Run(T(s))">@T(s)</button>
+        }
+    </div>
+}
+else if (_hits.Count == 0)
+{
+    <p class="muted" role="status">@Localization.Format("Nothing found for “{0}”.", _query.Trim())</p>
+}
+else
+{
+    <p class="muted small" role="status">@Localization.Format("{0} results", _hits.Count)</p>
+    @foreach (var group in _hits.GroupBy(h => h.Kind).OrderBy(g => g.Key))
+    {
+        var all = _expanded.Contains(group.Key);
+        <section class="search-group">
+            <h2>@T(GroupTitle(group.Key)) <span class="muted small">@group.Count()</span></h2>
+            <ul class="search-results">
+                @foreach (var hit in all ? group : group.Take(PerGroup))
+                {
+                    <li class="search-hit search-@group.Key.ToString().ToLowerInvariant()">
+                        @switch (hit.Kind)
+                        {
+                            case SearchKind.Sign:
+                                <a href="@hit.Href" class="search-hit-link">
+                                    <SignIcon Code="@hit.Key" Size="52" />
+                                    <span><strong>@hit.Title</strong><span class="muted small">@hit.Snippet</span></span>
+                                </a>
+                                break;
+                            case SearchKind.Question:
+                                var open = _open.Contains(hit.Key);
+                                var q = Questions.Get(hit.Key)!;
+                                <button type="button" class="search-hit-link search-question" aria-expanded="@(open ? "true" : "false")" @onclick="() => ToggleQuestion(hit.Key)">
+                                    @if (q.Sign is not null) { <SignIcon Code="@q.Sign" Size="40" Unnamed="true" /> }
+                                    <span><strong>@hit.Title</strong><span class="muted small">@T(open ? "Hide the answer" : "Show the answer")</span></span>
+                                </button>
+                                @if (open)
+                                {
+                                    <div class="search-answer">
+                                        <p><span class="ok-text">@T("Correct:") @T(q.Options[q.Answer])</span></p>
+                                        <p class="muted small">@T(q.Explanation)</p>
+                                        <a class="link-accent small" href="@hit.Href">@Localization.Format("Quiz: {0}", T(Lessons.Get(q.LessonId)?.Title ?? ""))</a>
+                                    </div>
+                                }
+                                break;
+                            default:
+                                <a href="@hit.Href" class="search-hit-link">
+                                    <span class="search-lesson-mark">@(Lessons.Get(hit.Key.Split('#')[0])?.Emoji)</span>
+                                    <span><strong>@hit.Title</strong>@if (hit.Snippet is not null) { <span class="muted small">@hit.Snippet</span> }</span>
+                                </a>
+                                break;
+                        }
+                    </li>
+                }
+            </ul>
+            @if (!all && group.Count() > PerGroup)
+            {
+                var kind = group.Key;
+                <button type="button" class="btn btn-ghost btn-small" @onclick="() => _expanded.Add(kind)">@Localization.Format("Show all {0}", group.Count())</button>
+            }
+        </section>
+    }
+}
+
+@code {
+    private const int PerGroup = 6;
+    private static readonly string[] Suggestions = ["Roundabout", "Priority to the right", "Overtaking", "Motorway", "Fog", "Alcohol", "Parking", "Pedestrians"];
+
+    [SupplyParameterFromQuery(Name = "q")] public string? Q { get; set; }
+
+    private string _query = "";
+    private IReadOnlyList<SearchHit> _hits = [];
+    private readonly HashSet<string> _open = new();
+    private readonly HashSet<SearchKind> _expanded = new();
+    private ElementReference _input;
+    private string T(string source) => Localization.Translate(source);
+
+    protected override void OnParametersSet()
+    {
+        if ((Q ?? "") != _query) Run(Q ?? "", updateUrl: false);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) { try { await _input.FocusAsync(); } catch (JSException) { } }
+    }
+
+    private void Typed(ChangeEventArgs e) => Run(e.Value?.ToString() ?? "");
+
+    private void Submit() => Run(_query);
+
+    private void Run(string query, bool updateUrl = true)
+    {
+        _query = query;
+        _open.Clear();
+        _expanded.Clear();
+        _hits = SearchIndex.Find(query, Localization.CurrentLanguage, Localization.Translate, Progress.Course);
+        // Keep the query in the address, so the back button and a shared link bring the results back.
+        if (updateUrl) Nav.NavigateTo(Nav.GetUriWithQueryParameter("q", query.Trim().Length == 0 ? null : query), new NavigationOptions { ReplaceHistoryEntry = true });
+    }
+
+    private void ToggleQuestion(string id)
+    {
+        if (!_open.Add(id)) _open.Remove(id);
+    }
+
+    private static string GroupTitle(SearchKind kind) => kind switch
+    {
+        SearchKind.Lesson => "Lessons",
+        SearchKind.Sign => "Road signs",
+        _ => "Questions",
+    };
+}

@@ -23,6 +23,10 @@
                 </select>
                 <small class="muted">@T("NARSA publishes the number of questions and the pass mark, but not the time limit: ask your driving school which pace to expect. The balance of topics is this app's own.")</small>
             </label>
+            <label class="accessibility-toggle exam-day-toggle">
+                <input type="checkbox" @bind="_examDay" />
+                <span><strong>@T("Exam-day screen")</strong><small>@T("Full screen, one large picture per question, an answer keypad and a clock, as at the exam centre. Your keyboard works too.")</small></span>
+            </label>
             <button class="btn btn-primary btn-lg" @onclick="Start">@T("Start the exam")</button>
         </div>
         <LessonIllustration LessonId="priorities" Title="@T("Mock theory exam")" Eager="true" />
@@ -43,8 +47,8 @@
 }
 else
 {
-    <QuizRunner Items="_items" ExamMode="true" PassCount="PassMark" SecondsPerQuestion="_seconds"
-                OnFinished="Finished" OnRestart="Draw" OnTopicResults="CaptureTopicResults">
+    <QuizRunner Items="_items" ExamMode="true" ExamDay="_examDay" PassCount="PassMark" SecondsPerQuestion="_seconds"
+                OnQuit="() => _started = false" OnFinished="Finished" OnRestart="Draw" OnTopicResults="CaptureTopicResults">
         @if (_topicResults.Count > 0)
         {
             var missedTopics = _topicResults.Where(topic => topic.Correct < topic.Total).Take(3).ToList();
@@ -63,6 +67,10 @@ else
                             <li>
                                 <span><strong>@T(topic.Lesson.Title)</strong> — @topic.Correct / @topic.Total</span>
                                 <a href="quiz/@topic.Lesson.Id">@T("Practise this topic")</a>
+                                @if (ElDriving.Sim.Drills.ForLesson(topic.Lesson.Id).FirstOrDefault() is { } drill)
+                                {
+                                    <a href="drive?drill=@drill.Id">@drill.Emoji @Localization.Format("Drive it: {0}", T(drill.Title))</a>
+                                }
                             </li>
                         }
                     </ul>
@@ -76,6 +84,7 @@ else
 @code {
     private string T(string source) => Localization.Translate(source);
     private int _seconds = 30;
+    private bool _examDay;
     private int Count => ExamRules.Count(Progress.Data.Licence);
     private int PassMark => ExamRules.PassMark(Count);
     private bool _started;

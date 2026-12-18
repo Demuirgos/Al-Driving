@@ -69,6 +69,10 @@ public sealed class ProgressData
     public Dictionary<string, int> QuestionCorrect { get; set; } = new();
     public Dictionary<string, int> QuestionMisses { get; set; } = new();
     public Dictionary<string, string> LessonNotes { get; set; } = new();
+    /// <summary>Questions answered on each day (yyyy-MM-dd, local time), for the daily goal and the streak.</summary>
+    public Dictionary<string, int> DailyAnswers { get; set; } = new();
+    /// <summary>Questions to answer each day; 0 turns the goal off.</summary>
+    public int DailyGoal { get; set; } = 10;
 }
 
 [JsonSerializable(typeof(ProgressData))]
@@ -181,6 +185,8 @@ public sealed class ProgressService(IJSRuntime js)
     public async Task RecordQuestionAnswerAsync(string questionId, bool correct)
     {
         Data.QuestionAttempts[questionId] = Data.QuestionAttempts.GetValueOrDefault(questionId) + 1;
+        var today = DayKey(DateTime.Now);
+        Data.DailyAnswers[today] = Data.DailyAnswers.GetValueOrDefault(today) + 1;
         if (correct)
         {
             Data.QuestionCorrect[questionId] = Data.QuestionCorrect.GetValueOrDefault(questionId) + 1;
@@ -229,9 +235,30 @@ public sealed class ProgressService(IJSRuntime js)
     public IEnumerable<Question> DueQuestions => Data.Reviews.Where(r => r.Value.Due <= DateTime.Now)
         .Select(r => Questions.Get(r.Key)).OfType<Question>().OrderByDescending(q => QuestionMissCount(q.Id));
     public int DueCount => DueQuestions.Count();
+    /// <summary>Whether a question (or a sign, through its question) is waiting to be answered again today.</summary>
+    public bool IsDue(string questionId) => Data.Reviews.TryGetValue(questionId, out var r) && r.Due <= DateTime.Now;
     /// <summary>Missed questions that come back on a later day.</summary>
     public int WaitingCount => Data.Reviews.Count(r => r.Value.Due > DateTime.Now && Questions.Get(r.Key) is not null);
     public DateTime? NextReview => Data.Reviews.Where(r => r.Value.Due > DateTime.Now && Questions.Get(r.Key) is not null).Select(r => (DateTime?)r.Value.Due).Min();
+
+    // ---- daily goal and streak
+
+    public static readonly int[] DailyGoals = [0, 5, 10, 20, 40];
+    private static string DayKey(DateTime day) => day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+    public int AnsweredOn(DateTime day) => Data.DailyAnswers.GetValueOrDefault(DayKey(day));
+    public int AnsweredToday => AnsweredOn(DateTime.Now);
+    public bool GoalMetToday => Data.DailyGoal > 0 && AnsweredToday >= Data.DailyGoal;
+
+    /// <summary>Days in a row on which the goal was met (see <see cref="StudyStreak.Length"/>).</summary>
+    public int Streak => StudyStreak.Length(AnsweredOn, Data.DailyGoal, DateTime.Now);
+
+    public async Task SetDailyGoalAsync(int goal)
+    {
+        if (!DailyGoals.Contains(goal) || goal == Data.DailyGoal) return;
+        Data.DailyGoal = goal;
+        await SaveAsync();
+    }
 
     // ---- licence and course
 
@@ -279,6 +306,11 @@ public sealed class ProgressService(IJSRuntime js)
         d.LessonsRead ??= new(); d.QuizBest ??= new(); d.Exams ??= new(); d.Drives ??= new(); d.DriveByLesson ??= new(); d.DrillBest ??= new(); d.DrillRuns ??= new();
         d.Situations ??= new(); d.BookmarkedLessons ??= new(); d.BookmarkedSigns ??= new(); d.BookmarkedQuestions ??= new(); d.QuestionReview ??= new();
         d.Reviews ??= new(); d.QuestionAttempts ??= new(); d.QuestionCorrect ??= new(); d.QuestionMisses ??= new(); d.LessonNotes ??= new();
+        d.DailyAnswers ??= new();
+        if (!DailyGoals.Contains(d.DailyGoal)) d.DailyGoal = 10;
+        // A year of days is plenty for a streak; older ones are dropped so the saved progress does not keep growing.
+        var oldest = DayKey(DateTime.Now.AddDays(-400));
+        foreach (var key in d.DailyAnswers.Keys.Where(k => string.CompareOrdinal(k, oldest) < 0).ToList()) d.DailyAnswers.Remove(key);
         d.Exams.RemoveAll(e => e is null); d.Drives.RemoveAll(e => e is null);
         foreach (var key in d.DriveByLesson.Where(kv => kv.Value is not { Length: 2 }).Select(kv => kv.Key).ToList()) d.DriveByLesson.Remove(key);
         foreach (var key in d.Reviews.Where(kv => kv.Value is null).Select(kv => kv.Key).ToList()) d.Reviews.Remove(key);
@@ -297,4 +329,37 @@ public sealed class ProgressService(IJSRuntime js)
     public bool IsStudied(string lessonId) => Data.LessonsRead.Contains(lessonId) || Data.QuizBest.GetValueOrDefault(lessonId) >= 70;
 
     public int QuizBest(string lessonId) => Data.QuizBest.GetValueOrDefault(lessonId, -1);
+
+    // ---- weak topics and the drills that practise them
+
+    /// <summary>Accuracy below this, over at least <see cref="WeakMinAnswers"/> answers, makes a topic weak.</summary>
+    public const int WeakAccuracy = 70, WeakMinAnswers = 3;
+
+    /// <summary>Answers given on a lesson's questions, and how many were right.</summary>
+    public (int Attempts, int Correct) TopicAnswers(string lessonId)
+    {
+        int attempts = 0, correct = 0;
+        foreach (var q in Questions.ForLesson(lessonId))
+        {
+            attempts += Data.QuestionAttempts.GetValueOrDefault(q.Id);
+            correct += Data.QuestionCorrect.GetValueOrDefault(q.Id);
+        }
+        return (attempts, correct);
+    }
+
+    /// <summary>Percent of right answers on a lesson's questions, or null when too few were answered to tell.</summary>
+    public int? TopicAccuracy(string lessonId)
+    {
+        var (attempts, correct) = TopicAnswers(lessonId);
+        return attempts < WeakMinAnswers ? null : correct * 100 / attempts;
+    }
+
+    public bool IsWeakTopic(string lessonId) => TopicAccuracy(lessonId) is { } a && a < WeakAccuracy;
+
+    /// <summary>Drills for the weakest topics of the course that are not mastered yet, weakest topic first.</summary>
+    public IEnumerable<(Sim.Drill Drill, int Accuracy)> SuggestedDrills() =>
+        Course.Select(l => (Lesson: l, Accuracy: TopicAccuracy(l.Id)))
+            .Where(t => t.Accuracy < WeakAccuracy)
+            .OrderBy(t => t.Accuracy)
+            .SelectMany(t => Sim.Drills.ForLesson(t.Lesson.Id).Where(d => DrillBest(d.Id) < 3).Take(1).Select(d => (d, t.Accuracy!.Value)));
 }

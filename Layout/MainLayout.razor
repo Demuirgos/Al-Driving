@@ -19,6 +19,8 @@
                         <Icon Name="book" /> <span>@Studied/@Progress.Course.Count</span>
                     </a>
                 }
+                <a class="btn btn-outline top-search" href="search" aria-label="@T("Search")" title="@T("Search")"
+                   aria-current="@(Path == "search" ? "page" : null)"><Icon Name="search" /></a>
                 <a class="btn btn-outline accessibility-link" href="settings" aria-label="@T("Accessibility settings")"
                    title="@T("Accessibility settings")" aria-current="@(Path == "settings" ? "page" : null)">
                     <strong aria-hidden="true">Aa</strong><span>@T("Display")</span>
@@ -77,7 +79,7 @@
         var p when p.StartsWith("drive") && Nav.Uri.Contains("drill=") => "practice",
         var p when p.StartsWith("drive") || p.StartsWith("guided") => "drive",
         var p when p.StartsWith("practice") => "practice",
-        var p when p.StartsWith("lessons") || p.StartsWith("quiz") || p.StartsWith("signs") || p.StartsWith("exam") || p.StartsWith("saved") || p.StartsWith("review") || p.StartsWith("progress") => "learn",
+        var p when p.StartsWith("lessons") || p.StartsWith("quiz") || p.StartsWith("signs") || p.StartsWith("exam") || p.StartsWith("saved") || p.StartsWith("review") || p.StartsWith("progress") || p.StartsWith("search") => "learn",
         _ => "",
     };
     private int Studied => Progress.Course.Count(l => Progress.IsStudied(l.Id));

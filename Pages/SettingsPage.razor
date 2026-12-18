@@ -16,6 +16,16 @@
 else
 {
     <section class="card accessibility-settings" aria-label="@T("Accessibility preferences")">
+        <label class="field" for="app-theme">
+            <span>@T("Theme")</span>
+            <select id="app-theme" value="@_preferences.Theme" @onchange="SetTheme" disabled="@_preferences.HighContrast">
+                <option value="system">@T("Same as this device")</option>
+                <option value="dark">@T("Dark")</option>
+                <option value="light">@T("Light")</option>
+            </select>
+            <small class="muted">@T(_preferences.HighContrast ? "High contrast always uses the dark theme." : "The drive view stays dark in every theme.")</small>
+        </label>
+
         <label class="field" for="text-scale">
             <span>@T("Text size")</span>
             <select id="text-scale" value="@_preferences.TextScale" @onchange="SetTextScale">
@@ -70,6 +80,9 @@ else
         [JsonPropertyName("reducedMotion")]
         public bool ReducedMotion { get; set; }
 
+        [JsonPropertyName("theme")]
+        public string Theme { get; set; } = "system";
+
         [JsonPropertyName("storageAvailable")]
         public bool StorageAvailable { get; set; } = true;
     }
@@ -105,6 +118,17 @@ else
             "large" => "large",
             "largest" => "largest",
             _ => "normal"
+        };
+        await Save();
+    }
+
+    private async Task SetTheme(ChangeEventArgs args)
+    {
+        _preferences.Theme = args.Value?.ToString() switch
+        {
+            "dark" => "dark",
+            "light" => "light",
+            _ => "system"
         };
         await Save();
     }

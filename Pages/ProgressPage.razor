@@ -54,7 +54,7 @@
     </div>
     <div class="table-wrap">
         <table class="table topic-progress-table">
-            <thead><tr><th>@T("Topic")</th><th>@T("Answers")</th><th>@T("Accuracy")</th><th></th></tr></thead>
+            <thead><tr><th>@T("Topic")</th><th>@T("Answers")</th><th>@T("Accuracy")</th><th></th><th>@T("On the road")</th></tr></thead>
             <tbody>
                 @foreach (var topic in TopicScores)
                 {
@@ -66,6 +66,12 @@
                             @if (topic.Attempts > 0)
                             {
                                 <div class="meter meter-thin"><div style="width:@topic.Accuracy%"></div></div>
+                            }
+                        </td>
+                        <td>
+                            @if (Progress.IsWeakTopic(topic.Lesson.Id) && ElDriving.Sim.Drills.ForLesson(topic.Lesson.Id).FirstOrDefault() is { } drill)
+                            {
+                                <a class="link-accent small weak-drill" href="drive?drill=@drill.Id" title="@T("This topic needs work: practise it on the road")">@drill.Emoji @T(drill.Title)</a>
                             }
                         </td>
                     </tr>

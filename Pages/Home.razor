@@ -63,6 +63,58 @@
     </section>
 }
 
+<section class="card daily-goal @(Progress.GoalMetToday ? "met" : "")" aria-label="@T("Daily goal")">
+    <div class="daily-goal-main">
+        <div class="eyebrow">@T("Daily goal")</div>
+        @if (Progress.Data.DailyGoal == 0)
+        {
+            <strong>@Localization.Format("{0} questions answered today", Progress.AnsweredToday)</strong>
+            <p class="muted small">@T("Set a goal to keep a streak going.")</p>
+        }
+        else
+        {
+            <strong>@(Progress.GoalMetToday ? T("Goal reached for today ✓") : Localization.Format("{0} of {1} questions today", Progress.AnsweredToday, Progress.Data.DailyGoal))</strong>
+            <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="@Progress.Data.DailyGoal" aria-valuenow="@Math.Min(Progress.AnsweredToday, Progress.Data.DailyGoal)">
+                <div style="width:@(Math.Min(100, Progress.AnsweredToday * 100 / Progress.Data.DailyGoal))%"></div>
+            </div>
+            <p class="muted small">
+                @if (Progress.Streak > 0)
+                {
+                    <span class="streak">🔥 @Localization.Format("{0}-day streak", Progress.Streak)</span>
+                    @if (!Progress.GoalMetToday) { <span> · @T("answer today to keep it")</span> }
+                }
+                else
+                {
+                    @T("Reach the goal on several days in a row to build a streak.")
+                }
+            </p>
+        }
+        <div class="daily-week" aria-hidden="true">
+            @for (int i = 6; i >= 0; i--)
+            {
+                var day = DateTime.Now.Date.AddDays(-i);
+                var n = Progress.AnsweredOn(day);
+                <span class="@(Progress.Data.DailyGoal > 0 && n >= Progress.Data.DailyGoal ? "hit" : n > 0 ? "some" : "")" title="@day.ToString("ddd d MMM"): @n">@day.ToString("ddd")[..1]</span>
+            }
+        </div>
+    </div>
+    <div class="daily-goal-side">
+        @if (!Progress.GoalMetToday)
+        {
+            <a class="btn btn-primary" href="@(Progress.DueCount > 0 ? "review" : "adaptive")">@T("Practise now")</a>
+        }
+        <label class="field daily-goal-pick">
+            <span class="small muted">@T("Goal")</span>
+            <select value="@Progress.Data.DailyGoal" @onchange="SetGoal" aria-label="@T("Questions per day")">
+                @foreach (var g in ProgressService.DailyGoals)
+                {
+                    <option value="@g">@(g == 0 ? T("Off") : Localization.Format("{0} a day", g))</option>
+                }
+            </select>
+        </label>
+    </div>
+</section>
+
 <section class="stats">
     <div class="stat"><div class="stat-value">@Studied<span class="muted"> / @Total</span></div><div class="stat-label">@T("lessons studied")</div></div>
     <div class="stat"><div class="stat-value">@QuizzesPassed</div><div class="stat-label">@T("quizzes passed")</div></div>
@@ -118,6 +170,11 @@
     }
 
     private void Move(int d) => _index = Math.Clamp(_index + d, 0, Total - 1);
+
+    private async Task SetGoal(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var goal)) await Progress.SetDailyGoalAsync(goal);
+    }
 
     private static readonly Dictionary<string, string> Chapters = new()
     {

@@ -24,6 +24,16 @@ else
         <LessonIllustration LessonId="@_lesson.Id" Title="@T(_lesson.Title)" Eager="true" />
     </div>
 
+    @* Printed summary sheet: the key points first, then the sections. Hidden on screen. *@
+    <section class="print-only print-keypoints">
+        <h2>@T("Key points")</h2>
+        <ul>@foreach (var k in _lesson.KeyPoints) { <li>@T(k)</li> }</ul>
+        @if (Progress.LessonNote(_lesson.Id) is { Length: > 0 } note)
+        {
+            <p class="print-note"><strong>@T("Personal note")</strong> — @note</p>
+        }
+    </section>
+
     <div class="lesson-layout">
         <article class="lesson-body" @ref="_body">
             <Deck TrackClass="lesson-sections" Class="lesson-deck" Label="@Say("Sections of the lesson")">
@@ -83,6 +93,7 @@ else
                                   placeholder="@T("Add a reminder for your next review")"></textarea>
                     </label>
                     <button class="btn btn-ghost block" @onclick="SaveNote">@T("Save note")</button>
+                    <button class="btn btn-ghost block" @onclick="Print"><Icon Name="print" Size="18" /> @T("Print summary sheet")</button>
                     @if (!string.IsNullOrEmpty(_noteMessage))
                     {
                         <span class="muted small" role="status">@_noteMessage</span>
@@ -147,6 +158,11 @@ else
         await Progress.SaveLessonNoteAsync(_lesson!.Id, _note);
         _note = Progress.LessonNote(_lesson.Id);
         _noteMessage = _note.Length == 0 ? T("Note removed.") : T("Note saved on this device.");
+    }
+
+    private async Task Print()
+    {
+        try { await JS.InvokeVoidAsync("elDrivingUi.print"); } catch (JSException) { }
     }
 
     private void TakeQuiz() => Nav.NavigateTo($"quiz/{_lesson!.Id}");

@@ -4,7 +4,81 @@
 @* Runs a list of questions. Practice mode explains each answer immediately; exam mode reveals everything at the end,
    and an answer can be changed until it is confirmed or the time runs out. *@
 
-@if (!_finished)
+@if (!_finished && ExamDay)
+{
+    var q = Items[_index];
+    double left = SecondsPerQuestion == 0 ? 0 : Math.Clamp(_timeLeft / (double)SecondsPerQuestion, 0, 1);
+    <div class="examday" role="dialog" aria-modal="true" aria-label="@T("Exam-day screen")" tabindex="0" @ref="_examDay" @onkeydown="ExamDayKey">
+        <header class="examday-top">
+            <span class="examday-count">@Localization.Format("Question {0} / {1}", _index + 1, Items.Count)</span>
+            <div class="examday-bar"><div style="width:@((_index * 100) / Items.Count)%"></div></div>
+            <svg class="examday-clock @(_timeLeft <= 5 ? "late" : "")" viewBox="0 0 40 40" role="timer" aria-label="@Localization.Format("{0} seconds left", _timeLeft)">
+                <circle cx="20" cy="20" r="17" class="track" />
+                <circle cx="20" cy="20" r="17" class="left" style="stroke-dashoffset:@((1 - left) * 106.8)" />
+                <text x="20" y="25" text-anchor="middle">@_timeLeft</text>
+            </svg>
+            @if (OnQuit.HasDelegate)
+            {
+                <button type="button" class="examday-quit" @onclick="() => _confirmQuit = true" @onkeydown:stopPropagation="true" aria-label="@T("Leave the exam")">✕</button>
+            }
+        </header>
+        <div class="examday-body">
+            <figure class="examday-picture">
+                @if (q.Picture is not null)
+                {
+                    <img src="@Scenes.Picture(q.Picture, Progress.Data.Licence)" alt="@T("Picture of the situation in the question")" width="800" height="450" decoding="async" />
+                }
+                else if (q.Sign is not null)
+                {
+                    <div class="examday-sign"><SignIcon Code="@q.Sign" Size="220" Unnamed="true" /></div>
+                }
+                else
+                {
+                    <img src="@Scenes.Cover(q.LessonId, Progress.Data.Licence)" alt="" width="640" height="360" decoding="async" />
+                }
+            </figure>
+            <div class="examday-question">
+                <h2>@T(q.Text)</h2>
+                <ol class="examday-options">
+                    @for (int i = 0; i < _order.Length; i++)
+                    {
+                        int idx = _order[i], place = i;
+                        <li>
+                            <button type="button" class="examday-option @(_choice == idx ? "selected" : "")" aria-pressed="@(_choice == idx ? "true" : "false")" @onclick="() => DayChoose(idx)" @onkeydown:stopPropagation="true">
+                                <span class="option-letter">@((char)('A' + place))</span>
+                                <span>@T(q.Options[idx])</span>
+                            </button>
+                        </li>
+                    }
+                </ol>
+            </div>
+        </div>
+        <footer class="examday-keys">
+            @for (int i = 0; i < _order.Length; i++)
+            {
+                int idx = _order[i], place = i;
+                <button type="button" class="examday-key @(_choice == idx ? "on" : "")" @onclick="() => DayChoose(idx)" @onkeydown:stopPropagation="true" aria-label="@Localization.Format("Answer {0}", (char)('A' + place))">@((char)('A' + place))</button>
+            }
+            <button type="button" class="examday-key examday-clear" disabled="@(_choice < 0)" @onclick="DayClear" @onkeydown:stopPropagation="true">@T("Clear")</button>
+            <button type="button" class="examday-key examday-ok" disabled="@(_choice < 0)" @onclick="Next" @onkeydown:stopPropagation="true">@T("Confirm")</button>
+        </footer>
+        <p class="examday-hint">@T("Keys: A–D or 1–4 to choose · Backspace to clear · Enter to confirm. There is no going back to a confirmed answer.")</p>
+        @if (_confirmQuit)
+        {
+            <div class="examday-leave" role="alertdialog" aria-modal="true" aria-labelledby="examday-leave-title">
+                <div class="card">
+                    <h2 id="examday-leave-title">@T("Leave the exam?")</h2>
+                    <p class="muted">@T("This attempt will not be scored.")</p>
+                    <div class="row gap">
+                        <button type="button" class="btn btn-danger" @onclick="Quit">@T("Leave")</button>
+                        <button type="button" class="btn btn-primary" @onclick="() => _confirmQuit = false">@T("Keep going")</button>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else if (!_finished)
 {
     var q = Items[_index];
     <div class="quiz">
@@ -124,6 +198,10 @@ else
     [Parameter] public EventCallback OnRestart { get; set; }
     [Parameter] public EventCallback<Dictionary<string, (int Correct, int Total)>> OnTopicResults { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Exam mode on a full-screen layout like an exam centre's: a large picture, the answers, a keypad and a clock.</summary>
+    [Parameter] public bool ExamDay { get; set; }
+    /// <summary>Called when the learner leaves an exam-day paper before the end.</summary>
+    [Parameter] public EventCallback OnQuit { get; set; }
 
     private int _index, _correct, _choice = -1, _timeLeft;
     private bool _answered, _finished, _advancing;
@@ -131,6 +209,9 @@ else
     private int[] _order = Array.Empty<int>();      // the answers as shown, shuffled for every question
     private List<Question>? _shown;
     private System.Threading.Timer? _timer;
+    private ElementReference _examDay;
+    private bool _confirmQuit, _refocus;
+    private int _focused = -1;
     private string T(string source) => Localization.Translate(source);
 
     protected override void OnParametersSet()
@@ -140,7 +221,7 @@ else
 
     private void Reset()
     {
-        _index = 0; _correct = 0; _choice = -1; _answered = false; _finished = false;
+        _index = 0; _correct = 0; _choice = -1; _answered = false; _finished = false; _confirmQuit = false; _focused = -1;
         _shown = Items;
         _answers = Enumerable.Repeat(-1, Items.Count).ToArray();
         Shuffle();
@@ -214,6 +295,47 @@ else
             }
         }
         finally { _advancing = false; }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Exam-day: keep the keyboard on the screen, question after question.
+        if (ExamDay && !_finished && !_confirmQuit && (_focused != _index || _refocus))
+        {
+            _focused = _index;
+            _refocus = false;
+            try { await _examDay.FocusAsync(preventScroll: true); } catch (JSException) { } catch (InvalidOperationException) { }
+        }
+    }
+
+    private void ClearChoice()
+    {
+        if (_finished || _advancing) return;
+        _choice = -1;
+        _answers[_index] = -1;
+    }
+
+    // A click leaves the focus on the button; give it back to the screen so that the letter keys keep working.
+    private void DayChoose(int idx) { Choose(idx); _refocus = true; }
+    private void DayClear() { ClearChoice(); _refocus = true; }
+
+    private async Task ExamDayKey(KeyboardEventArgs e)
+    {
+        if (_confirmQuit) { if (e.Key == "Escape") _confirmQuit = false; return; }
+        int place = e.Key.ToUpperInvariant() switch
+        {
+            "A" or "1" => 0, "B" or "2" => 1, "C" or "3" => 2, "D" or "4" => 3, _ => -1,
+        };
+        if (place >= 0 && place < _order.Length) Choose(_order[place]);
+        else if (e.Key is "Backspace" or "Delete") ClearChoice();
+        else if (e.Key == "Enter" && _choice >= 0) await Next();
+    }
+
+    private async Task Quit()
+    {
+        _timer?.Dispose();
+        _confirmQuit = false;
+        await OnQuit.InvokeAsync();
     }
 
     private async Task Restart()
