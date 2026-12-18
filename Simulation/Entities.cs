@@ -1,6 +1,6 @@
 namespace ElDriving.Sim;
 
-public enum VehicleKind { Car = 0, Truck = 1, Ambulance = 2, Parked = 3, Bus = 4, Taxi = 5, Scooter = 6, Van = 7, Tractor = 8, Cart = 9, Motorcycle = 10, Police = 11 }
+public enum VehicleKind { Car = 0, Truck = 1, Ambulance = 2, Parked = 3, Bus = 4, Taxi = 5, Scooter = 6, Van = 7, Tractor = 8, Cart = 9, Motorcycle = 10, Police = 11, Bicycle = 12 }
 /// <summary>What the learner can drive. Traffic cars use the first four, traffic motorcycles the two-wheelers; the renderers rely on the numbers.</summary>
 public enum CarModel { Sedan, Hatchback, Suv, Pickup, Van, Truck, Minibus, Motorcycle, Scooter, SportBike, AdventureBike, Cruiser, HeavyTruck, CityBus }
 
@@ -444,6 +444,9 @@ public sealed class PlayerCar : IRoadUser
     public bool Lights;                  // dipped headlights
     public bool MainBeam;                // main beam (only with the headlights on)
     public bool Hazard;                  // hazard warning lights
+    public bool Flash;                   // flashing the headlights (main beam while the key is held)
+    public bool FogLamps;                // front and rear fog lamps
+    public bool EngineFailed;            // broken down: the engine will not run until it is repaired
     public readonly Damage Damage = new();
     /// <summary>Too badly damaged to drive on.</summary>
     public bool Disabled => Damage.Total >= 1;
@@ -459,11 +462,18 @@ public enum InputKeys
     LookLeft = 1024, LookRight = 2048, Cockpit = 4096,
     ShiftUp = 8192, ShiftDown = 16384, Clutch = 32768, Retarder = 65536,
     /// <summary>Main beam on / off (switches the headlights on too), and the hazard warning lights.</summary>
-    Beam = 131072, Hazard = 262144
+    Beam = 131072, Hazard = 262144,
+    /// <summary>A flash of the headlights (held), the fog lamps on / off, and the warning triangle set down / picked up.</summary>
+    Flash = 524288, Fog = 1048576, Triangle = 2097152,
+    /// <summary>A glance at the interior mirror, the left door mirror, the right door mirror (also worked out from
+    /// <see cref="DriveAxes.LookYaw"/> and <see cref="DriveAxes.LookPitch"/>, see Simulation.Observation.cs).</summary>
+    MirrorInterior = 4194304, MirrorLeft = 8388608, MirrorRight = 16777216
 }
 
 /// <summary>Analog controls (a gamepad's stick and triggers): steering -1..1, pedals 0..1. Zero means "use the keys".</summary>
-public readonly record struct DriveAxes(double Steer, double Throttle, double Brake);
+/// <remarks>LookYaw and LookPitch: where the driver's head points in the driver's seat, rad (yaw positive to the right,
+/// pitch positive upwards, 0 straight ahead); the examiner reads the mirror and shoulder checks from them.</remarks>
+public readonly record struct DriveAxes(double Steer, double Throttle, double Brake, double LookYaw = 0, double LookPitch = 0);
 
 public enum Severity { Pass = 0, Info = 1, Minor = 2, Serious = 3, Eliminatory = 4 }
 

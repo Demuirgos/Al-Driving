@@ -15,6 +15,9 @@ public sealed partial class Simulation
     private double _overtakenAccel;
     // stops at the kerb and in the lane (Art. 46-48), rejoining (Art. 42)
     private double _stillTime;
+    // Seconds of standing still with no reason for it (traffic, a light, a pedestrian...), unbroken: a stop is judged after 8 of them.
+    private double _stillFree;
+    private int _stillTick, _stillFreeTick = -2;
     private bool _stopJudged, _kerbStopped;
     // motorway (Art. 152, 154)
     private int _prevEdgeId = -1;
@@ -149,10 +152,11 @@ public sealed partial class Simulation
                             "Look over your left shoulder before pulling out from the kerb: a scooter may be coming up beside you.", "sharing", 10);
                 }
             }
-            _stillTime = 0; _stopJudged = false;
+            _stillTime = 0; _stopJudged = false; _stillFree = 0;
             return;
         }
-        if (_stopJudged || _stillTime < 8 || Nav.InNode >= 0 || Nav.Edge < 0 || InCarPark || Player.Disabled || Finished) return;
+        _stillTick++;
+        if (_stopJudged || !_movedOff || _stillTime < 0.5 || Nav.InNode >= 0 || Nav.Edge < 0 || InCarPark || Player.Disabled || Player.EngineFailed || Finished) return;
         if (RailHolds || _officerNode >= 0 || City.Directed?.Node == Nav.Toward || HeldByPolice) return;   // waiting for a train, or where a police officer says
         var e = City.Edges[Nav.Edge];
         if (OneOfMotorway(e)) return;   // see JudgeMotorway
@@ -181,6 +185,10 @@ public sealed partial class Simulation
                 var rel = v.Pos - Player.Pos; double f = Vec2.Dot(rel, hd), l = Math.Abs(Vec2.Dot(rel, hd.Right));
                 return f > -2 && f < 30 && l < 6;
             })) return;
+        // Waiting for a pedestrian and then stopping on for no reason is judged on the stop that followed, not the wait.
+        _stillFree = _stillFreeTick == _stillTick - 1 ? _stillFree + dt : dt;
+        _stillFreeTick = _stillTick;
+        if (_stillFree < 8) return;
         _stopJudged = true;
 
         bool town = e.Zone == Zone.City;
@@ -198,6 +206,10 @@ public sealed partial class Simulation
             Fault("stop-lane", Severity.Minor, "Stopped in the traffic lane",
                 "Stopping in the lane (or double-parking) blocks the traffic. Pull in to the kerb or shoulder, where stopping is allowed.", "sharing", 20);
         else _kerbStopped = true;
+        if (DangerousStopPlace(e) is { } where)
+            Fault("stop-danger", Severity.Serious, $"Stopped {where}",
+                "Never stop or park where you are seen too late: on or near a bend, on the crest of a hill, on a bridge, in a tunnel or by a level crossing.",
+                "signs", 20);
 
         // Distance to the junctions behind and ahead (Art. 48): 5 m (unsignalled) or 12 m (signalled) in town, 12 m elsewhere.
         var from = City.Nodes[Nav.From];
@@ -272,7 +284,7 @@ public sealed partial class Simulation
         if (!OneOfMotorway(e)) { _motorwayStill = 0; _shoulderTime = 0; return; }
 
         // Driving on the emergency lane (hard shoulder).
-        if (main && Nav.InNode < 0 && speed > 2 && !PoliceOrder && Time > _policeQuietUntil - 30 && Nav.LatOwn > e.LaneOff + City.LaneWidth / 2 + 0.3)
+        if (main && Nav.InNode < 0 && speed > 2 && !PoliceOrder && !Player.EngineFailed && Time > _policeQuietUntil - 30 && Nav.LatOwn > e.LaneOff + City.LaneWidth / 2 + 0.3)
         {
             _shoulderTime += dt;
             if (_shoulderTime > 1.5)
@@ -285,7 +297,7 @@ public sealed partial class Simulation
         else if (_shoulderTime > 0) _shoulderTime = 0;
 
         // Stopping on the motorway (carriageway, shoulder or slip road) when nothing forces you to.
-        if (speed < 0.3 && !Player.Disabled && !HeldByPolice && GapAhead(out _) > 15)
+        if (speed < 0.3 && !Player.Disabled && !Player.EngineFailed && !HeldByPolice && GapAhead(out _) > 15)
         {
             _motorwayStill += dt;
             if (_motorwayStill > 5 && !_motorwayStopFlagged)

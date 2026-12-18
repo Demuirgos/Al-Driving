@@ -188,6 +188,7 @@ function onKeyDown(e) {
     if (k === 'camera') { if (!e.repeat) toggleCamera(); e.preventDefault(); return; }
     if (k === 'lookL') { S.lookKeys |= 1; e.preventDefault(); return; }
     if (k === 'lookR') { S.lookKeys |= 2; e.preventDefault(); return; }
+    if (k in MIRROR_BIT) { S.lookKeys |= MIRROR_BIT[k]; e.preventDefault(); return; }
     if (!k) return;
     S.keys |= KEY[k];
     S.tap = (S.tap ?? 0) | KEY[k]; // a tap shorter than a frame still reaches the simulation
@@ -202,6 +203,7 @@ function onKeyUp(e) {
     const k = actionForCode(e.code);
     if (k === 'lookL') S.lookKeys &= ~1;
     if (k === 'lookR') S.lookKeys &= ~2;
+    if (k in MIRROR_BIT) { S.lookKeys &= ~MIRROR_BIT[k]; e.preventDefault(); return; }
     if (k) { S.keys &= ~KEY[k]; e.preventDefault(); }
 }
 function onBlur() { if (S) { S.keys = 0; S.touch = 0; S.lookKeys = 0; } }
@@ -236,7 +238,7 @@ function loop(now) {
     S.axes.brake = Math.max(S.axes.brake, ta.brake);
     if (!S.paused && !touchHold()) {
         try {
-            const bytes = S.dotnet.invokeMethod('Tick', dt, S.keys | S.touch | S.pad | (S.tap ?? 0) | lookBits(), S.axes.steer, S.axes.gas, S.axes.brake);
+            const bytes = S.dotnet.invokeMethod('Tick', dt, S.keys | S.touch | S.pad | (S.tap ?? 0) | lookBits(), S.axes.steer, S.axes.gas, S.axes.brake, lookYaw(), lookPitch());
             S.tap = 0;
             if (bytes) S.frame = readFrame(bytes);
         } catch (err) {
@@ -252,12 +254,16 @@ function loop(now) {
     }
 }
 
-/** Where the driver is looking, for the examiner: head turned left / right, and whether the view is the driver's seat. */
+/** Whether the view is the driver's seat: only then does the examiner judge where the driver looks (from the look angles). */
 function lookBits() {
-    if (CAMERA_MODES[S.camMode] !== 'cockpit') return 0;
-    const y = S.look.yaw;
-    return KEY.cockpit | (y < -0.5 ? KEY.lookL : 0) | (y > 0.5 ? KEY.lookR : 0);
+    return CAMERA_MODES[S.camMode] === 'cockpit' ? KEY.cockpit : 0;
 }
+const lookYaw = () => CAMERA_MODES[S.camMode] === 'cockpit' ? S.look.yaw : 0;
+const lookPitch = () => CAMERA_MODES[S.camMode] === 'cockpit' ? S.look.pitch : 0;
+
+/** Mirror keys (bits of S.lookKeys) and where the eyes go for each: yaw right-positive, pitch up-positive. */
+const MIRROR_BIT = { mirrorL: 4, mirror: 8, mirrorR: 16 };
+const MIRROR_LOOK = { 4: [-0.78, -0.18], 8: [0.5, 0.12], 16: [1.1, -0.12] };
 
 /**
  * Standard-mapping gamepad: left stick steers, RT accelerates, LT brakes (all three as far as they are moved),
@@ -539,6 +545,7 @@ function render(plan, t, dt) {
     const plights = f.p[18] >= 1, pbeam = f.p[18] === 2, disabled = f.p[20] === 1, phazard = f.p[29] === 1;
     const pflags = (f.p[4] < 0 ? 8 : 0) | (f.p[4] > 0 ? 16 : 0) | (f.p[5] ? 4 : 0) | (plights ? 32 : 0) | (disabled || phazard ? 2 : 0);
     setLamps(S.player, pflags, t);
+    updateTriangle(f.p);
     updateDamage(f, t, dt);
     updateRoadFx(f, { x: px, y: py, z: pz, ang: pa, speed: pspeed, slip: f.p[15] ?? 0, L: G.playerLength, W: G.playerWidth }, S.actors.vehicles, dt);
     endFrame();
@@ -732,9 +739,13 @@ const f24 = () => S.frame?.p[24] ?? 0;
 
 function updateLook(dt) {
     const L = S.look;
-    const glance = (S.lookKeys & 1 ? -1.35 : 0) + (S.lookKeys & 2 ? 1.35 : 0);
+    const glance = (S.lookKeys & 1 ? -1.6 : 0) + (S.lookKeys & 2 ? 1.6 : 0);
+    const mirror = MIRROR_LOOK[S.lookKeys & 4 || S.lookKeys & 8 || S.lookKeys & 16];
     const locked = document.pointerLockElement === S.canvas;
-    if (S.lookKeys) {
+    if (mirror) {
+        const k = 1 - Math.exp(-dt * 14);
+        L.yaw += (mirror[0] - L.yaw) * k; L.pitch += (mirror[1] - L.pitch) * k;
+    } else if (S.lookKeys & 3) {
         L.yaw += (glance - L.yaw) * (1 - Math.exp(-dt * 9));
     } else if (!locked || performance.now() - L.lastMove > 1200) {
         // Eyes drift back to the road when you stop looking around.
@@ -763,7 +774,7 @@ function drawHint() {
     if (document.pointerLockElement === S.canvas) { S.hintDone = true; return; }
     if (S.hintDone || !window.matchMedia?.('(pointer: fine)').matches) return;
     const ctx = S.mctx, dpr = window.devicePixelRatio || 1;
-    const text = 'Click the view to look around with the mouse  ·  J / L glance left / right  ·  C camera';
+    const text = 'Click the view to look around with the mouse  ·  J / L look over your shoulder  ·  1 / 2 / 3 mirrors  ·  C camera';
     ctx.font = `${13 * dpr}px system-ui, sans-serif`;
     const w = ctx.measureText(text).width + 28 * dpr, h = 30 * dpr;
     const x = (S.minimap.width - w) / 2, y = S.minimap.height - h - 18 * dpr;
@@ -993,4 +1004,27 @@ function drawMinimap(f, gx, gy) {
         roundRect(ctx, ox - 8 * dpr, ny - 5 * dpr, w, 22 * dpr, 6 * dpr); ctx.fill();
         ctx.fillStyle = '#fff'; ctx.fillText(name, ox, ny);
     }
+}
+
+/** The warning triangle the learner sets down behind a broken-down vehicle (frame player row 31..34). */
+function updateTriangle(p) {
+    const on = p[31] === 1;
+    if (!on) { if (S.triangle) S.triangle.visible = false; return; }
+    if (!S.triangle || S.triangle.parent !== S.scene) {
+        const outer = new THREE.Shape([[-0.25, 0], [0.25, 0], [0, 0.44]].map(([x, y]) => new THREE.Vector2(x, y)));
+        outer.holes.push(new THREE.Path([[-0.15, 0.05], [0.15, 0.05], [0, 0.31]].map(([x, y]) => new THREE.Vector2(x, y))));
+        const geo = new THREE.ExtrudeGeometry(outer, { depth: 0.02, bevelEnabled: false });
+        const red = new THREE.MeshStandardMaterial({ color: '#d42020', emissive: '#ff2a1a', emissiveIntensity: 0.35, roughness: 0.4 });
+        const g = new THREE.Group();
+        const face = new THREE.Mesh(geo, red); face.castShadow = true; face.position.y = 0.06; face.rotation.x = -0.12;
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.02, 0.34), new THREE.MeshStandardMaterial({ color: '#2a2a2a' }));
+        foot.position.y = 0.03;
+        g.add(face, foot);
+        S.scene.add(g);
+        S.triangle = g;
+    }
+    const [x, y] = toWorld(p[32], p[33]);
+    S.triangle.visible = true;
+    S.triangle.position.set(x, groundAt(x, y) + 0.02, y);
+    S.triangle.rotation.y = -p[34] + Math.PI / 2;
 }

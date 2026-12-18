@@ -4,7 +4,7 @@
 
 import { THREE, S, UNIT_BOX, hash, canvasTexture } from './core.js';
 import { VEH_STRIDE, PED_STRIDE } from './warp.js';
-import { materials, vehicleParts, wheelGeometry, WHEEL_STYLES, pedestrianBody, isOfficer, wearsVest, POSE, lampMaterial, PLAYER_VEHICLES, THIGH_GEO, SHIN_GEO, FOOT_GEO, UPPER_GEO, FORE_GEO, HAND_GEO } from './models.js';
+import { materials, vehicleParts, wheelGeometry, WHEEL_STYLES, pedestrianBody, makeSheepPose, poseSheep, SHEEP_STRIDE, isOfficer, wearsVest, POSE, lampMaterial, PLAYER_VEHICLES, THIGH_GEO, SHIN_GEO, FOOT_GEO, UPPER_GEO, FORE_GEO, HAND_GEO } from './models.js';
 import { Walker, dressFigure, figureMaterial } from './gait.js';
 
 const MAX_WHEELS = [900, 360, 260, 40, 60], MAX_PEDS = 260;
@@ -37,6 +37,7 @@ function variantKey(kind, id, model) {
         case 0: return model;
         case 1: case 4: case 7: return id % 12;
         case 6: return id % 20;
+        case 12: return id % 24;
         case 10: return `${model}|${id % 12}`;
         default: return 0;
     }
@@ -79,7 +80,7 @@ export function makeVehicle(kind, color, L, W, id = 0, isPlayer = false, model =
         // body motion on the springs: pitch and roll (rad) and their rates
         bp: 0, bpv: 0, br: 0, brv: 0, lastSpeed: undefined
     };
-    v.bike = kind === 6 || kind === 10;
+    v.bike = kind === 6 || kind === 10 || kind === 12;
     const special = isPlayer ? PLAYER_VEHICLES[model] : null;
     if (special) {
         // Not a car: the whole body is hidden in first person (its cabin is drawn instead), so nothing to clip.
@@ -195,7 +196,7 @@ export function updateVehicles(arr, t, dt, frameNo) {
         const len = arr[i + 5], wid = arr[i + 6], flags = arr[i + 7], id = arr[i + 8], speed = arr[i + 9], model = arr[i + 14] ?? 0;
         let v = map.get(id);
         if (v && (v.kind !== kind || v.color !== color || v.L !== len || v.model !== model)) { removeVehicle(v); v = null; }
-        if (!v) { v = makeVehicle(kind, color, len, wid, id, false, model); map.set(id, v); }
+        if (!v) { v = makeVehicle(kind, color, len, wid, id, false, model); map.set(id, v); if (flags & 64) ghostly(v); }
         v.seen = frameNo;
         v.speed = speed; v.x = x; v.y = y; v.ang = ang; v.flags = flags;
         // Wheels turn with the path's curvature (yaw rate = speed / wheelbase * tan(steer)).
@@ -209,20 +210,40 @@ export function updateVehicles(arr, t, dt, frameNo) {
     for (const [id, v] of map) if (v.seen !== frameNo) { removeVehicle(v); map.delete(id); }
 }
 
+let ghostMat;
+/** The ghost run: the learner's best attempt, see-through and casting no shadow. */
+function ghostly(v) {
+    ghostMat ??= new THREE.MeshBasicMaterial({ color: '#8fd8ff', transparent: true, opacity: 0.32, depthWrite: false });
+    v.ghost = true; v.wheels = [];
+    v.body.traverse(o => { if (o.isMesh) { o.material = ghostMat; o.castShadow = o.receiveShadow = false; } });
+}
+
 // ---------------------------------------------------------------- pedestrians
 
 const look = outfit => wearsVest(outfit) ? 'vest' : isOfficer(outfit) ? 'officer' : outfit;
 const WHITE = new THREE.Color('#ffffff');
 
+/** A sheep: a group of body, head and legs, each placed by poseSheep. */
+function makeSheep(body, id, child) {
+    const g = new THREE.Group(), mat = S.actors.M.cloth, P = makeSheepPose();
+    g.matrixAutoUpdate = false;
+    const part = (geo, M) => { const o = new THREE.Mesh(geo, mat); o.castShadow = true; o.matrixAutoUpdate = false; o.matrix = M; g.add(o); };
+    part(body.geo, P.body); part(body.head, P.head);
+    for (let k = 0; k < 4; k++) { part(body.upper, P.upper[k]); part(body.lower, P.lower[k]); }
+    S.scene.add(g);
+    return { mesh: g, pose: P, look: 6, child, seen: 0, animal: true, u: hash(id, 9), m: 0, t: hash(id, 10) * 40, id };
+}
+
 function makePed(outfit, id, child) {
     const body = pedestrianBody(outfit, id, child), animal = !!body.animal;
-    const mesh = new THREE.Mesh(body.geo, animal ? S.actors.M.cloth : S.actors.figureMats.pop() ?? figureMaterial());
+    if (animal) return makeSheep(body, id, child);
+    const mesh = new THREE.Mesh(body.geo, S.actors.figureMats.pop() ?? figureMaterial());
     mesh.castShadow = true;
     mesh.matrixAutoUpdate = false;
-    if (!animal) { mesh.material.userData.pose.value.set(0, 0, 0, 0); mesh.material.userData.hem.value.set(0, 0); }
+    mesh.material.userData.pose.value.set(0, 0, 0, 0); mesh.material.userData.hem.value.set(0, 0);
     S.scene.add(mesh);
     return {
-        mesh, look: look(outfit), child, phase: hash(id, 9) * 6.28, seen: 0, animal, walker: animal ? null : new Walker(id),
+        mesh, look: look(outfit), child, seen: 0, animal, walker: new Walker(id),
         leg: new THREE.Color(body.legColor), arm: new THREE.Color(body.armColor), hand: new THREE.Color(body.handColor), robed: !!body.robed, slim: outfit === 2 || outfit === 3
     };
 }
@@ -255,11 +276,17 @@ export function updatePeds(arr, dt, frameNo) {
         if (!p) { p = makePed(outfit, id, child); map.set(id, p); }
         p.seen = frameNo;
         if (p.animal) {
-            // Sheep trot with a little bob and sway; their legs are part of the body.
-            if (state === 1) p.phase += dt * pace * 9;
-            const bob = state === 1 ? Math.abs(Math.sin(p.phase)) * 0.05 : 0;
-            tmpQ.setFromAxisAngle(Yax, -ang);
-            p.mesh.matrix.compose(tmpV.set(x, z + bob, y), tmpQ, tmpS.set(1, 1, 1));
+            // The legs follow the ground covered, so the hooves do not slide; the sheep turns smoothly.
+            const d = p.x === undefined ? 0 : Math.hypot(x - p.x, y - p.y);
+            p.x = x; p.y = y; p.t += dt;
+            if (d < 1) p.u += d / SHEEP_STRIDE;
+            const moving = state === 1 && d > dt * 0.15 ? 1 : 0;
+            p.m += (moving - p.m) * Math.min(1, dt * 5);
+            if (p.ang === undefined) p.ang = ang;
+            else { const da = Math.atan2(Math.sin(ang - p.ang), Math.cos(ang - p.ang)); p.ang += da * Math.min(1, dt * 6); }
+            poseSheep(p.pose, p.u, p.m, p.t, p.id);
+            p.mesh.matrix.compose(tmpV.set(x, z, y), tmpQ.setFromAxisAngle(Yax, -p.ang), tmpS.set(1, 1, 1));
+            p.mesh.matrixWorldNeedsUpdate = true;
             continue;
         }
         const sc = child ? 0.62 : 1;

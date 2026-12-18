@@ -98,7 +98,7 @@ internal static partial class LocalizationDrive
 
     private static string? FromTemplate(string language, string source)
     {
-        foreach (var t in Templates)
+        foreach (var t in Templates.Concat(MoreTemplates))
         {
             var m = t.Match.Match(source);
             if (!m.Success) continue;

@@ -21,6 +21,8 @@ public sealed class Course
     /// <summary>Most other vehicles on the course at once (it would jam with the city's traffic).</summary>
     public int MaxVehicles { get; init; } = 3;
     public int MaxWalkers { get; init; } = 10;
+    /// <summary>A town course on a hillside: metres of climb per block going north (towards lower j).</summary>
+    public double Slope { get; init; }
 
     public int I0 { get; private set; } = int.MaxValue;
     public int J0 { get; private set; } = int.MaxValue;
@@ -63,6 +65,9 @@ public sealed class Course
         "roundabout" => TwoRings(),
         "park-bay" => Quarter((NodeControl.Yield, NodeControl.Yield, NodeControl.Yield), NodeControl.Yield, lot: (3, 3)),
         "park-parallel" => Quarter((NodeControl.Yield, NodeControl.Yield, NodeControl.Yield), NodeControl.Yield),
+        "hill-start" => Quarter((NodeControl.Stop, NodeControl.Stop, NodeControl.Stop), NodeControl.Stop, slope: 5),
+        "reverse-corner" => Quarter((NodeControl.Yield, NodeControl.Yield, NodeControl.Uncontrolled), NodeControl.Yield),
+        "breakdown" => Loop(CourseKind.Country, 2, 2, 8, 4, City.Cat.RuralMain, reversed),
         "motorway" => Motorway(),
         "country" => Loop(CourseKind.Country, 2, 2, 8, 4, City.Cat.RuralMain, reversed),
         "mountain" => MountainLoop(reversed),
@@ -73,11 +78,11 @@ public sealed class Course
     /// Two blocks by two. The lap is a figure of eight through the middle: it comes out of the centre towards the
     /// north and the east junctions, crosses the centre both ways and keeps to the through road at the other two.
     /// </summary>
-    private static Course Quarter((NodeControl north, NodeControl east, NodeControl centre) c, NodeControl others, (int, int)? lot = null)
+    private static Course Quarter((NodeControl north, NodeControl east, NodeControl centre) c, NodeControl others, (int, int)? lot = null, double slope = 0)
     {
         var q = new Course
         {
-            Kind = CourseKind.Town, Lot = lot,
+            Kind = CourseKind.Town, Lot = lot, Slope = slope,
             Lap = new[] { (3, 3), (4, 3), (4, 4), (3, 4), (3, 3), (3, 2), (2, 2), (2, 3) }
         };
         q.Box(2, 2, 4, 4, City.Cat.Street).Road(2, 3, 4, 3, City.Cat.Street).Road(3, 2, 3, 4, City.Cat.Street);
@@ -170,7 +175,7 @@ public sealed partial class City
     private double CourseZ(int i, int j)
     {
         var c = Course!;
-        if (c.Kind == CourseKind.Town) return 5;
+        if (c.Kind == CourseKind.Town) return 5 + c.Slope * (c.J1 + 1 - MathUtil.Clamp(j, c.J0 - 1, c.J1 + 1));
         double slope = 2.8 * (MathUtil.Clamp(i, c.I0 - 1, c.I1 + 1) - c.I0);
         int away = Math.Max(Math.Max(c.I0 - 1 - i, i - c.I1 - 1), Math.Max(c.J0 - 1 - j, j - c.J1 - 1));
         if (c.Kind != CourseKind.Mountain)

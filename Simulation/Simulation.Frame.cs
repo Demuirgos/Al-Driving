@@ -260,6 +260,75 @@ public sealed partial class Simulation
         return bytes;
     }
 
+    /// <summary>The route as drawn: along the centre of the lane to drive in (Path, as the other cars follow it), from beside the car to the destination.</summary>
+    private (List<int> route, int from, Vec2 dest, bool circuit, List<Vec2> pts, List<double> cum)? _routeLine;
+
+    /// <summary>Writes the route line to _buf: x, y pairs. Only the first point moves from frame to frame. False when the car is not on the route's road.</summary>
+    private bool RouteLine()
+    {
+        if (Nav.Edge < 0 || Route.Count == 0 && OnCircuit) return false;
+        if (Route.Count > 0 && Route[0] != Nav.Toward) return false;
+        var L = _routeLine;
+        if (L is not { } l || !ReferenceEquals(l.route, Route) || l.from != Nav.From || l.dest != DestPoint || l.circuit != OnCircuit)
+        {
+            var seq = new List<int> { Nav.From };
+            if (Route.Count == 0) seq.Add(Nav.Toward);
+            else seq.AddRange(Route);
+            if (!OnCircuit && Route.Count > 0) seq.Add(DestExitNode(Route[^1]));
+            for (int k = 0; k + 1 < seq.Count; k++) if (seq[k] < 0 || City.EdgeBetween(seq[k], seq[k + 1]) == null) return false;
+            var path = Path.Build(City, seq);
+            if (path.Pts.Count < 2) return false;
+            // Up to the point of the last road nearest the destination, then the destination itself.
+            int end = path.Pts.Count - 1;
+            if (!OnCircuit)
+            {
+                double s0 = path.Spans.Count > 0 ? path.Spans[^1].S0 : 0, best = double.MaxValue;
+                for (int i = 0; i < path.Pts.Count; i++)
+                {
+                    if (path.Cum[i] < s0 - 0.01) continue;
+                    double d = Vec2.Dist(path.Pts[i], DestPoint);
+                    if (d < best) { best = d; end = i; }
+                }
+                // Between that point and the next, the destination's own place along the road.
+                if (end + 1 < path.Pts.Count)
+                {
+                    var a = path.Pts[end]; var ab = path.Pts[end + 1] - a;
+                    double t = MathUtil.Clamp(Vec2.Dot(DestPoint - a, ab) / Math.Max(1e-9, Vec2.Dot(ab, ab)), 0, 1);
+                    if (t > 0) { end++; path.Pts[end] = a + ab * t; path.Cum[end] = path.Cum[end - 1] + ab.Length * t; }
+                }
+            }
+            // Thin out the curves: a point every metre and a half is plenty to draw.
+            var pts = new List<Vec2>(); var cum = new List<double>();
+            for (int i = 0; i <= end; i++)
+            {
+                if (pts.Count > 0 && i < end && path.Cum[i] - cum[^1] < 1.5) continue;
+                pts.Add(path.Pts[i]); cum.Add(path.Cum[i]);
+            }
+            if (!OnCircuit && Vec2.Dist(pts[^1], DestPoint) > 0.3) { cum.Add(cum[^1] + Vec2.Dist(pts[^1], DestPoint)); pts.Add(DestPoint); }
+            _routeLine = L = (Route, Nav.From, DestPoint, OnCircuit, pts, cum);
+        }
+        var (_, _, _, _, P, C) = L.Value;
+        // Where the car is along the line: the nearest point of the first stretch.
+        double sCar = 0, bestD = double.MaxValue;
+        for (int i = 0; i + 1 < P.Count && C[i] < 400; i++)
+        {
+            var a = P[i]; var ab = P[i + 1] - a;
+            double t = MathUtil.Clamp(Vec2.Dot(Player.Pos - a, ab) / Math.Max(1e-9, Vec2.Dot(ab, ab)), 0, 1);
+            double d = Vec2.Dist(Player.Pos, a + ab * t);
+            if (d < bestD) { bestD = d; sCar = C[i] + (C[i + 1] - C[i]) * t; }
+        }
+        int k0 = 0;
+        while (k0 + 1 < P.Count && C[k0] <= sCar + 0.5) k0++;
+        if (k0 > 0)
+        {
+            double seg = C[k0] - C[k0 - 1];
+            var start = seg < 1e-9 ? P[k0] : Vec2.Lerp(P[k0 - 1], P[k0], MathUtil.Clamp((sCar - C[k0 - 1]) / seg, 0, 1));
+            _buf.Add(start.X); _buf.Add(start.Y);
+        }
+        for (int i = k0; i < P.Count; i++) { _buf.Add(P[i].X); _buf.Add(P[i].Y); }
+        return _buf.Count >= 4;
+    }
+
     private FrameDto BuildFrame()
     {
         var f = new FrameDto
@@ -268,12 +337,15 @@ public sealed partial class Simulation
             P = new[] { Player.Pos.X, Player.Pos.Y, Player.Angle, Player.Speed, Player.Signal, Player.Braking ? 1 : 0, Player.Belt ? 1 : 0, Math.Round(Player.Steer, 3),
                         Math.Round(City.HeightAt(Player.Pos), 3), Math.Round(Math.Atan(City.GradeAt(Player.Pos, Player.Heading, City.LearnerAlongX)), 4), (int)CurrentZone,
                         Math.Round(Player.LongAcc, 2), Math.Round(Player.LatAcc, 2), Math.Round(Player.Rpm), Player.Gear, Math.Round(Player.Slip, 2),
-                        Math.Round(Player.Throttle, 2), Math.Round(Player.V, 2), Player.Lights ? (Player.MainBeam ? 2 : 1) : 0, Math.Round(Player.Damage.Total, 2), Player.Disabled ? 1 : 0,
+                        Math.Round(Player.Throttle, 2), Math.Round(Player.V, 2), Player.Flash || Player.Lights && Player.MainBeam ? 2 : Player.Lights ? 1 : 0, Math.Round(Player.Damage.Total, 2), Player.Disabled ? 1 : 0,
                         // 21.. lean, water and sand under the wheels, warning lights, air pressure, brake heat, red line, clutch
                         Math.Round(Player.Lean, 3), Math.Round(Player.Water, 2), Math.Round(Player.Sand, 2), MachineFlags(),
                         Math.Round(Player.Air, 1), Math.Round(Player.BrakeTemp), Player.Profile.RedlineRpm, Math.Round(Player.ClutchPedal, 2),
                         // 29 hazard warning lights
-                        Player.Hazard ? 1 : 0 }
+                        Player.Hazard ? 1 : 0,
+                        // 30 fog lamps, 31.. the warning triangle (out?, x, y, facing), 35 broken down
+                        Player.FogLamps ? 1 : 0, Triangle != null ? 1 : 0, Triangle?.Pos.X ?? 0, Triangle?.Pos.Y ?? 0, Triangle?.Angle ?? 0,
+                        Player.EngineFailed ? 1 : 0 }
         };
 
         _buf.Clear();
@@ -292,6 +364,7 @@ public sealed partial class Simulation
             _buf.Add(v.Acc); _buf.Add(v.LatAccel);
             _buf.Add((int)v.Model);
         }
+        AddGhostRow(_buf);
         f.V = _buf.ToArray();
 
         _buf.Clear();
@@ -317,9 +390,13 @@ public sealed partial class Simulation
         f.L = _buf.ToArray();
 
         _buf.Clear();
-        _buf.Add(Player.Pos.X); _buf.Add(Player.Pos.Y);
-        foreach (var r in Route) { var rp = City.Nodes[r].Pos; _buf.Add(rp.X); _buf.Add(rp.Y); }
-        if (!OnCircuit) { _buf.Add(DestPoint.X); _buf.Add(DestPoint.Y); }
+        if (!RouteLine())
+        {
+            _buf.Clear();
+            _buf.Add(Player.Pos.X); _buf.Add(Player.Pos.Y);
+            foreach (var r in Route) { var rp = City.Nodes[r].Pos; _buf.Add(rp.X); _buf.Add(rp.Y); }
+            if (!OnCircuit) { _buf.Add(DestPoint.X); _buf.Add(DestPoint.Y); }
+        }
         f.R = _buf.ToArray();
         f.D = OnCircuit ? [] : new[] { DestPoint.X, DestPoint.Y };   // a lap has no destination to mark
         if (Situation != null) { f.Fz = TimeStandsStill ? 1 : 0; f.Mk = MarkFrame(); }

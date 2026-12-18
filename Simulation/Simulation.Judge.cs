@@ -59,7 +59,12 @@ public sealed partial class Simulation
     public static Competence CompetenceOf(string code)
     {
         if (code.StartsWith("hit-ped") || code.StartsWith("pedestrian") || code is "school" or "animals" or "horn" or "close-pass" or "animal-near" or "stopped-vehicle"
-            or "zebra-approach" or "crosswalk-stop" or "jaywalker" or "lot-speed") return Competence.Vulnerable;
+            or "zebra-approach" or "crosswalk-stop" or "jaywalker" or "lot-speed" or "cyclist") return Competence.Vulnerable;
+        if (code is "breakdown-lane" or "breakdown-place" or "no-triangle" or "triangle-left" or "tunnel-lights" or "fog-lamps" or "flash-held") return Competence.Safety;
+        if (code is "stop-danger" or "tunnel-stop" or "wide-vehicle" or "wide-let-pass") return Competence.Position;
+        if (code is "crest-speed" or "rail-approach" or "works-speed") return Competence.Speed;
+        if (code is "tunnel-overtake") return Competence.Manoeuvres;
+        if (code is "flagman") return Competence.Priorities;
         if (code is "park-junction" or "park-left" or "stop-lane") return Competence.Position;
         if (code.StartsWith("park")) return Competence.Manoeuvres;
         if (code.StartsWith("collision")) return Competence.Control;
@@ -305,7 +310,7 @@ public sealed partial class Simulation
         else if (p.U > 0) _rollBack = 0;
 
         // Reversing along the road, away from any parking manoeuvre.
-        bool parking = InCarPark || NearParkingSpace || _parkPhase;
+        bool parking = InCarPark || NearParkingSpace || _parkPhase || ReversingTask;
         if (p.Gear < 0 && p.U < -0.5 && !parking) _reverseRun += -p.U * dt;
         else if (p.U >= 0) _reverseRun = 0;
         if (_reverseRun > 15)
@@ -608,6 +613,8 @@ public sealed partial class Simulation
     {
         _lastLaneChangeAt = Time;
         Stats.LaneChanges++;
+        JudgeMirrorsBeforeMove(toLeft, "Changed lanes");
+        JudgeLateLaneChange();
         if (!Observing) return;
         if (toLeft ? LookedLeft(5) : LookedRight(5)) { Stats.LaneChangesChecked++; return; }
         Fault("blind-spot", Severity.Minor, $"Changed lanes without checking the {(toLeft ? "left" : "right")} blind spot",
@@ -618,6 +625,7 @@ public sealed partial class Simulation
     private void JudgePullOut(Edge e)
     {
         _lastLaneChangeAt = Time;
+        JudgeMirrorsBeforeMove(true, "Pulled out");
         double cwAhead = double.MaxValue;
         if (e.HasCrosswalk)
         {
@@ -647,7 +655,7 @@ public sealed partial class Simulation
         bool bad = false;
         if (_alongsideGap.Remove(v.Id, out var gap))
         {
-            bool vulnerable = v.Kind is VehicleKind.Scooter or VehicleKind.Cart or VehicleKind.Motorcycle;
+            bool vulnerable = v.Kind is VehicleKind.Scooter or VehicleKind.Cart or VehicleKind.Motorcycle or VehicleKind.Bicycle;
             if (vulnerable && gap < 1.0)
                 bad |= Fault("close-pass", Severity.Serious, $"Passed the {(v.Kind switch { VehicleKind.Scooter => "scooter", VehicleKind.Motorcycle => "motorcycle", _ => "cart" })} too close ({Math.Max(0, gap):0.0} m)",
                     "Never pass a two-wheeler, an animal-drawn cart, a rider or a pedestrian with less than 1 m to the side. A wobble or a gust is enough to bring them down.",

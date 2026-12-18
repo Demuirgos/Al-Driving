@@ -52,7 +52,7 @@ public sealed partial class Simulation
     /// </summary>
     private void CheckHazards(double dt, double speed)
     {
-        bool stranded = Player.Disabled || (CurrentZone == Zone.Motorway && speed < 0.5 && Nav.InNode < 0 && Time > 20);
+        bool stranded = Player.Disabled || (Player.EngineFailed && speed < 0.5) || (CurrentZone == Zone.Motorway && speed < 0.5 && Nav.InNode < 0 && Time > 20);
         if (stranded && !Player.Hazard)
         {
             _noHazardTime += dt;

@@ -9,7 +9,8 @@ export let S = null;
 export function setState(s) { S = s; }
 
 export const KEY = { up: 1, down: 2, left: 4, right: 8, brake: 16, sigL: 32, sigR: 64, horn: 128, belt: 256, lights: 512, lookL: 1024, lookR: 2048, cockpit: 4096,
-    shiftUp: 8192, shiftDown: 16384, clutch: 32768, retarder: 65536, beam: 131072, hazard: 262144 };
+    shiftUp: 8192, shiftDown: 16384, clutch: 32768, retarder: 65536, beam: 131072, hazard: 262144,
+    flash: 524288, fog: 1048576, triangle: 2097152 };
 /** How dark it is (0 day .. 1 night), shared by every material that lights up after dusk. */
 export const NIGHT = { value: 0 };
 

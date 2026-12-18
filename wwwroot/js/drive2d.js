@@ -125,7 +125,7 @@ function loop(now) {
     S.tap = (S.tap ?? 0) | ta.tap;
     if (!S.paused && !touchHold()) {
         try {
-            const bytes = S.dotnet.invokeMethod('Tick', dt, S.keys | S.touch | (S.tap ?? 0), ta.steer, ta.gas, ta.brake);
+            const bytes = S.dotnet.invokeMethod('Tick', dt, S.keys | S.touch | (S.tap ?? 0), ta.steer, ta.gas, ta.brake, 0, 0);
             S.tap = 0;
             if (bytes) S.frame = readFrame(bytes);
         } catch (err) {
@@ -764,6 +764,15 @@ function drawVehicle(ctx, x, y, ang, kind, color, len, wid, flags, t, isPlayer, 
     const carModel = kind === 0 ? model : 0;
     const hl = len / 2, hw = wid / 2;
     ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+    if (flags & 64) ctx.globalAlpha = 0.35;   // the ghost run
+    if (kind === 12) {
+        // A bicycle: two thin wheels, the frame between them and the rider's shoulders.
+        ctx.strokeStyle = '#222'; ctx.lineWidth = 0.09; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-hl, 0); ctx.lineTo(hl, 0); ctx.stroke();
+        ctx.fillStyle = CAR_COLORS[color % CAR_COLORS.length];
+        ctx.beginPath(); ctx.ellipse(-0.1, 0, 0.22, 0.27, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore(); return;
+    }
     if (kind === 6 || kind === 10) { drawBike(ctx, hl, hw, isPlayer ? '#c8102e' : CAR_COLORS[color % CAR_COLORS.length], flags, blink, isPlayer); ctx.restore(); return; }
 
     // shadow

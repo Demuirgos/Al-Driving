@@ -100,6 +100,7 @@ public sealed partial class Simulation
         VehicleKind.Taxi => e => e.Zone == Zone.City,
         VehicleKind.Tractor or VehicleKind.Cart => e => e.Zone is Zone.Rural or Zone.Mountain && !e.Slip,
         VehicleKind.Scooter => e => e.Zone != Zone.Motorway && !e.Slip,
+        VehicleKind.Bicycle => e => e.CycleLane || e.Zone == Zone.City && !e.Slip && e.Lanes < 2 && !e.HasNarrow,
         _ => _ => true
     };
 
@@ -665,6 +666,8 @@ public sealed partial class Simulation
                 v.LateralTarget = 0;
             }
         }
+
+        if (v.Kind == VehicleKind.Bicycle) { v.Bypass = null; v.Squeezing = false; v.LateralTarget = CycleLateral(v); }
 
         if (IsPilot(v))
         {
@@ -1452,28 +1455,29 @@ public sealed partial class Simulation
     /// <summary>Petit taxis share one colour per city (red, blue, beige or green, as in Casablanca, Rabat, Marrakech, Tangier).</summary>
     private int TaxiColor => City.Seed % 4;
 
-    private Vehicle AddVehicle(Path path, double s, VehicleKind kind, int color, double cruise, bool scenario = false)
+    private Vehicle AddVehicle(Path path, double s, VehicleKind kind, int color, double cruise, bool scenario = false, Random? random = null)
     {
+        var rng = random ?? _rng;   // cyclists draw from their own, so they leave the rest of the drive as it was
         var model = kind is VehicleKind.Car or VehicleKind.Taxi
-            ? kind == VehicleKind.Taxi ? CarModel.Sedan : (CarModel)_rng.Next(4)
-            : kind == VehicleKind.Motorcycle ? CarModels.Motorcycles[_rng.Next(CarModels.Motorcycles.Length)] : CarModel.Sedan;
+            ? kind == VehicleKind.Taxi ? CarModel.Sedan : (CarModel)rng.Next(4)
+            : kind == VehicleKind.Motorcycle ? CarModels.Motorcycles[rng.Next(CarModels.Motorcycles.Length)] : CarModel.Sedan;
         var v = new Vehicle
         {
             Id = NewId(), Kind = kind, Model = model, Color = color, Path = path, S = s, Cruise = cruise, IsScenario = scenario,
-            Speed = s > 0 ? Math.Min(cruise, 8) : 4, CruiseFactor = scenario ? 1 : 0.85 + _rng.NextDouble() * 0.3
+            Speed = s > 0 ? Math.Min(cruise, 8) : 4, CruiseFactor = scenario ? 1 : 0.85 + rng.NextDouble() * 0.3
         };
         // Personality: calm drivers keep longer gaps and react later; assertive ones accelerate harder and
         // drive a little over the limit. Scenario cars stay predictable so their timing works.
-        double agg = scenario ? 0.5 : _rng.NextDouble();
+        double agg = scenario ? 0.5 : rng.NextDouble();
         v.Aggression = agg;
         v.Accel = 1.6 + agg * 1.2;
         v.Decel = 2.6 + agg * 1.0;
         v.Headway = 1.75 - agg * 0.75;
         v.MinGap = 2.6 - agg * 0.9;
-        v.Reaction = scenario ? 0.4 : 0.35 + (1 - agg) * 0.8 + _rng.NextDouble() * 0.3;
+        v.Reaction = scenario ? 0.4 : 0.35 + (1 - agg) * 0.8 + rng.NextDouble() * 0.3;
         v.SpeedFactor = scenario ? 0.95 : 0.86 + agg * 0.22;
-        v.NextPulloverAt = 8 + _rng.NextDouble() * 30;
-        if (!scenario && kind is not (VehicleKind.Ambulance or VehicleKind.Parked or VehicleKind.Police)) AssignHabits(v);
+        v.NextPulloverAt = 8 + rng.NextDouble() * 30;
+        if (!scenario && kind is not (VehicleKind.Ambulance or VehicleKind.Parked or VehicleKind.Police or VehicleKind.Bicycle)) AssignHabits(v);
         switch (kind)
         {
             case VehicleKind.Car:
@@ -1489,6 +1493,7 @@ public sealed partial class Simulation
             case VehicleKind.Tractor: v.Length = 4.6; v.Width = 2.1; v.Cruise = Math.Min(cruise, 7); v.Accel = 0.9; v.Headway = 1.6; break;
             case VehicleKind.Cart: v.Length = 3.8; v.Width = 1.5; v.Cruise = Math.Min(cruise, 3.6); v.Accel = 0.7; v.Headway = 1.4; v.MinGap = 1.8; break;
             case VehicleKind.Van: v.Length = 5.2; v.Width = 2.0; v.Accel = Math.Min(v.Accel, 1.8); break;
+            case VehicleKind.Bicycle: v.Length = 1.75; v.Width = 0.6; v.Cruise = Math.Min(cruise, 4.5 + rng.NextDouble() * 1.5); v.Accel = 0.9; v.Decel = 2.2; v.MinGap = 1.4; v.Headway = 1.0; v.Reaction = 0.5; break;
             case VehicleKind.Scooter: v.Length = 1.9; v.Width = 0.8; v.Accel = 2.8; v.MinGap = 1.6; v.Headway = 0.9; v.Reaction = 0.3; break;
             case VehicleKind.Motorcycle: v.Length = CarModels.Get(model).Length; v.Width = CarModels.Get(model).Width; v.Accel = 3.2; v.MinGap = 1.8; v.Headway = Math.Min(v.Headway, 1.2); v.Reaction = 0.35; break;
             case VehicleKind.Ambulance: v.Length = 5.6; v.Width = 2.1; v.Siren = true; v.Accel = 2.6; v.Reaction = 0.2; break;

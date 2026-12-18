@@ -4,11 +4,11 @@
 import { THREE, Builder, UNIT_BOX, CAR_COLORS, TAXI_COLORS, NIGHT } from './core.js';
 import { I, Parts, at } from './hull.js';
 import { addCar, addPickup, addVan, addTruck, addBus } from './cars.js';
-import { addScooter, addMotorcycle, addTractor, addCart } from './bikes.js';
+import { addScooter, addMotorcycle, addTractor, addCart, addBicycle } from './bikes.js';
 
 export { loft } from './hull.js';
 export { carGeom, addDistantCar } from './cars.js';
-export { pedestrianBody, isOfficer, wearsVest, POSE, THIGH_GEO, SHIN_GEO, FOOT_GEO, UPPER_GEO, FORE_GEO, HAND_GEO } from './people.js';
+export { pedestrianBody, makeSheepPose, poseSheep, SHEEP_STRIDE, isOfficer, wearsVest, POSE, THIGH_GEO, SHIN_GEO, FOOT_GEO, UPPER_GEO, FORE_GEO, HAND_GEO } from './people.js';
 
 // ---------------------------------------------------------------- materials
 
@@ -85,6 +85,7 @@ export function vehicleParts(kind, color, L, W, id = 0, model = 0) {
         case 3: addTruck(P, L, W, '#d97b29', '#9aa1a8'); break;
         case 4: addBus(P, L, W, ['#1f7a4d', '#c0392b', '#1f5fae'][id % 3]); break;
         case 6: addScooter(P, L, W, carColor, id); break;
+        case 12: addBicycle(P, carColor, id); break;
         case 10:
             addMotorcycle(P, carColor, model, ['#23262b', '#2b4a73', '#5a2a2a', '#3d4a35'][id % 4], ['#202020', '#e8e8e8', '#c0392b'][(id >> 2) % 3]);
             break;

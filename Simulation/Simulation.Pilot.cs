@@ -135,6 +135,101 @@ public sealed partial class Simulation
         return (keys, new DriveAxes(steer, throttle, brake));
     }
 
+    // ------------------------------------------------------------------ the whole trip (tests, demonstrations)
+
+    /// <summary>
+    /// The autopilot drives an ordinary drive or a drill along its route, as a careful driver: belt on, lights when needed,
+    /// signals, the speed the driver model picks. The examiner judges it like anybody else, which is how the tests check
+    /// that a correct drive earns no fault (see tests/ElDriving.Tests). It cannot park: give it a trip without a parking task.
+    /// </summary>
+    public bool Autopilot { get; set; }
+    private List<int>? _autoRoute;
+    private int _autoFrom = -2;
+    private bool _autoDest;
+
+    private (InputKeys keys, DriveAxes axes) DriveAutopilot(double dt)
+    {
+        var p = Player;
+        p.Belt = true;
+        if (Darkness >= 0.5 || PoorVisibility) p.Lights = true;
+        bool atDest = Route.Count == 0 && !OnCircuit;
+        if (Nav.Edge >= 0 && (_pilot is null || !ReferenceEquals(_autoRoute, Route) || _autoFrom != Nav.From || _autoDest != atDest))
+        {
+            var seq = new List<int> { Nav.From };
+            if (Route.Count == 0) seq.Add(Nav.Toward);
+            else
+            {
+                seq.AddRange(Route);
+                if (!OnCircuit) seq.Add(DestExitNode(Route[^1]));
+            }
+            bool ok = seq.All(n => n >= 0);
+            for (int k = 0; ok && k + 1 < seq.Count; k++) ok = City.EdgeBetween(seq[k], seq[k + 1]) != null;
+            if (ok)
+            {
+                var path = Path.Build(City, seq);
+                double best = double.MaxValue, s = 0;
+                for (int i = 0; i + 1 < path.Pts.Count; i++)
+                {
+                    var a = path.Pts[i]; var ab = path.Pts[i + 1] - a;
+                    double t = MathUtil.Clamp(Vec2.Dot(p.Pos - a, ab) / Math.Max(1e-9, Vec2.Dot(ab, ab)), 0, 1);
+                    double d = Vec2.Dist(p.Pos, a + ab * t);
+                    if (d < best) { best = d; s = path.Cum[i] + (path.Cum[i + 1] - path.Cum[i]) * t; }
+                }
+                StartPilot(path, s, Math.Max(0, p.U));
+                Plan.StopAt = double.NaN;
+                if (atDest)
+                {
+                    // Stop beside the destination point.
+                    double bestD = double.MaxValue, sd = s;
+                    for (int i = 0; i < path.Pts.Count; i++)
+                        if (Vec2.Dist(path.Pts[i], DestPoint) is var d && d < bestD) { bestD = d; sd = path.Cum[i]; }
+                    Plan.StopAt = sd + p.Length / 2;
+                    Plan.StopFor = double.PositiveInfinity;
+                }
+            }
+            _autoRoute = Route; _autoFrom = Nav.From; _autoDest = atDest;
+        }
+        if (_pilot is null) return (InputKeys.Brake, default);
+        Plan.MayPass = true;
+        var (keys, axes) = DrivePilot(dt);
+        // Last look before going on: anything standing across the path (a car stuck in the junction) is waited for.
+        if (CrossingBlock() is double block)
+        {
+            double u = Math.Max(0, p.U);
+            double need = u * u / (2 * Math.Max(0.5, block - 2.5));
+            if (block < 4 + u * 1.6 || need > 2)
+            {
+                keys &= ~InputKeys.Up;
+                if (u < 0.3) keys |= InputKeys.Brake;
+                axes = axes with { Throttle = 0, Brake = Math.Max(axes.Brake, MathUtil.Clamp(need / 7, 0.25, 1)) };
+            }
+        }
+        return (keys, axes);
+    }
+
+    /// <summary>Distance along the autopilot's path to the nearest vehicle crossing it or standing across it, if any within reach.</summary>
+    internal double? CrossingBlock()
+    {
+        var g = _pilot!;
+        var p = Player;
+        double reach = 6 + Math.Max(0, p.U) * 2.2;
+        double half = p.Width / 2 + 0.5;
+        for (double s = 0; s <= reach; s += 1)
+        {
+            var (pt, dir) = g.Path.Sample(g.S + p.Length / 2 + s);
+            pt += dir.Right * g.Lateral;
+            foreach (var v in Vehicles)
+            {
+                if (v.Done || IsObstacle(v) || Vec2.Dot(v.Heading, dir) > 0.5 && v.Speed > 1) continue;
+                if (Vec2.Dist(v.Pos, pt) > v.Length / 2 + 3) continue;
+                var rel = pt - v.Pos;
+                if (Math.Abs(Vec2.Dot(rel, v.Heading)) < v.Length / 2 + half && Math.Abs(Vec2.Dot(rel, v.Heading.Right)) < v.Width / 2 + half)
+                    return s;
+            }
+        }
+        return null;
+    }
+
     // ------------------------------------------------------------------ hooks in the driver model (UpdateVehicle)
 
     /// <summary>The speed the autopilot aims for, from the one the driver model picked for the road.</summary>
@@ -143,6 +238,18 @@ public sealed partial class Simulation
         if (Time < Plan.HoldUntil) return 0;
         if (!double.IsNaN(Plan.SpeedSet)) return Plan.SpeedSet;
         target = Math.Min(target, Plan.SpeedCap);
+        if (Autopilot)
+        {
+            target = Math.Min(target, SightSpeedCap());
+            // Standing (or creeping) at a light that is not green: wait for the green, never set off on amber.
+            if (Nav.InNode < 0 && Nav.Toward >= 0 && Player.U < 3 && Nav.DistToBox - Player.Length / 2 < 12)
+            {
+                var n = City.Nodes[Nav.Toward];
+                if (City.ControlFor(n, Nav.TravelDir) == ApproachControl.Light && City.LightFor(n, Nav.TravelDir, Time) != LightColor.Green
+                    && City.Directed?.Node != n.Id)
+                    return 0;
+            }
+        }
         // Make way for a siren behind: slow right down (the side-step is in PilotLateral).
         if (!Plan.IgnoreSiren && SirenBehind()) target = Math.Min(target, 2.2);
         // Come to a junction where we must give way at a speed that still allows stopping at the line.

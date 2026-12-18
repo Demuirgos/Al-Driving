@@ -3,7 +3,7 @@
 // Axes: x to the right (east), z towards the viewer (south), y up. Traffic keeps right, so a car heading +x is at +z.
 
 import { THREE, Builder, hash, shade, NIGHT, PALETTE, WALL_COLORS as WALLS, LEAF_COLORS } from '../drive/core.js';
-import { materials, vehicleParts, wheelGeometry, pedestrianBody, lampMaterial, PLAYER_VEHICLES, THIGH_GEO, SHIN_GEO, FOOT_GEO, UPPER_GEO, FORE_GEO, HAND_GEO } from '../drive/models.js';
+import { materials, vehicleParts, wheelGeometry, pedestrianBody, makeSheepPose, poseSheep, SHEEP_STRIDE, lampMaterial, PLAYER_VEHICLES, THIGH_GEO, SHIN_GEO, FOOT_GEO, UPPER_GEO, FORE_GEO, HAND_GEO } from '../drive/models.js';
 import { dressFigure, figureMaterial, handPose, makeFigure, poseFigure, stepLength, swingHand } from '../drive/gait.js';
 import { Path, track, visibility, during, clamp, smooth, lerp } from './motion.js';
 
@@ -570,6 +570,7 @@ export class Stage {
     walker({ outfit = 1, id = 3, child = false, path, keys, pos, pose, when, scale = 1.4, y = 0, lie = false } = {}) {
         const b = pedestrianBody(outfit, id, child), g = new THREE.Group(), sc = scale * (child ? 0.66 : 1);
         const body = this.mesh(b.geo, b.animal ? materials().cloth : this.own(figureMaterial()), { parent: g });
+        let sheep = null, sm = 0, st = 0;
         const slim = outfit === 2 || outfit === 3, limbs = [], F = makeFigure(), hands = [0, 1].map(() => handPose(0, -0.49, 0.05, -1, 0, 0.2)), q = { robed: b.robed, slim, hands };
         if (!b.animal) {
             const tint = color => this.own(new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: true, color }));
@@ -581,6 +582,14 @@ export class Stage {
                     o.matrixAutoUpdate = false; limbs.push([o, m]);
                 }
             body.matrixAutoUpdate = false; limbs.push([body, F.body]);
+        } else {
+            // A sheep: head and legs on their own, posed by poseSheep.
+            const P = makeSheepPose(), mat = body.material;
+            body.matrixAutoUpdate = false; body.matrix = P.body;
+            for (const [geo, M] of [[b.head, P.head], ...P.upper.map(M => [b.upper, M]), ...P.lower.map(M => [b.lower, M])]) {
+                const o = this.mesh(geo, mat, { parent: g }); o.matrixAutoUpdate = false; o.matrix = M;
+            }
+            sheep = P;
         }
         this.scene.add(g);
         const [run, S] = this.#run(path, keys), vis = visibility(when), V = { group: g, x: 0, z: 0, a: 0, vis: 1, L: 0.5, W: 0.6 };
@@ -602,6 +611,13 @@ export class Stage {
             g.position.set(x, this.y(x, z) + y + floor + (lie ? 0.25 : 0), z);
             g.rotation.set(lie ? Math.PI / 2 : 0, -a, 0, 'YXZ');
             g.scale.setScalar(sc * V.vis);
+            if (sheep) {
+                // Eased in and out of the trot, since the scene can be scrubbed back and forth.
+                sm += (smooth(v / 0.3) - sm) * Math.min(1, Math.abs(t - st) * 5); st = t;
+                poseSheep(sheep, s / sc / SHEEP_STRIDE, sm, t, id);
+                for (const o of g.children) o.matrixWorldNeedsUpdate = true;
+                return;
+            }
             if (!limbs.length) return;
             // Steps of one length, so the feet stay where they are put.
             Object.assign(q, { u: s / sc / (2 * stepLength(1.35, b.robed)), v: m > 0 ? 1.35 : 0, m, sway: (1 - m) * Math.sin(t * 0.8 + id) * 0.015, breath: (1 - m) * Math.sin(t * 1.7 + id) * 0.003, stance: 0.02 });

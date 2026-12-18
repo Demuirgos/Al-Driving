@@ -1878,3 +1878,19 @@ html[data-theme="light"] .examday-picture img { background: #dfe8e4; }
     .print-note { margin: .5rem 0 0; font-size: .95rem; }
     a { color: inherit !important; text-decoration: none; }
 }
+
+/* ---------------------------------------------------------------- examiner: spoken instructions, verdict, replay */
+.hud-examiner {
+    position: absolute; top: 92px; left: 50%; transform: translateX(-50%); max-width: min(620px, 92vw); z-index: 4;
+    background: rgba(10, 14, 18, .9); color: var(--ink); border: 1px solid rgba(255, 255, 255, .14); border-left: 4px solid #60a5fa;
+    border-radius: 14px; padding: .6rem 1rem; font-weight: 600; line-height: 1.35; box-shadow: 0 12px 32px rgba(0, 0, 0, .45);
+}
+.hud-examiner.stop { border-left-color: #dc2626; background: #b91c1c; color: #fff; font-size: 2rem; font-weight: 900; letter-spacing: .06em; padding: .4rem 1.6rem; }
+.verdict-reasons { margin: .4rem 0 0; padding-left: 1.2rem; color: var(--ink-2); }
+.replay-panel { margin-bottom: 1.2rem; }
+.replay-canvas { display: block; width: 100%; height: min(420px, 60vh); border-radius: 14px; border: 1px solid var(--line); background: #1d2b22; }
+.replay-controls { align-items: center; margin: .5rem 0 .2rem; }
+.replay-scrub { flex: 1; min-width: 120px; accent-color: var(--accent); }
+.replay-clock { font-family: var(--mono); font-variant-numeric: tabular-nums; min-width: 3.5rem; text-align: right; }
+.tl-seek { cursor: pointer; }
+.tl-seek:hover { border-color: var(--accent-line); }

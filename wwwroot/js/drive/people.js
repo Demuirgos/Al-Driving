@@ -134,14 +134,22 @@ export function pedestrianBody(outfit, id, child) {
     return entry;
 }
 
-/** A sheep (facing +X), legs included: the flock is not animated limb by limb. */
+// A sheep is a body, a head on the neck and four legs of two segments, posed by poseSheep.
+const SHEEP_HIP = 0.5, SHEEP_UPPER = 0.24, SHEEP_LOWER = 0.26, SHEEP_SWING = 0.32;
+const SHEEP_NECK = [0.36, 0.8];
+/** Hips [x, z, front, phase]: a trot moves the diagonal pairs together. */
+const SHEEP_LEGS = [[0.27, 0.12, true, 0], [0.27, -0.12, true, Math.PI], [-0.27, 0.13, false, Math.PI], [-0.27, -0.13, false, 0]];
+/** Metres covered in one trotting cycle (two steps), so the hooves do not slide. */
+export const SHEEP_STRIDE = 4 * SHEEP_HIP * Math.sin(SHEEP_SWING);
+
+/** A sheep (facing +X): geo is the body; head, upper and lower are its parts, placed by poseSheep. */
 function sheepBody(id) {
     const key = 'sheep|' + (id % 12);
     let entry = pedCache.get(key);
     if (entry) return entry;
     const b = new Builder();
     const wool = ['#ece6d8', '#e2dac8', '#f2eee4', '#d8cfbd'][id % 4], dark = id % 3 === 0, face = dark ? '#2b2522' : '#d9cbb3', leg = dark ? '#2b2522' : '#b9aa92';
-    // A fleece of tufts over an egg-shaped body.
+    // A fleece of tufts over an egg-shaped body, and a short tail.
     b.add(pod([[-0.5, 0.56, 0.78, 0.1], [-0.36, 0.42, 0.93, 0.25], [0, 0.38, 0.95, 0.29], [0.3, 0.42, 0.95, 0.24], [0.46, 0.56, 0.9, 0.12]], { n: 2.2, M: 14 }), at(0, 0, 0), wool);
     for (let k = 0; k < 26; k++) {
         const u = (k + 0.5) / 26, a = k * 2.4, x = -0.44 + 0.86 * u, r = Math.sin(Math.PI * (0.12 + 0.76 * u));
@@ -149,21 +157,66 @@ function sheepBody(id) {
         if (h < -0.55) continue;
         b.add(new THREE.IcosahedronGeometry(0.115 + 0.04 * hash(k, id), 1), at(x, 0.67 + h * 0.225 * r, Math.cos(a) * 0.235 * r), shade(wool, (hash(id, k) - 0.5) * 0.05));
     }
-    const neck = new THREE.Matrix4().makeRotationZ(-0.55).setPosition(0.5, 0.9, 0);
-    b.add(new THREE.IcosahedronGeometry(0.15, 1), at(0.44, 0.84, 0, 1.1, 1.15, 1), wool);
-    b.add(pod([[-0.05, -0.07, 0.07, 0.06], [0.04, -0.085, 0.08, 0.072], [0.17, -0.06, 0.045, 0.052], [0.25, -0.035, 0.015, 0.035]], { n: 2.3, N: 8, M: 12 }), neck, face);
-    b.add(new THREE.IcosahedronGeometry(0.085, 1), at(0.5, 0.985, 0, 1, 0.7, 0.95), wool);
+    b.add(new THREE.IcosahedronGeometry(0.15, 1), at(0.4, 0.8, 0, 1.1, 1.15, 1), wool);
+    b.add(new THREE.IcosahedronGeometry(0.07, 1), at(-0.55, 0.66, 0, 0.9, 1.3, 0.9), wool);
+
+    // The head, built around the base of the neck.
+    const h = new Builder(), [nx, ny] = SHEEP_NECK;
+    h.add(new THREE.IcosahedronGeometry(0.12, 1), at(0.05, 0.03, 0, 1.1, 1, 0.95), wool);
+    h.add(pod([[-0.05, -0.07, 0.07, 0.06], [0.04, -0.085, 0.08, 0.072], [0.17, -0.06, 0.045, 0.052], [0.25, -0.035, 0.015, 0.035]], { n: 2.3, N: 8, M: 12 }),
+        new THREE.Matrix4().makeRotationZ(-0.55).setPosition(0.5 - nx, 0.9 - ny, 0), face);
+    h.add(new THREE.IcosahedronGeometry(0.085, 1), at(0.5 - nx, 0.985 - ny, 0, 1, 0.7, 0.95), wool);
     for (const s of [-1, 1]) {
-        b.add(new THREE.SphereGeometry(0.05, 8, 6), at(0.5, 0.92, s * 0.115, 0.6, 0.45, 1.25), face);
-        b.add(new THREE.SphereGeometry(0.012, 6, 5), at(0.585, 0.905, s * 0.062), '#0f0c0a');
+        h.add(new THREE.SphereGeometry(0.05, 8, 6), at(0.5 - nx, 0.92 - ny, s * 0.115, 0.6, 0.45, 1.25), face);
+        h.add(new THREE.SphereGeometry(0.012, 6, 5), at(0.585 - nx, 0.905 - ny, s * 0.062), '#0f0c0a');
     }
-    for (const [x, z] of [[0.26, 0.12], [0.29, -0.12], [-0.28, 0.13], [-0.25, -0.13]]) {
-        b.add(new THREE.CylinderGeometry(0.048, 0.028, 0.4, 8), at(x, 0.27, z), leg);
-        b.add(new THREE.CylinderGeometry(0.026, 0.036, 0.08, 8), at(x, 0.04, z), '#1d1815');
-    }
-    entry = { geo: b.build(), legColor: leg, armColor: wool, handColor: wool, animal: true };
+    // Legs hang from the hip and from the knee along -Y.
+    const up = new Builder(), lo = new Builder();
+    up.add(new THREE.SphereGeometry(0.052, 8, 6), at(0, 0, 0), leg);
+    up.add(new THREE.CylinderGeometry(0.05, 0.034, SHEEP_UPPER, 8), at(0, -SHEEP_UPPER / 2, 0), leg);
+    lo.add(new THREE.SphereGeometry(0.034, 8, 6), at(0, 0, 0), leg);
+    lo.add(new THREE.CylinderGeometry(0.03, 0.026, SHEEP_LOWER - 0.07, 8), at(0, -(SHEEP_LOWER - 0.07) / 2, 0), leg);
+    lo.add(new THREE.CylinderGeometry(0.026, 0.036, 0.07, 8), at(0.006, -SHEEP_LOWER + 0.035, 0), '#1d1815');
+    entry = { geo: b.build(), head: h.build(), upper: up.build(), lower: lo.build(), legColor: leg, armColor: wool, handColor: wool, animal: true };
     pedCache.set(key, entry);
     return entry;
+}
+
+/** Matrices for the parts of a sheep, relative to the point on the ground under it. */
+export function makeSheepPose() {
+    const M = () => new THREE.Matrix4();
+    return { body: M(), head: M(), upper: SHEEP_LEGS.map(M), lower: SHEEP_LEGS.map(M) };
+}
+const _m = new THREE.Matrix4(), _t = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _one = new THREE.Vector3(1, 1, 1);
+const place = (x, y, z, rx, ry, rz) => _m.compose(_v.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz, 'YZX')), _one);
+const ease = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+
+/**
+ * Poses a sheep. u: distance walked in strides (SHEEP_STRIDE), m: 0 standing to 1 trotting, t: time in seconds.
+ * Trotting, the diagonal legs swing together, lifting the hoof on the way forward, and the head nods.
+ * Standing, it grazes a while, then lifts its head and looks around.
+ */
+export function poseSheep(P, u, m, t, id) {
+    const phi = u * Math.PI * 2, idle = 1 - m, seed = hash(id, 31) * 6.28;
+    const graze = idle * ease((Math.sin(t * (0.28 + hash(id, 32) * 0.12) + seed) + 0.15) * 2.2);
+    // The body is lowest when the legs reach furthest, and rocks a little from pair to pair.
+    const bob = m * 0.0125 * (Math.cos(2 * phi) - 1) + idle * Math.sin(t * 1.6 + seed) * 0.004 + graze * 0.01;
+    const pitch = m * 0.025 * Math.sin(2 * phi) - graze * 0.07, roll = m * 0.035 * Math.sin(phi);
+    place(0, 0.55 + bob, 0, roll, 0, pitch);
+    P.body.multiplyMatrices(_m, _t.makeTranslation(0, -0.55, 0));
+
+    const look = idle * (1 - graze) * 0.4 * Math.sin(t * 0.45 + seed * 2) + graze * 0.12 * Math.sin(t * 0.9 + seed);
+    const nod = m * 0.08 * Math.sin(2 * phi + 0.6) - graze * 1.15 + idle * (1 - graze) * 0.06 * Math.sin(t * 0.7 + seed) + graze * 0.05 * Math.sin(t * 6 + seed);
+    P.head.multiplyMatrices(P.body, place(SHEEP_NECK[0], SHEEP_NECK[1], 0, 0, look, nod));
+
+    SHEEP_LEGS.forEach(([x, z, front, off], i) => {
+        const psi = phi + off;
+        // Swinging forward (cos > 0) the knee bends and the hoof clears the ground; the stance leg stays straight.
+        const knee = m * 1.0 * Math.max(0, Math.cos(psi)) ** 1.5;
+        const swing = m * SHEEP_SWING * Math.sin(psi) + knee * 0.35;
+        P.upper[i].multiplyMatrices(P.body, place(x, SHEEP_HIP, z, 0, 0, swing - pitch + (front ? 0 : 0.1) - (front ? graze * 0.08 : 0)));
+        P.lower[i].multiplyMatrices(P.upper[i], place(0, -SHEEP_UPPER, 0, 0, 0, -knee * (front ? 1.1 : 0.9) + (front ? 0 : -0.2)));
+    });
 }
 
 // Limbs hang from their joint along -Y and are white, tinted per instance; gait.js puts them together.

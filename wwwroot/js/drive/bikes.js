@@ -349,3 +349,37 @@ export function addCart(P, L, W, id) {
     P.wheel(cx, W / 2 - 0.05, 0.55, 0.08, false, 3);
     P.wheel(cx, -(W / 2 - 0.05), 0.55, 0.08, false, 3);
 }
+
+// ---------------------------------------------------------------- bicycles
+
+/** A town bicycle and its rider, facing +X (Bicycle, kind 12): a diamond frame, a rack, thin wheels. */
+export function addBicycle(P, paint, id) {
+    const R = 0.34, xw = 0.53;
+    const frame = ['#2f6db3', '#b8322c', '#2d2f33', '#3f8a4e', '#d8d4c8', '#8a5a2b'][id % 6];
+    const bb = [0, 0.3, 0], seat = [-0.17, 0.82, 0], head = [0.36, 0.86, 0], rearHub = [-xw, R, 0], frontHub = [xw, R, 0];
+    P.rod('paint', bb, seat, 0.017, frame);                 // seat tube
+    P.rod('paint', bb, head, 0.02, frame);                  // down tube
+    P.rod('paint', seat, [0.33, 0.78, 0], 0.017, frame);    // top tube
+    for (const s of [-1, 1]) {
+        P.rod('paint', [bb[0], bb[1], s * 0.04], [rearHub[0], rearHub[1], s * 0.05], 0.011, frame);      // chain stays
+        P.rod('paint', [seat[0], seat[1] - 0.05, s * 0.03], [rearHub[0], rearHub[1], s * 0.05], 0.01, frame);   // seat stays
+        P.rod('trim', [head[0] + 0.02, head[1] - 0.08, s * 0.04], [frontHub[0], frontHub[1], s * 0.045], 0.011, STEEL);   // fork
+        P.rod('trim', [-0.62, 0.68, s * 0.09], [rearHub[0], rearHub[1], s * 0.06], 0.007, STEEL);     // rack struts
+    }
+    P.rod('trim', head, [0.32, 1.0, 0], 0.013, STEEL);                                       // stem
+    P.rod('trim', [0.3, 1.0, -0.27], [0.3, 1.0, 0.27], 0.012, STEEL);                        // bars
+    for (const s of [-1, 1]) P.rod('trim', [0.3, 1.0, s * 0.2], [0.3, 1.0, s * 0.29], 0.017, RUBBER);
+    P.rod('trim', seat, [-0.19, 0.9, 0], 0.011, STEEL);
+    P.ball('trim', [-0.2, 0.93, 0], 0.07, DARK, 1.6, 0.4, 0.8);                               // saddle
+    P.box('trim', -0.55, 0.68, 0, 0.32, 0.015, 0.14, DARK, 0.01);                              // rack
+    P.ball('trim', [0, 0.3, 0.05], 0.08, DARK, 1, 1, 0.2);                                     // chainring
+    P.bulb(0, 0.37, 0.92, 0, 0.035, LAMP);
+    P.lamps.brake.push([-0.7, 0.7, 0]);
+    addRider(P, {
+        hip: [-0.2, 0.95], hands: [0.3, 1.0, 0.24], feet: [0.02, 0.3, 0.1], lean: 0.32,
+        shirt: ['#d9c9a3', '#2b4a73', '#7a2f2f', '#3b3b3b', '#4f6b3a', '#c9c2b4'][(id >> 1) % 6],
+        helmet: (id & 3) === 0 ? '#e8e8e8' : null, hat: (id & 3) === 1 ? '#3a3d42' : null
+    });
+    P.wheel(xw, 0, R, 0.035, true, 2);
+    P.wheel(-xw, 0, R, 0.035, false, 2);
+}

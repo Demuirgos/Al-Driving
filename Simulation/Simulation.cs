@@ -33,6 +33,9 @@ public sealed class DriveConfig
     public string? Drill { get; set; }
     /// <summary>One staged situation of the guided drive (see <see cref="Situations"/>). Overrides most options.</summary>
     public string? Situation { get; set; }
+    /// <summary>The examiner asks for manoeuvres (emergency stop, turning round, reversing) and a stretch of independent
+    /// driving during an ordinary drive (never in drills or guided situations). See Simulation.Examiner.cs.</summary>
+    public bool ExaminerTasks { get; set; } = true;
     /// <summary>Guided drive: stage the situation near this place when there is a choice, so the scenery is already built.</summary>
     public Vec2? Near { get; set; }
 }
@@ -213,6 +216,7 @@ public sealed partial class Simulation
     {
         if (Finished) return;
         if (Situation != null && !BeginSituationTick(dt, ref keys, ref axes)) return;
+        if (Autopilot && Situation == null) (keys, axes) = DriveAutopilot(MathUtil.Clamp(dt, 0, MaxStep));
         // For the examiner, a trigger that is pulled is a pedal that is pressed.
         if (axes.Throttle > 0.03) keys |= InputKeys.Up;
         if (axes.Brake > 0.03) keys |= InputKeys.Down;
@@ -232,9 +236,11 @@ public sealed partial class Simulation
         if (pressed.HasFlag(InputKeys.Lights)) { Player.Lights = !Player.Lights; if (!Player.Lights) Player.MainBeam = false; }
         if (pressed.HasFlag(InputKeys.Beam)) { Player.MainBeam = !Player.MainBeam; if (Player.MainBeam) Player.Lights = true; }
         if (pressed.HasFlag(InputKeys.Hazard)) Player.Hazard = !Player.Hazard;
+        UpdateDriverAids(dt, keys, pressed);
         _keys = keys;
         if (Player.Signal == -1) _signalLeftAt = Time;
         if (Player.Signal == 1) _signalRightAt = Time;
+        keys = ObserveGaze(keys, axes);
         JudgeInputs(keys, dt);
 
         UpdatePlayer(dt, keys, pressed, axes);
@@ -250,6 +256,9 @@ public sealed partial class Simulation
         Pedestrians.RemoveAll(p => p.State == PedState.Done && Vec2.Dist(p.Pos, Player.Pos) > 60);
 
         Evaluate(dt);
+        JudgeBreakdown(dt);
+        JudgePlaces(dt);
+        JudgeExam(dt);
         if (Situation != null) { EndSituationTick(dt); return; }
         Direct(dt);
         MaintainTraffic();
@@ -257,6 +266,7 @@ public sealed partial class Simulation
         UpdateGuidance();
         if (ParkTask != ParkKind.None) CheckParking(dt); else CheckArrival();
         CheckDrill();
+        RecordGhost();
     }
 
     // ------------------------------------------------------------------ collisions
@@ -378,7 +388,7 @@ public sealed partial class Simulation
             var (nrm, depth, pt) = c.Value;
             p.Pos += nrm * (depth + 0.02);
             bool fixedObj = IsObstacle(v) || v.Stationed;
-            double mo = fixedObj ? 0 : 1.0 / (v.Heavy ? 9000 : v.Kind == VehicleKind.Scooter ? 220 : v.Kind == VehicleKind.Motorcycle ? 300 : 1250);
+            double mo = fixedObj ? 0 : 1.0 / (v.Heavy ? 9000 : v.Kind == VehicleKind.Bicycle ? 100 : v.Kind == VehicleKind.Scooter ? 220 : v.Kind == VehicleKind.Motorcycle ? 300 : 1250);
             var (imp, rel) = ApplyContact(pt, nrm, v.Heading * v.Speed, mo, 0.22, 0.4);
             DamagePlayer(pt, rel);
             v.Damage.Hit(Vec2.Dot(pt - v.Pos, v.Heading), Vec2.Dot(pt - v.Pos, v.Heading.Right), rel, v.Length, v.Width, Time);
@@ -650,9 +660,11 @@ public sealed partial class Simulation
     /// <summary>Records a fault unless the same code fired within <paramref name="cooldown"/> seconds.</summary>
     private bool Fault(string code, Severity sev, string title, string detail, string lesson, double cooldown = 6)
     {
+        if (ExemptNow(code)) return false;
         if (_lastFault.TryGetValue(code, out var t) && Time - t < cooldown) return false;
         _lastFault[code] = Time;
         AddEvent(new DriveEvent(Time, sev, code, title, detail, lesson));
+        if (sev == Severity.Minor) NoteHabit(code, title, lesson);
         return true;
     }
 
@@ -665,19 +677,6 @@ public sealed partial class Simulation
         Events.Add(e);
         NewEvents.Add(e);
     }
-
-    public int Score
-    {
-        get
-        {
-            int s = 100;
-            foreach (var e in Events)
-                s -= e.Severity switch { Severity.Minor => 3, Severity.Serious => 10, Severity.Eliminatory => 25, _ => 0 };
-            return Math.Max(0, s);
-        }
-    }
-
-    public bool PassedExam => Events.All(e => e.Severity != Severity.Eliminatory) && Score >= 70;
 
     private int NewId() => _nextId++;
 

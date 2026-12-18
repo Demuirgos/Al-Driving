@@ -13,6 +13,9 @@ const DEFAULTS = {
     lights: ['KeyF'],
     beam: ['KeyT'],
     hazard: ['KeyK'],
+    flash: ['KeyY'],
+    fog: ['KeyU'],
+    triangle: ['KeyI'],
     shiftUp: ['KeyR', 'PageUp'],
     shiftDown: ['KeyV', 'PageDown'],
     clutch: ['KeyX'],
@@ -22,7 +25,10 @@ const DEFAULTS = {
     camera: ['KeyC'],
     mute: ['KeyN'],
     lookL: ['KeyJ'],
-    lookR: ['KeyL']
+    lookR: ['KeyL'],
+    mirrorL: ['Digit1'],
+    mirror: ['Digit2'],
+    mirrorR: ['Digit3']
 };
 
 let bindings;

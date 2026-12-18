@@ -475,10 +475,10 @@
 
     /// <summary>Called by the JS render loop every animation frame.</summary>
     [JSInvokable]
-    public byte[]? Tick(double dt, int keys, double steer, double throttle, double brake)
+    public byte[]? Tick(double dt, int keys, double steer, double throttle, double brake, double lookYaw = 0, double lookPitch = 0)
     {
         if (_sim is null || _loading || _screen != Screen.Drive) return null;
-        _sim.Tick(dt, (InputKeys)keys, new DriveAxes(steer, throttle, brake));
+        _sim.Tick(dt, (InputKeys)keys, new DriveAxes(steer, throttle, brake, lookYaw, lookPitch));
         if (Learner)
             foreach (var e in _sim.NewEvents)
             {

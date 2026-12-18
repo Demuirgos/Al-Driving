@@ -82,6 +82,7 @@ public sealed class Edge
     public double Narrow0 = double.NaN, Narrow1 = double.NaN; // single-lane section, distances from A
     public int PriorityFrom = -1;              // travellers leaving this node have priority in the narrow section
     public bool Works;                         // the single-lane section is road works: one lane shut behind cones
+    public bool Flagman;                       // ...and a flagman with a STOP / GO paddle controls it (not the signs)
     public double NarrowLat;                   // where the open lane of the section runs, from the centreline (right of A->B)
     public bool Slip;                          // motorway access road
     public Structure Structure;                // what carries it: the ground, a bridge, a viaduct, or it is in a tunnel
@@ -870,6 +871,7 @@ public sealed partial class City
                 bool shutAB = R(i, j, dir, 89) < 0.5;   // the lane from A to B is the one shut
                 e.NarrowLat = (shutAB ? -1 : 1) * (e.Half - NarrowHalf);
                 e.PriorityFrom = shutAB ? e.B : e.A;
+                e.Flagman = R(i, j, dir, 90) < 0.45;
             }
         }
         if (Course != null) ApplyCourse(e, i, j, dir);
@@ -1183,10 +1185,11 @@ public sealed partial class City
                 if (e.Works)
                 {
                     signs.Add(Place(At(Math.Max(b0 + 2, n0 - 26)), "temp-works", rot));
+                    signs.Add(Place(At(Math.Max(b0 + 5, n0 - 21)), e.Zone == Zone.City ? "speed-30" : "speed-50", rot));
                     signs.Add(Place(At(Math.Max(b0 + 8, n0 - 16)), "temp-narrow", rot));
                 }
                 else signs.Add(Place(At(n0 - 32), "danger-narrow", rot));
-                signs.Add(Place(At(n0 - 7), e.PriorityFrom == from ? "priority-oncoming" : "yield-oncoming", rot));
+                if (!e.Flagman) signs.Add(Place(At(n0 - 7), e.PriorityFrom == from ? "priority-oncoming" : "yield-oncoming", rot));
             }
 
             // Bends on country and mountain roads.
@@ -1227,7 +1230,7 @@ public sealed partial class City
         "speed-100", "speed-120", "danger-children", "pedestrian-crossing", "no-overtaking", "danger-descent", "danger-animals",
         "danger-narrow", "priority-oncoming", "yield-oncoming", "danger-bend-right", "danger-bend-left", "danger-roundabout", "yield",
         "roundabout-mandatory", "stop", "priority-road", "danger-priority-right", "danger-level-crossing-barrier",
-        "temp-works", "temp-narrow"
+        "temp-works", "temp-narrow", "speed-50"
     };
 
     private static SignPlacement Place(Vec2 p, string code, double rot) => new(p.X, p.Y, code, rot);

@@ -3,6 +3,7 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 @inject ProgressService Progress
+@inject GhostStore Ghosts
 @inject LocalizationService Localization
 
 <PageTitle>@(_drill is null ? T("Live drive") : Localization.Format("{0} drill", T(_drill.Title))) — ElDriving</PageTitle>
@@ -41,6 +42,13 @@
                         @foreach (var st in _drill.Steps) { <li>@T(st)</li> }
                     </ol>
                     <VehicleSelect Label="Training vehicle" @bind-Value="_carModel" @bind-Gearbox="_gearbox" AllowHeavy="_drill.Parking == 0" />
+                    @if (_ghost is not null)
+                    {
+                        <label class="check ghost-race">
+                            <input type="checkbox" @bind="_raceGhost" />
+                            <span>👻 @T("Race your ghost") <span class="muted small">(@Localization.Format("best: {0} stars in {1}", _ghost.Stars, TimeSpan.FromSeconds(_ghost.Seconds).ToString(@"m\:ss")))</span></span>
+                        </label>
+                    }
                     <p class="muted small">
                         @T("The examiner only marks what this drill is about: three stars for no fault on it.")
                         @T("Basic rules (speed, lanes, belt, collisions) still show up as remarks.")
@@ -214,8 +222,16 @@
                 <div class="hud-gps">
                     <div class="gps-icon gps-@_sim.InstructionIcon">@GpsGlyph(_sim.InstructionIcon)</div>
                     <div>
-                        <div class="gps-kicker">@T("Next manoeuvre")</div>
-                        <div class="gps-text">@TranslateInstruction(_sim.Instruction)</div>
+                        @if (_sim.Independent)
+                        {
+                            <div class="gps-kicker">@T("Independent driving")</div>
+                            <div class="gps-text">@Localization.Format("Follow the signs to {0}", T(_sim.LegName))</div>
+                        }
+                        else
+                        {
+                            <div class="gps-kicker">@T("Next manoeuvre")</div>
+                            <div class="gps-text">@TranslateInstruction(_sim.Instruction)</div>
+                        }
                         <div class="gps-sub">
                             @if (_sim.LegsTotal > 1)
                             {
@@ -226,6 +242,11 @@
                         </div>
                     </div>
                 </div>
+
+                @if (_sim.TaskPrompt is { Length: > 0 } prompt)
+                {
+                    <div class="hud-examiner @(prompt == "STOP!" ? "stop" : "")" role="alert">🧑‍🏫 @T(prompt)</div>
+                }
 
                 <div class="hud-street">
                     <SignIcon Code="@($"speed-{_sim.CurrentLimit}")" Size="58" />
@@ -268,6 +289,10 @@
                         <span class="tell lights @(_sim.Player.Lights ? "on" : _sim.Darkness > 0.5 ? "warn" : "")" title="@T("Headlights")">💡</span>
                         @if (_sim.Player.MainBeam) { <span class="tell beam on" title="@T("Main beam headlights")">≣D</span> }
                         @if (_sim.Player.Hazard) { <span class="tell hazard blink" title="@T("Hazard warning lights")">⚠</span> }
+                        @if (_sim.Player.FogLamps) { <span class="tell fog on" title="@T("Fog lamps")">≋D</span> }
+                        @if (_sim.Player.EngineFailed) { <span class="tell engine warn blink" title="@T("Breakdown: the engine has cut out")">⛭</span> }
+                        @if (_sim.Triangle != null) { <span class="tell triangle on" title="@T("Warning triangle")">▲</span> }
+                        @if (_sim.GhostDelta is double gd) { <span class="tell ghost @(gd > 0 ? "warn" : "ok")" title="@T("Ghost run")">👻 @($"{gd:+0.0;-0.0;0.0} s")</span> }
                         @if (_sim.Player.Damage.Total > 0.05)
                         {
                             <span class="tell damage @(_sim.Player.Disabled ? "warn" : "")" title="@T("Damage")">🔧 @($"{Math.Min(100, _sim.Player.Damage.Total * 100):0}%")</span>
@@ -301,7 +326,7 @@
                             <div class="toast sev-@t.Event.Severity.ToString().ToLowerInvariant()">
                                 <div class="toast-title">@SeverityIcon(t.Event.Severity) @T(t.Event.Title)</div>
                                 <div class="toast-detail">@T(t.Event.Detail)</div>
-                                @if (Simulation.ArticleOf(t.Event.Code) is { } ta)
+                                @if (Simulation.ArticleFor(t.Event.Code) is { } ta)
                                 {
                                     <div class="toast-law">📖 Décret 2-10-420, @ta</div>
                                 }
@@ -323,6 +348,9 @@
                         <button data-key="lights" class="small-btn" aria-label="@T("Headlights")">💡</button>
                         <button data-key="beam" class="small-btn" aria-label="@T("Main beam headlights")">≣D</button>
                         <button data-key="hazard" class="small-btn" aria-label="@T("Hazard warning lights")">⚠</button>
+                        <button data-key="flash" class="small-btn" aria-label="@T("Headlight flash")">☀</button>
+                        <button data-key="fog" class="small-btn" aria-label="@T("Fog lamps")">≋</button>
+                        <button data-key="triangle" class="small-btn" aria-label="@T("Warning triangle")">▲</button>
                         <button data-key="sigR" class="small-btn" aria-label="@T("Right indicator")">⇨</button>
                     </Switches>
                     <Gears>
@@ -390,10 +418,11 @@
             @if (_sim is not null)
             {
                 var finished = _sim.Finished;
-                var passed = finished && _sim.PassedExam;
+                var verdict = _sim.Verdict;
+                var passed = verdict.Passed;
                 <div class="report-head @(passed ? "pass" : "fail")">
-                    <div class="score-ring" style="--p:@_sim.Score">
-                        <span>@_sim.Score</span>
+                    <div class="score-ring" style="--p:@verdict.Score">
+                        <span>@verdict.Score</span>
                     </div>
                     <div>
                         <h1>@(passed ? T("Passed") : finished ? T("Not passed") : T("Drive ended early"))</h1>
@@ -404,12 +433,19 @@
                                 Count(Severity.Pass), _sim.DistanceDriven.ToString("0"), FormatTime(_sim.Time))
                         </p>
                         <p class="muted small">
-                            @T("To pass: reach the destination with no eliminatory fault and a score of at least 70.")
+                            @T("To pass: reach the destination with no eliminatory fault, no line of the grid with two serious faults, and a score of at least 70.")
+                            @Localization.Format("Minor faults cost nothing up to one per 1.5 km driven: {0} here.", verdict.MinorAllowance)
                             @Localization.Format("City seed {0} · {1}, {2}, from {3} · weather: {4}.",
                                 _sim.Config.Seed, T(Simulation.DayNames[_sim.StartDay]),
                                 T(_sim.Season.ToString().ToLowerInvariant()), ClockText(_sim.StartHour),
                                 T(Simulation.WeatherLabel((WeatherKind)_sim.Config.Weather)))
                         </p>
+                        @if (finished && !passed)
+                        {
+                            <ul class="verdict-reasons small">
+                                @foreach (var why in VerdictReasons(verdict)) { <li>@why</li> }
+                            </ul>
+                        }
                     </div>
                 </div>
 
@@ -443,11 +479,12 @@
 
                 <h2>@T("Examiner's grid")</h2>
                 <div class="grid-competence">
-                    @foreach (var c in Grid())
+                    @foreach (var c in verdict.Grid)
                     {
-                        <div class="comp-row comp-@c.Rating.ToLowerInvariant().Replace(" ", "-")">
+                        var rating = Simulation.RatingLabel(c.Rating);
+                        <div class="comp-row comp-@rating.ToLowerInvariant().Replace(" ", "-")">
                             <div class="comp-name">@T(CompetenceLabel(c.Competence))</div>
-                            <div class="comp-rating">@T(c.Rating)</div>
+                            <div class="comp-rating">@T(rating)</div>
                             <div class="comp-detail small">
                                 @if (c.Faults.Count == 0 && c.Passes == 0) { <span class="muted">@(c.Competence == Competence.Observation && !_sim.Stats.ObservationJudged ? T("Not assessed: drive in the driver's seat view so the examiner can see your head checks.") : T("Nothing to note."))</span> }
                                 else
@@ -476,6 +513,36 @@
                     <div class="stat @(st.MinTimeGap < 1 ? "bad" : "")"><div class="stat-v">@(st.MinTimeGap < 99 ? st.MinTimeGap.ToString("0.0") + " s" : "—")</div><div class="stat-k">@T("shortest time gap to the car in front")</div></div>
                     <div class="stat @(st.LaneRms > 0.5 ? "bad" : "")"><div class="stat-v">@(st.LatSamples > 0 ? (st.LaneRms * 100).ToString("0") + " cm" : "—")</div><div class="stat-k">@T("average drift from the lane centre")</div></div>
                     <div class="stat"><div class="stat-v">@st.Overtakes</div><div class="stat-k">@T("vehicles overtaken")</div></div>
+                    @{ var ex = _sim.Exam; }
+                    <div class="stat @(st.ObservationJudged && ex.MirrorChecksDone < ex.MirrorChecksDue ? "bad" : "")"><div class="stat-v">@(st.ObservationJudged ? $"{ex.MirrorChecksDone} / {ex.MirrorChecksDue}" : "—")</div><div class="stat-k">@Localization.Format("mirror checks when they were needed · {0} glances", ex.GlancesInterior + ex.GlancesLeft + ex.GlancesRight)</div></div>
+                    <div class="stat @(ex.SlowReactions > 0 ? "bad" : "")"><div class="stat-v">@(ex.Hazards - ex.Anticipated > 0 ? ex.ReactionMean.ToString("0.0") + " s" : "—")</div><div class="stat-k">@Localization.Format("average reaction to hazards · {0} hazards, {1} anticipated, slowest {2} s", ex.Hazards, ex.Anticipated, ex.ReactionWorst.ToString("0.0"))</div></div>
+                    @if (ex.HillStarts > 0)
+                    {
+                        <div class="stat @(ex.CleanHillStarts < ex.HillStarts ? "bad" : "")"><div class="stat-v">@ex.CleanHillStarts / @ex.HillStarts</div><div class="stat-k">@T("hill starts without rolling back or stalling")</div></div>
+                    }
+                    @if (ex.TasksGiven > 0)
+                    {
+                        <div class="stat @(ex.TasksDone < ex.TasksGiven ? "bad" : "")"><div class="stat-v">@ex.TasksDone / @ex.TasksGiven</div><div class="stat-k">@T("examiner's manoeuvres done well")</div></div>
+                    }
+                    @if (ex.EmergencyReaction >= 0)
+                    {
+                        <div class="stat"><div class="stat-v">@ex.EmergencyReaction.ToString("0.00") s</div><div class="stat-k">@Localization.Format("emergency stop: reaction · stopped in {0} m", ex.EmergencyDistance.ToString("0.0"))</div></div>
+                    }
+                    @if (ex.IndependentDistance > 0)
+                    {
+                        <div class="stat"><div class="stat-v">@ex.IndependentDistance.ToString("0") m</div><div class="stat-k">@Localization.Format("independent driving · {0} turns off the route", ex.WrongTurns)</div></div>
+                    }
+                </div>
+
+                <h2>@T("Replay")</h2>
+                <div class="replay-panel">
+                    <canvas class="replay-canvas" @ref="_replayCanvas" aria-label="@T("Top-down replay of your drive")"></canvas>
+                    <div class="replay-controls row gap">
+                        <button class="btn btn-small" @onclick="ReplayToggle">@(_replayPlaying ? T("Pause") : T("Play"))</button>
+                        <input type="range" class="replay-scrub" min="0" max="1000" value="@_replayPos" @oninput="ReplayScrub" aria-label="@T("Replay position")" />
+                        <span class="muted small replay-clock">@FormatTime(_replayTime)</span>
+                    </div>
+                    <p class="muted small">@T("Click a fault in the timeline to see the moment it happened.")</p>
                 </div>
 
                 <h2>@T("By lesson")</h2>
@@ -498,12 +565,12 @@
                 <div class="timeline">
                     @foreach (var e in _sim.Events)
                     {
-                        <div class="tl-item sev-@e.Severity.ToString().ToLowerInvariant()">
+                        <div class="tl-item sev-@e.Severity.ToString().ToLowerInvariant() tl-seek" @onclick="() => ReplaySeek(e.Time)">
                             <div class="tl-time">@FormatTime(e.Time)</div>
                             <div class="tl-body">
                                 <div class="tl-title">@SeverityIcon(e.Severity) @T(e.Title) <span class="pill small">@T(SeverityLabel(e.Severity))</span></div>
                                 <div class="tl-detail">@T(e.Detail)</div>
-                                @if (Simulation.ArticleOf(e.Code) is { } la)
+                                @if (Simulation.ArticleFor(e.Code) is { } la)
                                 {
                                     <div class="tl-law small muted">📖 Décret 2-10-420, @la</div>
                                 }
@@ -536,6 +603,9 @@
     /// <summary>Practice mode: drive?drill=ID.</summary>
     [SupplyParameterFromQuery(Name = "drill")] public string? DrillId { get; set; }
     private Drill? _drill;
+    private GhostRun? _ghost;
+    private bool _raceGhost;
+    private bool RacingGhost => _drill is not null && _raceGhost && _ghost is not null;
     private string? _shownDrill;
     private bool _paramsSeen;
     private bool Live => _drill is not null || _live;
@@ -563,6 +633,11 @@
     private ElementReference _fullMapCanvas;
     private ElementReference _fullMapCloseButton;
     private IJSObjectReference? _module;
+    private IJSObjectReference? _replayModule;
+    private ElementReference _replayCanvas;
+    private bool _replayPending, _replayPlaying;
+    private int _replayPos;
+    private double _replayTime;
     private DotNetObjectReference<DrivePage>? _ref;
     private System.Threading.Timer? _hudTimer;
     private readonly List<Toast> _toasts = new();
@@ -580,6 +655,8 @@
         _paramsSeen = true;
         _shownDrill = DrillId;
         _drill = Drills.Get(DrillId);
+        _raceGhost = false;
+        _ghost = _drill is null ? null : await Ghosts.GetAsync(_drill.Id);
         if (_phase == Phase.Driving) await StopLoop();
         _sim = null;
         _phase = Phase.Setup;
@@ -600,6 +677,7 @@
     {
         int seed = int.TryParse(_seedText, out var s) ? s : Random.Shared.Next(1, 99999);
         _seedText = "";
+        if (RacingGhost) seed = _ghost!.Seed;   // the ghost's course
         await Launch(seed);
     }
 
@@ -613,6 +691,7 @@
             Lessons = new HashSet<string>(_selected)
         };
         _sim = new Simulation(config);
+        if (RacingGhost && seed == _ghost!.Seed) _sim.Ghost = _ghost.Samples();
         _toasts.Clear();
         _paused = false; _finishing = false;
         _phase = Phase.Driving;
@@ -628,11 +707,11 @@
 
     /// <summary>Called by the JS render loop every animation frame.</summary>
     [JSInvokable]
-    public byte[]? Tick(double dt, int keys, double steer, double throttle, double brake)
+    public byte[]? Tick(double dt, int keys, double steer, double throttle, double brake, double lookYaw = 0, double lookPitch = 0)
     {
         if (_sim is null || _phase != Phase.Driving) return null;
         if (_sim.Finished) return null;
-        _sim.Tick(dt, (InputKeys)keys, new DriveAxes(steer, throttle, brake));
+        _sim.Tick(dt, (InputKeys)keys, new DriveAxes(steer, throttle, brake, lookYaw, lookPitch));
         foreach (var e in _sim.NewEvents)
         {
             if (e.Code == "arrived") continue;
@@ -703,6 +782,14 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_replayPending && _phase == Phase.Report && _sim is not null && _sim.Drill is null && _ref is not null)
+        {
+            _replayPending = false;
+            _replayModule ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/drive/replay.js");
+            var marks = _sim.Events.Where(e => e.Severity != Severity.Info && e.Code is not ("arrived" or "stage"))
+                .Select(e => new { t = e.Time, sev = e.Severity.ToString().ToLowerInvariant() });
+            await _replayModule.InvokeVoidAsync("load", _replayCanvas, _sim.ReplayBytes(), _ref, marks);
+        }
         if (_module is null) return;
         if (_fullMapCanvasClearPending)
         {
@@ -733,9 +820,15 @@
         if (_sim.Drill is { } drill)
         {
             await Progress.RecordDrillAsync(drill.Id, _sim.DrillStars);
+            // A completed attempt that beats the ghost becomes the new ghost.
+            if (_sim.Events.Any(e => e.Code == "drill-done")
+                && await Ghosts.OfferAsync(drill.Id, _sim.Config.Seed, _sim.DrillStars, _sim.Time, _sim.Player.Model.ToString(), _sim.GhostTrace))
+                _ghost = await Ghosts.GetAsync(drill.Id);
             StateHasChanged();
             return;
         }
+        _replayPending = true;
+        _replayPlaying = false; _replayPos = 0; _replayTime = 0;
         var record = new DriveRecord
         {
             Date = DateTime.Now, Score = _sim.Score, Passed = _sim.Finished && _sim.PassedExam, Seconds = _sim.Time,
@@ -747,6 +840,31 @@
             .Select(e => (e.LessonId, e.Severity == Severity.Pass));
         await Progress.RecordDriveAsync(record, outcomes);
         StateHasChanged();
+    }
+
+    [JSInvokable]
+    public void ReplayProgress(double t, double fraction, bool playing)
+    {
+        _replayTime = t;
+        _replayPos = (int)Math.Round(fraction * 1000);
+        _replayPlaying = playing;
+        StateHasChanged();
+    }
+
+    private async Task ReplayToggle()
+    {
+        if (_replayModule is not null) await _replayModule.InvokeVoidAsync("toggle");
+    }
+
+    private async Task ReplayScrub(ChangeEventArgs e)
+    {
+        if (_replayModule is not null && double.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
+            await _replayModule.InvokeVoidAsync("seekFraction", v / 1000);
+    }
+
+    private async Task ReplaySeek(double t)
+    {
+        if (_replayModule is not null) await _replayModule.InvokeVoidAsync("seek", t);
     }
 
     private async Task StopLoop()
@@ -764,7 +882,7 @@
 
     private async Task Restart(bool newCity)
     {
-        int seed = newCity || _sim is null ? Random.Shared.Next(1, 99999) : _sim.Config.Seed;
+        int seed = RacingGhost ? _ghost!.Seed : newCity || _sim is null ? Random.Shared.Next(1, 99999) : _sim.Config.Seed;
         await Launch(seed);
     }
 
@@ -841,6 +959,24 @@
                 <ol class="drill-steps">@foreach (var st in d.Steps) { <li>@T(st)</li> }</ol>
             </div>
 
+            @if (stars < 3)
+            {
+                var accuracy = Progress.TopicAccuracy(d.Lesson);
+                <section class="card revise-rule">
+                    <div>
+                        <strong>@T("Revise the rule")</strong>
+                        <p class="muted small">
+                            @(accuracy is { } a ? Localization.Format("Your quiz answers on “{0}”: {1}% right.", T(lesson?.Title ?? ""), a) : Localization.Format("You haven't answered many questions on “{0}” yet.", T(lesson?.Title ?? "")))
+                            @T("Knowing the rule cold makes the decision on the road quicker.")
+                        </p>
+                    </div>
+                    <div class="row gap wrap">
+                        <a class="btn btn-primary" href="quiz/@d.Lesson">@T("Take the quiz")</a>
+                        <a class="btn btn-ghost" href="lessons/@d.Lesson">@T("Read the lesson")</a>
+                    </div>
+                </section>
+            }
+
             @if (other.Count > 0)
             {
                 <details class="drill-other">
@@ -902,26 +1038,14 @@
         return T(source);
     }
 
-    private sealed record CompetenceRow(Competence Competence, string Rating, int Passes, List<DriveEvent> Faults);
-
-    /// <summary>One line per competence, rated the way an examiner fills in the grid.</summary>
-    private IEnumerable<CompetenceRow> Grid()
+    /// <summary>Why the test was not passed, in the learner's language.</summary>
+    private IEnumerable<string> VerdictReasons(Verdict v)
     {
-        var evs = _sim!.Events.Where(e => e.Code != "arrived" && e.Code != "stage" && e.Severity != Severity.Info).ToList();
-        foreach (var c in Enum.GetValues<Competence>())
-        {
-            var mine = evs.Where(e => Simulation.CompetenceOf(e.Code) == c).ToList();
-            var faults = mine.Where(e => e.Severity >= Severity.Minor).OrderByDescending(e => e.Severity).ToList();
-            int passes = mine.Count(e => e.Severity == Severity.Pass);
-            int minors = faults.Count(e => e.Severity == Severity.Minor);
-            string rating = faults.Any(e => e.Severity == Severity.Eliminatory) ? "Dangerous"
-                : faults.Any(e => e.Severity == Severity.Serious) ? "Insufficient"
-                : minors >= 3 ? "Needs work"
-                : minors > 0 ? "Acceptable"
-                : c == Competence.Observation && !_sim.Stats.ObservationJudged ? "Not assessed"
-                : passes > 0 ? "Good" : "No remarks";
-            yield return new CompetenceRow(c, rating, passes, faults);
-        }
+        int elim = Count(Severity.Eliminatory);
+        if (elim > 0) yield return Localization.Format("{0} eliminatory fault(s).", elim);
+        foreach (var g in v.Grid.Where(g => g.Rating == Rating.Insufficient))
+            yield return Localization.Format("{0}: two or more serious faults.", T(Simulation.RatingSubject(g.Competence)));
+        if (v.Score < Simulation.PassMark) yield return Localization.Format("A score of {0}, under {1}.", v.Score, Simulation.PassMark);
     }
 
     private static string CompetenceLabel(Competence c) => c switch
@@ -1002,6 +1126,10 @@
     public async ValueTask DisposeAsync()
     {
         await StopLoop();
+        if (_replayModule is not null)
+        {
+            try { await _replayModule.InvokeVoidAsync("dispose"); await _replayModule.DisposeAsync(); } catch (JSDisconnectedException) { }
+        }
         if (_module is not null)
         {
             try { await _module.DisposeAsync(); } catch (JSDisconnectedException) { }

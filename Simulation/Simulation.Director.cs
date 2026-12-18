@@ -5,7 +5,8 @@ public enum ScenarioType
     CrossStop, CrossYield, PriorityRight, FromLeft, MinorWaits, LightCross,
     Pedestrian, ObstacleMine, ObstacleTheirs, Emergency, LeadBrake,
     Roundabout, SlowVehicle, Animals, NarrowUphill, NarrowDownhill,
-    RedRunner, Jaywalker, CutIn
+    RedRunner, Jaywalker, CutIn,
+    Breakdown, Cyclist, PedestrianGroup
 }
 
 public sealed class ActiveScenario
@@ -50,6 +51,9 @@ public sealed partial class Simulation
         [ScenarioType.RedRunner] = new[] { "priorities", "signs" },
         [ScenarioType.Jaywalker] = new[] { "vulnerable" },
         [ScenarioType.CutIn] = new[] { "sharing", "speed" },
+        [ScenarioType.Breakdown] = new[] { "emergency" },
+        [ScenarioType.Cyclist] = new[] { "vulnerable" },
+        [ScenarioType.PedestrianGroup] = new[] { "vulnerable", "country" },
     };
 
     public ActiveScenario? Scenario => _scenario;
@@ -76,6 +80,7 @@ public sealed partial class Simulation
         AddIntersectionOptions(options);
         AddRoadOptions(options);
         AddCountryOptions(options);
+        AddMoreOptions(options);
         if (options.Count == 0) return;
 
         // Prefer the situation that has been tested least so far.
@@ -749,6 +754,8 @@ public sealed partial class Simulation
                 }
                 break;
         }
+
+        if (sc.Type >= ScenarioType.Breakdown) done = UpdateMoreScenario(sc);
 
         // Keep the pedestrian trigger in step with the player's speed.
         if (sc.Ped is { State: PedState.Waiting }) sc.Ped.TriggerDistance = Math.Max(13, Player.Speed * 2.6 + 6);

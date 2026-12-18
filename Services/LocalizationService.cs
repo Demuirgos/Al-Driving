@@ -128,7 +128,7 @@ public sealed class LocalizationService(IJSRuntime js)
             return translation;
         return LocalizationUiCatalog.Translate(CurrentLanguage, source) ?? LocalizationGuided.Translate(CurrentLanguage, source)
             ?? LocalizationStudy.Translate(CurrentLanguage, source) ?? LocalizationFeatures.Translate(CurrentLanguage, source)
-            ?? LocalizationDrive.Translate(CurrentLanguage, source)
+            ?? LocalizationExaminer.Translate(CurrentLanguage, source, Translate) ?? LocalizationDrive.Translate(CurrentLanguage, source)
             ?? ContentText.Translate(CurrentLanguage, source) ?? source;
     }
 

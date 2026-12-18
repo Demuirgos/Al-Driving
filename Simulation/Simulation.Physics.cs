@@ -142,6 +142,7 @@ public sealed partial class Simulation
 
         // With a clutch pedal the revs belong to the engine's own inertia (see ClutchForce); otherwise they follow the wheels.
         if (p.Transmission == Transmission.Clutch) { RestartEngine(p, keys); return; }
+        if (p.EngineFailed) { p.Rpm = 0; return; }
         double wheel = p.Gear == 0 ? 0 : RpmIn(prof, p.Gear, p.U);
         double target;
         if (prof.Cvt && p.Gear > 0) target = prof.IdleRpm + (p.Throttle > 0.05 ? prof.RedlineRpm * (0.25 + 0.3 * p.Throttle) : 0) + wheel * 0.2;
@@ -157,6 +158,7 @@ public sealed partial class Simulation
 
     private static void RestartEngine(PlayerCar p, InputKeys keys)
     {
+        if (p.EngineFailed) { p.Stalled = true; p.Rpm = 0; return; }
         if (p.Stalled && (p.Gear == 0 || p.ClutchPedal > 0.8) && keys.HasFlag(InputKeys.Up)) { p.Stalled = false; p.Rpm = p.Profile.IdleRpm * 1.2; }
     }
 
@@ -238,7 +240,7 @@ public sealed partial class Simulation
     {
         var prof = p.Profile;
         double u = p.U, damage = 1 - 0.55 * p.Damage.Front;   // a crumpled front (radiator, engine mounts) costs power
-        if (p.Disabled) return 0;
+        if (p.Disabled || p.EngineFailed) return 0;
         // A motorcycle has no reverse: the rider walks it back.
         if (p.Gear < 0 && (prof.TwoWheeler || p.Transmission != Transmission.Clutch))
             return u > -prof.ReverseTop ? -p.Throttle * p.Mass * (prof.TwoWheeler ? 1.0 : prof.Heavy ? 1.4 : 2.2) * (1 - Math.Max(0, -u) / prof.ReverseTop * 0.6) : 0;
@@ -485,7 +487,7 @@ public sealed partial class Simulation
             Note(ref _neutralNoted, "neutral", "You are in neutral", p.Transmission == Transmission.Clutch
                 ? "Press the clutch (X), change up into first (R), then let the clutch up slowly while you accelerate gently."
                 : "Change up into first gear (R) to move off. Change down with V.");
-        if (p.Stalled)
+        if (p.Stalled && !p.EngineFailed)
             Note(ref _stallNoted, "stalled", "The engine has stalled",
                 "Press the clutch (X) and accelerate to restart it. Let the clutch up more slowly, with a little more throttle.");
         else _stallNoted &= p.Rpm < p.Profile.IdleRpm * 2;
