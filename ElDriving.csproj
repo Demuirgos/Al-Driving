@@ -8,6 +8,8 @@
     <!-- Optimised even in a Debug build: the simulation runs interpreted in the browser, and unoptimised code shows. -->
     <Optimize>true</Optimize>
     <ServiceWorkerAssetsManifest>service-worker-assets.js</ServiceWorkerAssetsManifest>
+    <!-- The examiner's tests are a project of their own (tests/ElDriving.Tests). -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>

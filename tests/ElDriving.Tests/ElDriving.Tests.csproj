@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The examiner's tests. The simulation has no dependency on the rest of the app, so its sources are compiled here
+    directly (a WebAssembly project cannot be referenced from a test project).
+    Run: dotnet test tests/ElDriving.Tests
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <Optimize>true</Optimize>
+    <RootNamespace>ElDriving.Tests</RootNamespace>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\Simulation\**\*.cs" Link="Simulation\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!--
+    The study side's pure logic (StudyTests.cs): the course search, the content it searches and the daily-goal streak.
+    The content files are embedded under the names the app gives them, so ContentText reads them the same way.
+  -->
+  <ItemGroup>
+    <Compile Include="..\..\Data\*.cs" Link="Data\%(Filename)%(Extension)" />
+    <Compile Include="..\..\Services\SearchIndex.cs" Link="Services\SearchIndex.cs" />
+    <Compile Include="..\..\Services\StudyStreak.cs" Link="Services\StudyStreak.cs" />
+    <EmbeddedResource Include="..\..\Data\Content\*.txt" LogicalName="Content.%(Filename)%(Extension)" WithCulture="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <Using Include="Xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>
