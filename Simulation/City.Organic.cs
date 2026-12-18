@@ -289,7 +289,6 @@ public sealed partial class City
             n.LightOffset = R(si, sj, 133, k) * LightCycle;
             o.JointId[k] = id; o.Nodes.Add(n);
         }
-        bool Inside(Vec2 local, Func<StreetNet.Block, bool> f) => net.Blocks.Any(b => f(b) && net.Inside(b, local));
         o.Hub = o.JointId[net.Hub];
         // Roads.
         int line = 0;

@@ -653,7 +653,7 @@ Your steering goes light in deep standing water. You…|La direction devient lé
 In thick fog, which lights should you NOT use?|Dans un brouillard épais, quels feux ne faut-il PAS utiliser ?|في ضباب كثيف، أي أضواء لا يجب استعمالها؟
 +Main beam|Les feux de route|أضواء الطريق
 -Dipped headlights|Les feux de croisement|أضواء التقابل
--Fog lamps|Les antibrouillards|أضواء الضباب
+-Fog lights|Les antibrouillards|أضواء الضباب
 -Rear lights|Les feux arrière|الأضواء الخلفية
 !Main beam reflects off the fog and blinds you.|Les feux de route se réfléchissent sur le brouillard et vous aveuglent.|ترتد أضواء الطريق عن الضباب وتبهرك.
 
