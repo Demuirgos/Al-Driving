@@ -58,6 +58,10 @@ public sealed class PlayerNav
 public sealed partial class Simulation
 {
     public City City { get; }
+    /// <summary>How the plan is bent into the world the learner sees.</summary>
+    public Warp Warp { get; private set; }
+    /// <summary>For a renderer that draws the plan as it is (the 2D map): no bends to steer.</summary>
+    public void FlattenWorld() => Warp = Warp.Flat;
     public DriveConfig Config { get; }
     public double Time { get; private set; }
     public PlayerCar Player { get; } = new();
@@ -108,6 +112,7 @@ public sealed partial class Simulation
         if (Player.Transmission != Transmission.Automatic) Player.Gear = 0;   // a manual starts in neutral
         _rng = new Random(config.Seed * 7919 + 13);
         City = city ?? (Drill is null ? new City(config.Seed) : new City(config.Seed, Course.For(Drill, reversed: _rng.Next(2) == 1)));
+        Warp = new Warp(City.Seed);
         InitWeather();
         SetupTrip();
         City.UpdateStreaming(Player.Pos);
@@ -132,8 +137,10 @@ public sealed partial class Simulation
         if (Drill != null) { SetupDrillTrip(); return; }
         if (Situation != null) { SetupSituation(); return; }
         // Start on a two-way street in the big city (Dar Lbida, the super-cell at the origin).
-        bool Usable(Edge e) => e.Zone == Zone.City && e.OneWay == 0 && !e.School && !e.Boulevard
+        bool Usable(Edge e) => Ends(e) && e.OneWay == 0 && !e.School && !e.Boulevard
                                && !City.Nodes[e.A].Roundabout && !City.Nodes[e.B].Roundabout;
+        // A trip ends in an ordinary street, where one can stop.
+        bool Ends(Edge e) => e.Street && e.Structure == Structure.None && !City.Nodes[e.A].Crossing && !City.Nodes[e.B].Crossing;
         // The tour begins in the north of the city, near the motorway that leaves it eastwards.
         var candidates = StreetsIn(5, 2, 19, Config.Tour ? 7 : 21, Usable);
         var start = candidates[_rng.Next(candidates.Count)];
@@ -143,15 +150,18 @@ public sealed partial class Simulation
         {
             // Motorway A1 → the medium city to the east → a country roundabout → the mountain village at the pass
             // → the destination in the market town to the south-west.
-            Waypoints.AddRange(new[] { City.NodeId(28, 12), City.NodeId(40, 8), City.NodeId(36, 20), City.NodeId(36, 36) });
-            var townStreets = StreetsIn(9, 33, 15, 39, e => e.Zone == Zone.City && !City.Nodes[e.A].Roundabout && !City.Nodes[e.B].Roundabout);
+            Waypoints.AddRange(new[] { City.NodeId(28, 12), City.TownHeart(1, 0, 40, 8), City.NodeId(36, 20), City.NodeId(36, 36) });
+            var townStreets = StreetsIn(9, 33, 15, 39, e => Ends(e) && !City.Nodes[e.A].Roundabout && !City.Nodes[e.B].Roundabout);
             dest = townStreets[_rng.Next(townStreets.Count)];
         }
         else
         {
-            dest = StreetsIn(1, 1, 22, 22, e => e.Id != start.Id && e.Zone == Zone.City && !City.Nodes[e.A].Roundabout && !City.Nodes[e.B].Roundabout)
+            dest = StreetsIn(1, 1, 22, 22, e => e.Id != start.Id && Ends(e) && !City.Nodes[e.A].Roundabout && !City.Nodes[e.B].Roundabout)
                 .OrderByDescending(e => Math.Min(1400, Vec2.Dist((City.Nodes[e.A].Pos + City.Nodes[e.B].Pos) * 0.5, startMid)) + _rng.NextDouble() * 250)
                 .First();
+            // By way of the tunnel or the expressway.
+            var sights = City.Sights();
+            if (sights.Count > 0) Waypoints.Add(sights[_rng.Next(sights.Count)]);
         }
 
         DestEdge = dest.Id;
@@ -161,7 +171,7 @@ public sealed partial class Simulation
 
         // The trip ends with a parking task near the destination.
         if (Config.Tour) SetupParking(dest, 9, 33, 15, 39);
-        else { var (di, dj) = City.NodeIJ(dest.A); SetupParking(dest, di - 4, dj - 4, di + 4, dj + 4); }
+        else { var (di, dj) = (City.Nodes[dest.A].I, City.Nodes[dest.A].J); SetupParking(dest, di - 4, dj - 4, di + 4, dj + 4); }
 
         LegsTotal = Waypoints.Count + 1;
 
@@ -180,6 +190,8 @@ public sealed partial class Simulation
     {
         var n = City.Nodes[node];
         if (n.Zone == Zone.Motorway) return "Motorway";
+        if (n.Buried) return "Tunnel";
+        if (n.ZH > n.Z) return "Expressway";
         if (n.Roundabout && n.Zone != Zone.City) return "Country roundabout";
         string name = City.SettlementName(n.I, n.J);
         return n.Settlement switch
@@ -194,6 +206,9 @@ public sealed partial class Simulation
 
     // ------------------------------------------------------------------ tick
 
+    public const double MaxStep = 0.1;
+    private double _frameTime = 1 / 60.0;   // a smoothed frame, s: how much traffic this device can take
+
     public void Tick(double dt, InputKeys keys, DriveAxes axes = default)
     {
         if (Finished) return;
@@ -201,7 +216,9 @@ public sealed partial class Simulation
         // For the examiner, a trigger that is pulled is a pedal that is pressed.
         if (axes.Throttle > 0.03) keys |= InputKeys.Up;
         if (axes.Brake > 0.03) keys |= InputKeys.Down;
-        dt = MathUtil.Clamp(dt, 0, 0.05);
+        // Slow frames take bigger steps (the car's physics splits them up itself): the world keeps real time.
+        dt = MathUtil.Clamp(dt, 0, MaxStep);
+        _frameTime += (dt - _frameTime) * 0.02;
         Time += dt;
         NewEvents.Clear();
         UpdateWeather(dt);
@@ -212,7 +229,9 @@ public sealed partial class Simulation
         if (pressed.HasFlag(InputKeys.SignalLeft)) Player.Signal = Player.Signal == -1 ? 0 : -1;
         if (pressed.HasFlag(InputKeys.SignalRight)) Player.Signal = Player.Signal == 1 ? 0 : 1;
         if (pressed.HasFlag(InputKeys.Seatbelt)) Player.Belt = !Player.Belt;
-        if (pressed.HasFlag(InputKeys.Lights)) Player.Lights = !Player.Lights;
+        if (pressed.HasFlag(InputKeys.Lights)) { Player.Lights = !Player.Lights; if (!Player.Lights) Player.MainBeam = false; }
+        if (pressed.HasFlag(InputKeys.Beam)) { Player.MainBeam = !Player.MainBeam; if (Player.MainBeam) Player.Lights = true; }
+        if (pressed.HasFlag(InputKeys.Hazard)) Player.Hazard = !Player.Hazard;
         _keys = keys;
         if (Player.Signal == -1) _signalLeftAt = Time;
         if (Player.Signal == 1) _signalRightAt = Time;
@@ -221,9 +240,11 @@ public sealed partial class Simulation
         UpdatePlayer(dt, keys, pressed, axes);
         UpdateNav(initial: false);
         City.UpdateStreaming(Player.Pos);
+        City.Pregrow(Player.Pos, 4);   // the next grown town, a little each frame
+        UpdateLines(dt);
 
         UpdatePedestrians(dt);
-        foreach (var v in Vehicles) UpdateVehicle(v, dt);
+        UpdateVehicles(dt);
         CheckAiCrashes();
         Vehicles.RemoveAll(v => v.Done);
         Pedestrians.RemoveAll(p => p.State == PedState.Done && Vec2.Dist(p.Pos, Player.Pos) > 60);
@@ -232,6 +253,7 @@ public sealed partial class Simulation
         if (Situation != null) { EndSituationTick(dt); return; }
         Direct(dt);
         MaintainTraffic();
+        UpdatePolice(dt);
         UpdateGuidance();
         if (ParkTask != ParkKind.None) CheckParking(dt); else CheckArrival();
         CheckDrill();
@@ -314,6 +336,8 @@ public sealed partial class Simulation
                 bool island = cl.NodeId >= 0 && City.Nodes[cl.NodeId].Roundabout;
                 var (title, detail) = island
                     ? ("Hit the roundabout's central island", "Drive round the ring at a moderate speed, keeping the island on your left.")
+                    : cl.Works
+                        ? ("Drove into the road works", "Cones and barriers close that lane. Slow down when the yellow signs announce works, and pass them in the lane left open.")
                     : cl.Median
                         ? ("Hit the central reservation", "The median separates the two directions: never cross it. Turn at a junction or a roundabout.")
                     : z == Zone.City
@@ -350,10 +374,10 @@ public sealed partial class Simulation
         {
             if (v.Done || Vec2.Dist(v.Pos, p.Pos) > (v.Length + p.Length) / 2 + 2) continue;
             var c = BoxContact(p.Pos, p.Heading, p.Length, p.Width, v.Pos, v.Heading, v.Length, v.Width);
-            if (c == null) continue;
+            if (c == null || Apart(p, v)) continue;
             var (nrm, depth, pt) = c.Value;
             p.Pos += nrm * (depth + 0.02);
-            bool fixedObj = IsObstacle(v) || v.Kind == VehicleKind.Parked;
+            bool fixedObj = IsObstacle(v) || v.Stationed;
             double mo = fixedObj ? 0 : 1.0 / (v.Heavy ? 9000 : v.Kind == VehicleKind.Scooter ? 220 : v.Kind == VehicleKind.Motorcycle ? 300 : 1250);
             var (imp, rel) = ApplyContact(pt, nrm, v.Heading * v.Speed, mo, 0.22, 0.4);
             DamagePlayer(pt, rel);
@@ -373,6 +397,7 @@ public sealed partial class Simulation
                     fixedObj ? "Collision with a stationary vehicle" : "Collision with another vehicle",
                     "Anticipate, keep your distances and adapt your speed. Any collision ends a real driving test.", "speed", 6);
         }
+        RailCollisions();
     }
 
     /// <summary>Parked cars the learner has hit, and their dents.</summary>
@@ -452,6 +477,7 @@ public sealed partial class Simulation
 
     private void UpdateNav(bool initial)
     {
+        if (initial) City.LearnerAlongX = null;
         var loc = City.Locate(Player.Pos);
         Nav.Surface = loc.Surface;
         var heading = Player.Heading;
@@ -478,6 +504,7 @@ public sealed partial class Simulation
             int exitedNode = Nav.InNode;
             Nav.InNode = -1;
             Nav.Edge = e.Id;
+            City.LearnerAlongX = e.Horizontal;
             Nav.Toward = toward;
             Nav.From = from;
             Nav.TravelDir = e.Dir * sign;
@@ -502,6 +529,7 @@ public sealed partial class Simulation
         if (OnCircuit) FillLap();
         var dest = City.Edges[DestEdge];
         int cur = Nav.Toward, prev = Nav.From;
+        bool Enter(int node) => dest.Allows(node) && !City.Nodes[node].Crossing;   // (no way off a bridge into the street below)
         var full = new List<int> { cur };
         foreach (var w in Waypoints)
         {
@@ -514,8 +542,8 @@ public sealed partial class Simulation
         if (Waypoints.Count > 0)
         {
             var goalsW = new List<int>();
-            if (dest.Allows(dest.A) && _destEntry != dest.B) goalsW.Add(dest.A);
-            if (dest.Allows(dest.B) && _destEntry != dest.A) goalsW.Add(dest.B);
+            if (Enter(dest.A) && _destEntry != dest.B) goalsW.Add(dest.A);
+            if (Enter(dest.B) && _destEntry != dest.A) goalsW.Add(dest.B);
             var last = City.Route(cur, prev, goalsW) ?? City.Route(cur, -1, goalsW);
             if (last != null) for (int k = 1; k < last.Count; k++) full.Add(last[k]);
             Route = full;
@@ -527,8 +555,8 @@ public sealed partial class Simulation
             if (dest.Allows(Nav.From) && Nav.S < destS + 6 && (_destEntry < 0 || Nav.From == _destEntry)) { Route = new List<int>(); return; }
         }
         var goals = new List<int>();
-        if (dest.Allows(dest.A) && _destEntry != dest.B) goals.Add(dest.A);
-        if (dest.Allows(dest.B) && _destEntry != dest.A) goals.Add(dest.B);
+        if (Enter(dest.A) && _destEntry != dest.B) goals.Add(dest.A);
+        if (Enter(dest.B) && _destEntry != dest.A) goals.Add(dest.B);
         // Arriving at a goal node only counts if we then enter the destination edge without a U-turn.
         if (Nav.Edge == DestEdge) goals.Remove(Nav.Toward);
         var r = City.Route(Nav.Toward, Nav.From, goals) ?? City.Route(Nav.Toward, -1, goals);
@@ -656,6 +684,6 @@ public sealed partial class Simulation
     private IEnumerable<IRoadUser> MovingUsers()
     {
         if (!_pilotThinking) yield return Player;   // the autopilot does not wait for itself
-        foreach (var v in Vehicles) if (v.Kind != VehicleKind.Parked) yield return v;
+        foreach (var v in Vehicles) if (v.Kind != VehicleKind.Parked && !v.Stationed) yield return v;
     }
 }

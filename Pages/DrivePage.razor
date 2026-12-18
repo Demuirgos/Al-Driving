@@ -234,6 +234,10 @@
                         {
                             <div class="hud-drill">🎯 @hd.Title@(hd.Reps > 0 ? $" · {Math.Min(_sim.DrillDone, hd.Reps)}/{hd.Reps}" : "")</div>
                         }
+                        @if (_sim.PoliceOrder)
+                        {
+                            <div class="hud-police" role="alert">🚓 @T("Police: pull over")</div>
+                        }
                         <div class="street-name">@_sim.CurrentStreet</div>
                         <div class="muted small">@(FormatTime(_sim.Time)) · 🕘 @Simulation.DayNames[_sim.Weekday][..3] @ClockText(_sim.Hour)
                             <div class="hud-traffic">🚦 @T(Simulation.TrafficLevelNames[_sim.TrafficLevel])@(_sim.TrafficReason is { Length: > 0 } why ? $" · {T(why)}" : "")</div>
@@ -262,6 +266,8 @@
                         <span class="tell @(_sim.Player.Signal == -1 ? "blink" : "")">◀</span>
                         <span class="tell belt @(_sim.Player.Belt ? "ok" : "warn")" title="@T(_sim.Player.Profile.TwoWheeler ? "Helmet" : "Seat belt")">@BeltIcon</span>
                         <span class="tell lights @(_sim.Player.Lights ? "on" : _sim.Darkness > 0.5 ? "warn" : "")" title="@T("Headlights")">💡</span>
+                        @if (_sim.Player.MainBeam) { <span class="tell beam on" title="@T("Main beam headlights")">≣D</span> }
+                        @if (_sim.Player.Hazard) { <span class="tell hazard blink" title="@T("Hazard warning lights")">⚠</span> }
                         @if (_sim.Player.Damage.Total > 0.05)
                         {
                             <span class="tell damage @(_sim.Player.Disabled ? "warn" : "")" title="@T("Damage")">🔧 @($"{Math.Min(100, _sim.Player.Damage.Total * 100):0}%")</span>
@@ -315,6 +321,8 @@
                         <button data-key="sigL" class="small-btn" aria-label="@T("Left indicator")">⇦</button>
                         <button data-key="belt" class="small-btn" aria-label="@T(_sim.Player.Profile.TwoWheeler ? "Helmet" : "Seat belt")">@BeltIcon</button>
                         <button data-key="lights" class="small-btn" aria-label="@T("Headlights")">💡</button>
+                        <button data-key="beam" class="small-btn" aria-label="@T("Main beam headlights")">≣D</button>
+                        <button data-key="hazard" class="small-btn" aria-label="@T("Hazard warning lights")">⚠</button>
                         <button data-key="sigR" class="small-btn" aria-label="@T("Right indicator")">⇨</button>
                     </Switches>
                     <Gears>
@@ -359,11 +367,12 @@
                                 </div>
                                 <button @ref="_fullMapCloseButton" class="btn btn-small" @onclick="CloseFullMap" aria-label="@T("Close map")">@T("Close map")</button>
                             </header>
-                            <canvas @ref="_fullMapCanvas" class="full-map-canvas" aria-label="@T("Full route map")"></canvas>
+                            <canvas @ref="_fullMapCanvas" class="full-map-canvas" data-recentre="@T("Re-centre")" aria-label="@T("Full route map")"></canvas>
                             <div class="full-map-legend">
                                 <span><i class="map-legend-player"></i>@T("You are here")</span>
                                 <span><i class="map-legend-destination"></i>@T("Destination")</span>
                                 <span><i class="map-legend-route"></i>@T("Route")</span>
+                                <span class="full-map-hint">@T("Drag to move · scroll or pinch to zoom · double-click to zoom in")</span>
                             </div>
                         </section>
                     </div>
@@ -418,7 +427,7 @@
                             }
                         </div>
                     }
-                    else if (Progress.Data.QuestionReview.Count > 0)
+                    else if (Progress.DueCount > 0)
                     {
                         <h2>@T("Consolidate the theory")</h2>
                         <p class="muted">@T("You have missed questions waiting for review. Clear them before your next assessment.")</p>
@@ -619,7 +628,7 @@
 
     /// <summary>Called by the JS render loop every animation frame.</summary>
     [JSInvokable]
-    public string? Tick(double dt, int keys, double steer, double throttle, double brake)
+    public byte[]? Tick(double dt, int keys, double steer, double throttle, double brake)
     {
         if (_sim is null || _phase != Phase.Driving) return null;
         if (_sim.Finished) return null;
@@ -635,12 +644,20 @@
             _finishing = true;
             _ = InvokeAsync(FinishAsync);
         }
-        return _sim.FrameJson();
+        return _sim.FrameBytes();
     }
 
     /// <summary>Called by the JS streamer: the roads, buildings and signs of one region of the endless world.</summary>
     [JSInvokable]
-    public string? Region(int ri, int rj) => _sim?.RegionJson(ri, rj);
+    public byte[]? Region(int ri, int rj) => _sim?.RegionBytes(ri, rj);
+
+    /// <summary>The same for the full map: roads, parks and water only, for any region however far away.</summary>
+    [JSInvokable]
+    public byte[]? MapRegion(int ri, int rj) => _sim?.MapBytes(ri, rj);
+
+    /// <summary>The 2D renderer draws the plan as it is, without bends.</summary>
+    [JSInvokable]
+    public void FlattenWorld() => _sim?.FlattenWorld();
 
     [JSInvokable]
     public async Task TogglePause()

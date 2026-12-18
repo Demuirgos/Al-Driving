@@ -5,7 +5,7 @@
 import { THREE, S, NIGHT, hash, canvasTexture } from './core.js';
 import { makeVehicle, poseVehicle, setLamps } from './actors.js';
 import { hideParked } from './world.js';
-import { groundAt } from './terrain.js';
+import { groundBelow as groundAt } from './terrain.js';
 
 // ---------------------------------------------------------------- dents
 
@@ -212,23 +212,26 @@ function beamMesh() {
 }
 
 /** Light cones on the road ahead of every lit vehicle near the camera, and the learner's headlamps. */
-export function updateBeams(playerLights) {
+export function updateBeams(playerLights, mainBeam = false) {
     const B = beamMesh(), night = NIGHT.value;
-    B.spot.intensity = playerLights ? 26 * night : 0;
+    // Main beam reaches much further and a little higher than the dipped beam.
+    B.spot.intensity = playerLights ? (mainBeam ? 48 : 26) * night : 0;
+    B.spot.distance = mainBeam ? 190 : 95;
+    B.spot.target.position.set(30, mainBeam ? -0.4 : -1.6, 0);
     B.im.material.opacity = Math.min(1, night * 1.1) * 0.5;
     if (night < 0.15) { B.im.count = 0; return; }
     let n = 0;
     const c = S.camera.position;
-    const put = v => {
+    const put = (v, far = false) => {
         if (n >= MAX_BEAMS) return;
         const p = v.group.position;
         if ((p.x - c.x) ** 2 + (p.z - c.z) ** 2 > 170 * 170) return;
-        const len = v.L > 6 ? 20 : 17, wid = v.W * 3.6;
+        const len = far ? 34 : v.L > 6 ? 20 : 17, wid = v.W * (far ? 4.4 : 3.6);
         B.local.makeScale(len, 1, wid).setPosition(v.L / 2 - 0.3, 0.05, 0);
         B.m.multiplyMatrices(v.group.matrix, B.local);
         B.im.setMatrixAt(n++, B.m);
     };
-    if (playerLights) put(S.player);
+    if (playerLights) put(S.player, mainBeam);
     for (const v of S.actors.vehicles.values()) if (v.flags & 32) put(v);
     B.im.count = n;
     B.im.instanceMatrix.needsUpdate = true;

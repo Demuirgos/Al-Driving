@@ -19,7 +19,7 @@ public sealed partial class Simulation
         var p = Player;
         var prof = p.Profile;
         PlayerZ = City.HeightAt(p.Pos);
-        PlayerGrade = City.GradeAt(p.Pos, p.Heading);
+        PlayerGrade = City.GradeAt(p.Pos, p.Heading, City.LearnerAlongX);
         ReadSurface(p);
 
         if (p.Fallen) { keys = InputKeys.None; pressed = InputKeys.None; axes = default; }
@@ -37,7 +37,16 @@ public sealed partial class Simulation
         int n = Math.Max(1, (int)Math.Ceiling(dt / 0.008));
         double h = dt / n, slip = 0;
         p.AbsActive = p.EscActive = false;
+        // The car moves in the world as it is seen, where the roads curve; everything else works on the plan (see Warp).
+        (p.Pos, p.Angle) = (Warp.ToWorld(old.Pos), Warp.AngleToWorld(old.Pos, old.Angle));
+        var at = (p.Pos, p.Angle);
         for (int k = 0; k < n; k++) slip = Math.Max(slip, StepCar(p, h, hand));
+        if (at == (p.Pos, p.Angle)) (p.Pos, p.Angle) = (old.Pos, old.Angle);
+        else
+        {
+            var plan = Warp.ToPlan(p.Pos);
+            (p.Pos, p.Angle) = (plan, Warp.AngleToPlan(plan, p.Angle));
+        }
         // A gust of side wind nudges the vehicle across its lane at speed (open roads; see UpdateWeather).
         if (p.U > 8 && GustAcc != 0) p.V += GustAcc * prof.WindFactor * dt * MathUtil.Clamp((p.U - 8) / 14, 0, 1);
         p.Slip += (slip - p.Slip) * Math.Min(1, dt * 8);

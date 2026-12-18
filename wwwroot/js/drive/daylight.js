@@ -6,15 +6,15 @@ import { weatherSky } from './weather.js';
 
 // Keyframes by hour. Between them every colour and number is blended.
 const NIGHT_KEY = {
-    top: '#04070e', mid: '#0a111f', bottom: '#151c2a', sun: '#8ea6d2', sunI: 0.32, hemiSky: '#34405c', hemiGround: '#1c1814', hemiI: 0.34,
+    top: '#04070e', mid: '#0a111f', bottom: '#151c2a', sun: '#8ea6d2', sunI: 0.5, hemiSky: '#48587c', hemiGround: '#2a241e', hemiI: 0.62,
     exposure: 1.3, fog: [70, 620], night: 1
 };
 const KEYS = [
     { h: 0, ...NIGHT_KEY },
     { h: 5.2, ...NIGHT_KEY },
     { h: 6.3, top: '#34528a', mid: '#c39488', bottom: '#f0ac78', sun: '#ffa868', sunI: 1.5, hemiSky: '#b6a6b2', hemiGround: '#6a5440', hemiI: 0.62, exposure: 1.12, fog: [110, 780], night: 0.4 },
-    { h: 8, top: '#3f86d8', mid: '#a6c9ec', bottom: '#ecd9be', sun: '#ffdcaa', sunI: 3.0, hemiSky: '#eceef0', hemiGround: '#b4966e', hemiI: 1.0, exposure: 0.98, fog: [170, 1000], night: 0 },
-    { h: 13, top: '#2f7ad6', mid: '#98c3ee', bottom: '#e6dccb', sun: '#fff2dc', sunI: 3.3, hemiSky: '#eceef0', hemiGround: '#b4966e', hemiI: 1.0, exposure: 0.95, fog: [200, 1100], night: 0 },
+    { h: 8, top: '#3f86d8', mid: '#a6c9ec', bottom: '#ecd9be', sun: '#ffe2b8', sunI: 2.8, hemiSky: '#eef5ff', hemiGround: '#a88f6c', hemiI: 1.25, exposure: 1, fog: [170, 1000], night: 0 },
+    { h: 13, top: '#2f7ad6', mid: '#98c3ee', bottom: '#e6dccb', sun: '#fff0d4', sunI: 2.9, hemiSky: '#eef5ff', hemiGround: '#a88f6c', hemiI: 1.25, exposure: 1, fog: [200, 1100], night: 0 },
     { h: 17.6, top: '#35609e', mid: '#c9a98e', bottom: '#f0b47c', sun: '#ffab5e', sunI: 2.9, hemiSky: '#e6d6d0', hemiGround: '#a07a58', hemiI: 0.85, exposure: 1.05, fog: [150, 950], night: 0 },
     { h: 19.2, top: '#1b2a50', mid: '#77586e', bottom: '#dc845a', sun: '#ff8648', sunI: 1.0, hemiSky: '#8a7c95', hemiGround: '#4a3a30', hemiI: 0.52, exposure: 1.15, fog: [110, 760], night: 0.55 },
     { h: 20.4, ...NIGHT_KEY },

@@ -27,16 +27,35 @@ public sealed class Node
     public NodeControl Control;
     public bool MajorHorizontal;
     public double LightOffset;
-    public double Z;                 // elevation, metres
+    public double Z;                 // elevation of the ground, metres
+    /// <summary>Height of the road that runs along x here, and of the one along y: they differ where one passes over the other.</summary>
+    public double ZH, ZV;
+    /// <summary>The two roads cross at different heights, and have nothing to do with each other.</summary>
+    public bool Crossing;
+    /// <summary>Under the ground, in the middle of a tunnel.</summary>
+    public bool Buried;
+    public double ZOn(bool horizontal) => horizontal ? ZH : ZV;
     public double Box = City.BoxHalf; // half size of the junction box
     public bool Roundabout;
     /// <summary>A curve where a country or mountain road turns: the carriageway follows an arc of radius Box round BendCenter.</summary>
     public bool Bend;
     public Vec2 BendCenter;
+    /// <summary>Radius of the curve (a grown town's curves are of any size and angle).</summary>
+    public double BendRadius = City.BendRadius;
+    public double BendHalf;
+    /// <summary>A junction of a grown town (or a gate into one): its roads come in at any angle.</summary>
+    public bool Org;
+    /// <summary>The neighbours along the road through (the main road) at a junction of a grown town; null on the grid.</summary>
+    public List<int>? Main;
+    /// <summary>Each road's far node and the direction it leaves in (grown towns).</summary>
+    public List<(int to, Vec2 u)> Arms = new();
+    /// <summary>The paved area of a grown town's junction, counter-clockwise.</summary>
+    public Vec2[]? Hull;
     public Zone Zone;
     public Settlement Settlement;    // the settlement this (urban) node belongs to
     public readonly List<int> Edges = new();
-    public int Degree => Edges.Count;
+    /// <summary>The roads that meet here. At a <see cref="Crossing"/> nobody meets anybody: the road just goes on.</summary>
+    public int Degree => Crossing ? 2 : Edges.Count;
     public bool Used => Edges.Count > 0;
 }
 
@@ -62,13 +81,31 @@ public sealed class Edge
     public bool NoOvertake;                    // continuous centre line
     public double Narrow0 = double.NaN, Narrow1 = double.NaN; // single-lane section, distances from A
     public int PriorityFrom = -1;              // travellers leaving this node have priority in the narrow section
+    public bool Works;                         // the single-lane section is road works: one lane shut behind cones
+    public double NarrowLat;                   // where the open lane of the section runs, from the centreline (right of A->B)
     public bool Slip;                          // motorway access road
+    public Structure Structure;                // what carries it: the ground, a bridge, a viaduct, or it is in a tunnel
+    /// <summary>The urban expressway.</summary>
+    public bool Express => Structure == Structure.Viaduct;
+    public bool Tunnel => Structure is Structure.TunnelA or Structure.TunnelB;
+    /// <summary>A street with pavements, where people walk, park and stop.</summary>
+    public bool Street => Zone == Zone.City && !Slip && !Express && !Tunnel;
     public bool HasCrosswalk => !double.IsNaN(CrosswalkS);
     public bool HasNarrow => !double.IsNaN(Narrow0);
     public double LaneOffsetFor => OneWay != 0 ? 0 : LaneOff;
+    /// <summary>The outer lane of this boulevard is a bus lane (art. 88): general traffic keeps to the inner one.</summary>
+    public bool BusLane;
+    /// <summary>A painted cycle lane runs along the right-hand kerb of this one-way street.</summary>
+    public bool CycleLane;
+    /// <summary>The cycle lane's inner edge, from the centreline (the right-hand side of the direction of travel).</summary>
+    public const double CycleLaneEdge = 2.0;
+    /// <summary>Where general traffic drives, from the centreline.</summary>
+    public double DriveOff => BusLane ? LaneOff - City.LaneWidth : LaneOffsetFor;
     public double HalfAt(double s) => HasNarrow && s >= Narrow0 && s <= Narrow1 ? City.NarrowHalf : Half;
+    /// <summary>The middle of the road at s: off-centre past road works.</summary>
+    public double LatAt(double s) => HasNarrow && s >= Narrow0 && s <= Narrow1 ? NarrowLat : 0;
     /// <summary>A town boulevard with two lanes each way and a planted median.</summary>
-    public bool Boulevard => Lanes >= 2 && Zone == Zone.City;
+    public bool Boulevard => Lanes >= 2 && Street;
     /// <summary>Lateral offset (from the centreline) of parked cars' centres: half on the kerb.</summary>
     public double ParkLat => Half + 0.6;
 
@@ -84,11 +121,12 @@ public struct Location
     public double S;     // along edge A->B
     public double Lat;   // signed lateral distance from centerline (positive = right of A->B)
     public bool Median;  // on a central reservation
+    public bool Works;   // in the lane shut for road works (cones, barriers)
 }
 
 public sealed record SignPlacement(double X, double Y, string Code, double Rot, int Node = -1);
 /// <summary>Kind: 0 town building, 1 park, 2 farmhouse, 3 village house.</summary>
-public sealed record Building(double X, double Y, double W, double H, int Color, int Kind, int Floors = 2);
+public sealed record Building(double X, double Y, double W, double H, int Color, int Kind, int Floors = 2, double Angle = 0);
 /// <summary>A car parked half on the pavement, as is common in Moroccan streets. Solid for the player.</summary>
 public sealed record ParkedCar(double X, double Y, double Angle, int Color, int Edge, int Side)
 {
@@ -106,6 +144,8 @@ public sealed class RegionContent
     public readonly List<SignPlacement> Signs = new();
     public readonly List<ParkedCar> Parked = new();
     public readonly List<ParkingLot> Lots = new();
+    /// <summary>The parks of a grown town, as outlines.</summary>
+    public readonly List<Vec2[]> Parks = new();
 }
 
 /// <summary>
@@ -130,6 +170,12 @@ public sealed partial class City
     public const double LightCycle = 27;
     public const double NarrowHalf = 1.9;
     public const double RingIn = 5.0, RingOut = 11.0, RingLane = 8.0;
+    /// <summary>Outer radius of a large roundabout (out in the country, and where a motorway's slip road comes off).</summary>
+    public const double BigRingOut = 21.0;
+    // A roundabout's size is its box: the ring is always one wide lane, its island fills the rest.
+    public static double RingOutOf(Node n) => n.Box;
+    public static double RingInOf(Node n) => n.Box - (RingOut - RingIn);
+    public static double RingLaneOf(Node n) => n.Box - (RingOut - RingLane);
     public const double MotorwayHalf = 9.0, MotorwayLaneOff = 5.85, LaneWidth = 3.5;
     public const double BoulevardHalf = 8.6, BoulevardLaneOff = 6.65, BoulevardMedian = 1.4;
     public const double BendRadius = 11;
@@ -137,7 +183,7 @@ public sealed partial class City
     public const double CornerCut = 6;
     public const int RS = 8;          // region size in blocks
     public const int SC = 3;          // super-cell size in regions
-    private const int Off = 16384;    // grid coordinates are kept within ±16383 (±1180 km)
+    private const int Off = 8192;     // grid coordinates are kept within ±8191 (±590 km): ids from 2^30 up are those of grown towns
 
     public int Seed { get; }
     public NodeTable Nodes { get; }
@@ -225,8 +271,12 @@ public sealed partial class City
             int ti = (int)(H(si, sj, 4, 1) % 3), tj = (int)(H(si, sj, 5, 1) % 3);
             // Big cities never touch: only on even super-cells (any two neighbours differ in parity).
             if (Mod(si, 2) == 0 && Mod(sj, 2) == 0 && r < 0.3) s = new(Settlement.Big, r0i, r0j, r0i + 2, r0j + 2);
+            // Now and then a town that grows becomes a whole city (on the same squares as the big ones, so they never touch).
+            else if (EvenBig(si, sj) || OddBig(si, sj)) s = new(Settlement.Big, r0i, r0j, r0i + 2, r0j + 2);
             else if (r < 0.42) s = new(Settlement.Medium, r0i + ai, r0j + aj, r0i + ai + 1, r0j + aj + 1);
-            else if (r < 0.72) s = new(Settlement.Town, r0i + ti, r0j + tj, r0i + ti, r0j + tj);
+            // A town that grows (City.Organic) spreads over the room of a medium city.
+            else if (r < 0.72) s = GrowsAt(si, sj) ? new(Settlement.Medium, r0i + ai, r0j + aj, r0i + ai + 1, r0j + aj + 1)
+                                                   : new(Settlement.Town, r0i + ti, r0j + tj, r0i + ti, r0j + tj);
             else if (r < 0.93) s = new(Settlement.Village, r0i + ti, r0j + tj, r0i + ti, r0j + tj);
             else s = new(Settlement.None, 0, 0, -1, -1);
         }
@@ -256,7 +306,8 @@ public sealed partial class City
         var s = SettlementForRegion(FloorDiv(i, RS), FloorDiv(j, RS));
         if (s.Kind == Settlement.None) return Settlement.None;
         var (i0, j0, i1, j1) = Footprint(s);
-        return i >= i0 && i <= i1 && j >= j0 && j <= j1 ? s.Kind : Settlement.None;
+        if (i < i0 || i > i1 || j < j0 || j > j1) return Settlement.None;
+        return Grown(FloorDiv(FloorDiv(i, RS), SC), FloorDiv(FloorDiv(j, RS), SC)) || !CutOff(s, i, j, i0, j0, i1, j1) ? s.Kind : Settlement.None;
     }
     public bool IsUrban(int i, int j) => UrbanAt(i, j) != Settlement.None;
 
@@ -279,7 +330,8 @@ public sealed partial class City
         var s = SettlementForRegion(FloorDiv(i, RS), FloorDiv(j, RS));
         if (s.Kind == Settlement.None) return District.Outside;
         var (i0, j0, i1, j1) = Footprint(s);
-        if (i < i0 || i > i1 || j < j0 || j > j1) return District.Outside;
+        if (!IsUrban(i, j)) return District.Outside;
+        if (InGrownSquare(i, j) && OrganicAt(i, j) is { } grown) return GrownDistrict(grown, NodePos(i, j) + new Vec2(Block / 2, Block / 2));
         double ci = (i0 + i1) / 2.0, cj = (j0 + j1) / 2.0, ri = Math.Max(1, (i1 - i0) / 2.0), rj = Math.Max(1, (j1 - j0) / 2.0);
         double di = (i - ci) / ri, dj = (j - cj) / rj, d = Math.Max(Math.Abs(di), Math.Abs(dj));
         int si = FloorDiv(FloorDiv(i, RS), SC), sj = FloorDiv(FloorDiv(j, RS), SC);
@@ -338,6 +390,7 @@ public sealed partial class City
         if ((si == 0 || si == 1) && sj == 0) return false;
         var k = RegionSettlement(ri, rj);
         if (k is Settlement.Big or Settlement.Medium) return false;
+        if (RiverColumn(si) is var river && river != int.MinValue && FloorDiv(river, RS) == ri) return false;   // a river keeps to its valley
         return Noise(ri / 3.3 + 17.1, rj / 3.3 - 4.2, 3) > 0.22;
     }
 
@@ -368,14 +421,15 @@ public sealed partial class City
     public Zone CellZone(int i, int j)
     {
         if (Course != null) return CourseCellZone(i, j);
-        if (IsUrban(i, j) && IsUrban(i + 1, j + 1)) return Zone.City;
+        if (GrownCell(i, j) is { } grown) return grown;
+        if (IsUrban(i, j) && IsUrban(i + 1, j + 1) && IsUrban(i + 1, j) && IsUrban(i, j + 1)) return Zone.City;
         return RegionMountain(FloorDiv(i, RS), FloorDiv(j, RS)) ? Zone.Mountain
              : MotorwayRow(FloorDiv(j, RS)) && Mod(j, RS) is 3 or 4 ? Zone.Motorway : Zone.Rural;
     }
 
     public Zone ZoneAt(Vec2 p) => CellZone((int)Math.Floor(p.X / Block), (int)Math.Floor(p.Y / Block));
 
-    public enum Cat { None, Motorway, Slip, Boulevard, TownMain, Street, RuralMain, RuralEntry, Mountain, Farm }
+    public enum Cat { None, Motorway, Slip, Boulevard, TownMain, Street, RuralMain, RuralEntry, Mountain, Farm, Express }
 
     private bool Winding(int ri, int rj)
         => RegionMountain(ri, rj) && !MotorwayHere(ri, rj) && RegionSettlement(ri, rj) is Settlement.None or Settlement.Village;
@@ -390,27 +444,10 @@ public sealed partial class City
         return Leg(1, r2, 4) || Leg(3, r2, 4) || Leg(5, 4, r6) || Leg(7, 4, r6);
     }
 
-    /// <summary>A vertical link of the regional network cut where a motorway passes (no level crossings on a motorway).</summary>
-    private bool VerticalOmitted(int i, int j)
-    {
-        if (Mod(i, RS) != 4) return false;
-        int baseR = FloorDiv(j - 4, RS);
-        for (int rjm = baseR; rjm <= baseR + 1; rjm++)
-        {
-            int m = rjm * RS + 4;
-            if (j >= m - RS && j < m + RS && MotorwayHere(FloorDiv(i, RS), rjm)) return true;
-        }
-        return false;
-    }
-
     private bool LoopQuadrant(int ri, int rj, int q)
     {
         if (RegionMountain(ri, rj) || RegionSettlement(ri, rj) != Settlement.None || MotorwayHere(ri, rj)) return false;
-        if (R(ri, rj, 30 + q, 5) > 0.45) return false;
-        int ci = ri * RS + 4, top = rj * RS;
-        // Attach only where the regional road really runs.
-        return q < 2 ? !VerticalOmitted(ci, top) && !VerticalOmitted(ci, top + 1)
-                     : !VerticalOmitted(ci, top + 6) && !VerticalOmitted(ci, top + 7);
+        return R(ri, rj, 30 + q, 5) <= 0.45;
     }
 
     private bool InLoop(int ri, int rj, int lx, int ly, int dir)
@@ -431,17 +468,6 @@ public sealed partial class City
     private bool IsBoundary(int i, int j)
         => !IsUrban(i - 1, j) || !IsUrban(i + 1, j) || !IsUrban(i, j - 1) || !IsUrban(i, j + 1);
 
-    private bool Removed(int i, int j, int dir)
-    {
-        // A matching (no two removed streets share a junction), never at the edge of town: the grid stays connected
-        // and every junction keeps at least three streets.
-        bool cand = dir == 0 ? Mod(j, 4) == 0 && Mod(i, 2) == 0 : Mod(j, 4) == 1 && Mod(i, 2) == 1;
-        if (!cand) return false;
-        int bi = i + (dir == 0 ? 1 : 0), bj = j + (dir == 1 ? 1 : 0);
-        if (UrbanAt(i, j) < Settlement.Town || IsBoundary(i, j) || IsBoundary(bi, bj)) return false;
-        return R(i, j, dir, 41) < 0.5;
-    }
-
     private readonly Dictionary<int, Cat> _cat = new();
 
     public Cat EdgeCat(int i, int j, int dir)
@@ -458,6 +484,7 @@ public sealed partial class City
     {
         if (Course != null) return Course.Roads.GetValueOrDefault((i, j, dir), Cat.None);
         int bi = i + (dir == 0 ? 1 : 0), bj = j + (dir == 1 ? 1 : 0);
+        if (InGrownSquare(i, j) && InGrownSquare(bi, bj)) return Cat.None;   // a grown town has roads of its own
         var ua = UrbanAt(i, j); var ub = UrbanAt(bi, bj);
         var za = NodeZone(i, j); var zb = NodeZone(bi, bj);
         bool hLine = dir == 0 && Mod(j, RS) == 4, vLine = dir == 1 && Mod(i, RS) == 4;
@@ -477,7 +504,6 @@ public sealed partial class City
         if (hLine || vLine)
         {
             bool bothUrban = ua != Settlement.None && ub != Settlement.None;
-            if (vLine && !bothUrban && VerticalOmitted(i, j)) return Cat.None;
             if (bothUrban) return ua >= Settlement.Medium ? Cat.Boulevard : Cat.TownMain;
             if (za == Zone.Mountain || zb == Zone.Mountain) return Cat.Mountain;
             if (ua != Settlement.None || ub != Settlement.None) return Cat.RuralEntry;
@@ -485,7 +511,7 @@ public sealed partial class City
         }
 
         if (ua != Settlement.None && ub != Settlement.None)
-            return Removed(i, j, dir) ? Cat.None : Cat.Street;
+            return dir == 0 && OnExpress(i, j) ? Cat.Express : Removed(i, j, dir) ? Cat.None : Cat.Street;
 
         if (FloorDiv(bi, RS) == ri && FloorDiv(bj, RS) == rj && InLoop(ri, rj, lx, ly, dir))
             return Cat.Farm;
@@ -498,7 +524,7 @@ public sealed partial class City
     public static double HalfOf(Cat c) => c switch
     {
         Cat.Motorway or Cat.Slip => MotorwayHalf,
-        Cat.Boulevard => BoulevardHalf,
+        Cat.Boulevard or Cat.Express => BoulevardHalf,
         Cat.Mountain or Cat.Farm => 3.0,
         Cat.None => 0,
         _ => RoadHalf
@@ -529,7 +555,11 @@ public sealed partial class City
     private bool Couplet(int i0, int j0, int i1, int j1, int salt)
     {
         if (UrbanAt(i0, j0) < Settlement.Town || UrbanAt(i1, j1) < Settlement.Town || UrbanAt(i0, j1) < Settlement.Town || UrbanAt(i1, j0) < Settlement.Town) return false;
-        return R(i0, j0, salt, 0) < 0.3;
+        if (R(i0, j0, salt, 0) >= 0.9) return false;
+        // All four sides of the loop must be there, and a way out at every corner (there is no turning back in a one-way street).
+        int Arms(int a, int b) => Incident(a, b).Count();
+        if (Arms(i0, j0) < 3 || Arms(i1, j0) < 3 || Arms(i0, j1) < 3 || Arms(i1, j1) < 3) return false;
+        return EdgeCat(i0, j0, 0) == Cat.Street && EdgeCat(i0, j1, 0) == Cat.Street && EdgeCat(i0, j0, 1) == Cat.Street && EdgeCat(i1, j0, 1) == Cat.Street;
     }
 
     // ================================================================ heights
@@ -557,21 +587,40 @@ public sealed partial class City
         return (m, c, r);
     }
 
-    /// <summary>Height of node (i, j): gentle plains, hilly cities, mountain massifs. Grades stay under ~9 %.</summary>
+    /// <summary>Height of node (i, j): gentle plains, cities built on hills, mountain massifs.</summary>
     public double ZAt(int i, int j)
     {
         int id = NodeId(i, j);
         if (_z.TryGetValue(id, out var z)) return z;
         if (Course != null) return _z[id] = CourseZ(i, j);
-        var (m, c, r) = Weights(i, j);
-        z = 8 * (0.5 + 0.5 * Noise(i / 38.0, j / 38.0, 61))
-          + m * 42 * (0.5 + 0.5 * Noise(i / 30.0, j / 30.0, 62))
-          + c * 10 * (0.5 + 0.5 * Noise(i / 9.0, j / 9.0, 63))
-          + r * 7 * Noise(i / 13.0, j / 13.0, 64);
+        z = RawZ(i, j);
+        // Along a motorway the hills are cut through and the hollows filled in.
+        int rj = FloorDiv(j, RS), off = Math.Abs(Mod(j, RS) - 4);
+        if (off < 3 && MotorwayRow(rj))
+        {
+            double sum = 0;
+            for (int k = -3; k <= 3; k++) sum += k == 0 ? z : RawZ(i + k, j);
+            z += (sum / 7 - z) * (1 - off / 3.0);
+        }
         z = Math.Round(z, 1);
         if (_z.Count > 200_000) _z.Clear();
         _z[id] = z;
         return z;
+    }
+
+    private readonly Dictionary<int, double> _raw = new();
+    private double RawZ(int i, int j)
+    {
+        int id = NodeId(i, j);
+        if (_raw.TryGetValue(id, out var z)) return z;
+        var (m, c, r) = Weights(i, j);
+        z = 14 * (0.5 + 0.5 * Noise(i / 38.0, j / 38.0, 61))
+          + m * (14 + 46 * (0.5 + 0.5 * Noise(i / 30.0, j / 30.0, 62)))
+          + c * (22 + 25 * Noise(i / 11.0, j / 11.0, 63) + 4 * Noise(i / 5.0, j / 5.0, 65))
+          + r * (14 + 12 * Noise(i / 12.0, j / 12.0, 64));
+        z = TowardsRiver(i, z);
+        if (_raw.Count > 200_000) _raw.Clear();
+        return _raw[id] = z;
     }
 
     // ================================================================ materialisation
@@ -581,6 +630,7 @@ public sealed partial class City
 
     public Node GetNode(int id)
     {
+        if (id >= OrgNodeBase) return OrgNode(id);
         if (_nodes.TryGetValue(id, out var n)) return n;
         var (i, j) = NodeIJ(id);
         n = BuildNode(i, j);
@@ -590,6 +640,7 @@ public sealed partial class City
 
     public Edge GetEdge(int id)
     {
+        if (id >= OrgEdgeBase) return OrgEdge(id);
         if (_edges.TryGetValue(id, out var e)) return e;
         int nid = id >> 1, dir = id & 1;
         var (i, j) = NodeIJ(nid);
@@ -610,11 +661,23 @@ public sealed partial class City
     private Node BuildNode(int i, int j)
     {
         var n = new Node { Id = NodeId(i, j), I = i, J = j, Pos = NodePos(i, j), Zone = NodeZone(i, j), Z = ZAt(i, j), Settlement = UrbanAt(i, j) };
+        n.ZH = n.ZV = n.Z;
         var inc = Incident(i, j).ToList();
         foreach (var x in inc) n.Edges.Add(x.id);
         if (inc.Count == 0) return n;
         double half = inc.Max(x => HalfOf(x.cat));
         n.Box = Math.Max(BoxHalf, half);
+        if (InGrownSquare(i, j)) { OpenGate(n, inc); return n; }
+        n.Buried = Buried(i, j);
+        if (Raised(i, j)) n.ZH = n.Z + DeckRise * (Ramp(i) ? 0.5 : 1);
+        if (IsCrossing(i, j))
+        {
+            n.Crossing = true;
+            n.Box = CrossingBox;
+            if (Raised(i, j)) n.ZV = n.Z - DeckDip;                                  // a street under the expressway
+            else { n.ZV = n.Z + DeckRise; n.ZH = n.Z - DeckDip; }                    // a country road over the motorway
+            return n;
+        }
         n.LightOffset = R(i, j, 71, 0) * LightCycle;
         bool hArt = Mod(j, RS) == 4, vArt = Mod(i, RS) == 4;
 
@@ -630,15 +693,19 @@ public sealed partial class City
         if (inc.Count < 3) return n;
         if (Course != null) { ApplyCourse(n); return n; }
 
-        bool allTwoWay = inc.All(x => OneWayOf(NodeIJ(x.id >> 1).i, NodeIJ(x.id >> 1).j, x.id & 1) == 0);
+        bool allTwoWay = inc.All(x => OneWayOf(NodeIJ(x.id >> 1).i, NodeIJ(x.id >> 1).j, x.id & 1) == 0), big = false;
         if (n.Zone == Zone.City)
         {
             var set = n.Settlement;
-            bool boulevard = inc.Any(x => x.cat == Cat.Boulevard);
+            bool boulevard = inc.Any(x => x.cat is Cat.Boulevard or Cat.Express);
             bool main = inc.Any(x => x.cat == Cat.TownMain);
-            bool country = inc.Any(x => x.cat is not (Cat.Street or Cat.Boulevard or Cat.TownMain));
+            bool country = inc.Any(x => x.cat is not (Cat.Street or Cat.Boulevard or Cat.TownMain or Cat.Express));
             var (ci, cj) = SettlementCentre(i, j);
-            if (country)
+            if (inc.Any(x => x.cat == Cat.Slip) && inc.Count >= 3 && allTwoWay && R(i, j, 79, 0) < 0.75)
+            {
+                n.Roundabout = true; big = true;   // where the slip road from the motorway comes into town
+            }
+            else if (country)
             {
                 // Where the road from the country enters town, it keeps priority over the streets along the edge of town.
                 n.Control = NodeControl.Stop;
@@ -653,7 +720,7 @@ public sealed partial class City
                 n.Control = r < 0.3 ? NodeControl.Light : r < 0.65 ? NodeControl.Stop : NodeControl.Yield;
                 n.MajorHorizontal = inc.Any(x => x.horizontal && x.cat == Cat.TownMain);
             }
-            else if (inc.Count == 4 && allTwoWay && !IsBoundary(i, j) && R(i, j, 74, 0) < 0.035)
+            else if (inc.Count == 4 && allTwoWay && !IsBoundary(i, j) && R(i, j, 74, 0) < 0.17)
                 n.Roundabout = true;
             else
             {
@@ -665,10 +732,15 @@ public sealed partial class City
         else
         {
             // Out of town the regional road has priority; side roads have STOP or give-way signs. Some crossings
-            // of two regional roads are roundabouts.
+            // of two regional roads are roundabouts, many of them large; so is most junctions where a slip road
+            // from the motorway comes in.
             bool forced = i == 36 && j == 20;
-            if (hArt && vArt && inc.Count == 4 && allTwoWay && n.Zone == Zone.Rural && (forced || R(i, j, 77, 0) < 0.5))
+            bool slip = inc.Any(x => x.cat == Cat.Slip) && inc.Count >= 3 && allTwoWay && n.Zone == Zone.Rural;
+            if (slip && R(i, j, 79, 0) < 0.75 || hArt && vArt && inc.Count == 4 && allTwoWay && n.Zone == Zone.Rural && (forced || R(i, j, 77, 0) < 0.6))
+            {
                 n.Roundabout = true;
+                big = !forced && (slip || R(i, j, 79, 1) < 0.55);
+            }
             else
             {
                 n.Control = R(i, j, 78, 0) < 0.5 ? NodeControl.Stop : NodeControl.Yield;
@@ -676,7 +748,7 @@ public sealed partial class City
                 if (inc.Any(x => x.cat == Cat.Farm)) n.MajorHorizontal = inc.Any(x => x.horizontal && x.cat != Cat.Farm);
             }
         }
-        if (n.Roundabout) { n.Box = RingOut; n.Control = NodeControl.Yield; }
+        if (n.Roundabout) { n.Box = big ? BigRingOut : RingOut; n.Control = NodeControl.Yield; }
         return n;
     }
 
@@ -705,10 +777,11 @@ public sealed partial class City
         var e = new Edge
         {
             Id = EdgeIdOf(i, j, dir), A = NodeId(i, j), B = NodeId(bi, bj), Horizontal = dir == 0,
-            Dir = (b - a).Normalized, Length = Block
+            Dir = (b - a).Normalized, Length = Block, Structure = StructureOf(i, j, dir, cat)
         };
         int line = dir == 0 ? j : i, k = FloorDiv(line, RS);
-        double za = ZAt(i, j), zb = ZAt(bi, bj);
+        var na = GetNode(e.A); var nb = GetNode(e.B);
+        double za = na.ZOn(dir == 0), zb = nb.ZOn(dir == 0);
         string town = SettlementName(i, j);
         switch (cat)
         {
@@ -721,7 +794,16 @@ public sealed partial class City
             case Cat.Boulevard:
                 e.Zone = Zone.City; e.Half = BoulevardHalf; e.LaneOff = BoulevardLaneOff; e.Lanes = 2; e.Shoulder = 4.0; e.Median = BoulevardMedian;
                 e.Name = BdNames[Mod(line * 7 + (dir == 0 ? 3 : 0), BdNames.Length)];
-                if (R(i, j, dir, 81) < 0.5) e.CrosswalkS = e.Length / 2;
+                if (e.Tunnel) e.Shoulder = 0;
+                else if (R(i, j, dir, 81) < 0.5) e.CrosswalkS = e.Length / 2;
+                // Bus lanes along some boulevards (a whole avenue at a time), never where a tram runs (City.Rail.cs).
+                // Junctions on a boulevard have lights, never a roundabout.
+                e.BusLane = !e.Tunnel && R(line, dir, 6161) < 0.35 && R(line, dir, 5151) >= 0.3;
+                break;
+            case Cat.Express:
+                e.Zone = Zone.City; e.Half = BoulevardHalf; e.LaneOff = BoulevardLaneOff; e.Lanes = 2; e.Shoulder = 0; e.Median = 0.5;
+                e.SpeedLimit = 80;
+                e.Name = "Voie express";
                 break;
             case Cat.TownMain:
                 e.Zone = Zone.City;
@@ -737,6 +819,8 @@ public sealed partial class City
                 if (e.OneWay == 0 && r < 0.05) { e.School = true; e.SpeedLimit = 30; e.CrosswalkS = e.Length / 2; }
                 else if (e.OneWay == 0 && r < 0.1) e.SpeedLimit = 40;
                 if (!e.HasCrosswalk && R(i, j, dir, 84) < 0.35) e.CrosswalkS = e.Length / 2;
+                // A cycle lane along the right-hand kerb of half the one-way streets.
+                e.CycleLane = e.OneWay != 0 && R(dir == 0 ? j : i, dir, 7171) < 0.5;
                 break;
             }
             case Cat.Mountain:
@@ -762,7 +846,7 @@ public sealed partial class City
         {
             double Zl(int s) => dir == 0 ? ZAt(i + s, j) : ZAt(i, j + s);
             bool crestA = za > Zl(-1) + 0.6 && za > zb + 0.6, crestB = zb > Zl(2) + 0.6 && zb > za + 0.6;
-            if (crestA || crestB || Math.Abs(za - zb) > 3) e.NoOvertake = true;
+            if (crestA || crestB || Math.Abs(za - zb) > 3 || na.Crossing || nb.Crossing) e.NoOvertake = true;
         }
 
         // Single-lane sections on steep mountain roads (a rock cut, an old bridge): uphill traffic has priority.
@@ -771,6 +855,22 @@ public sealed partial class City
         {
             e.Narrow0 = e.Length / 2 - 11; e.Narrow1 = e.Length / 2 + 11;
             e.PriorityFrom = za < zb ? e.A : e.B;
+        }
+        // Road works now and then: one lane shut behind cones for a stretch. Whoever has the works on their side gives way
+        // to oncoming traffic (the obstacle is in their lane); temporary yellow signs announce it.
+        if (Course == null && !e.HasNarrow && e.OneWay == 0 && e.Lanes == 1 && e.Median == 0 && !e.Slip && !e.School && !e.HasCrosswalk
+            && !e.BusLane && !e.CycleLane && e.Structure == Structure.None && e.Zone is Zone.Rural or Zone.City && e.Half >= 2.9
+            && !na.Crossing && !nb.Crossing && !na.Roundabout && !nb.Roundabout && R(i, j, dir, 87) < (e.Zone == Zone.Rural ? 0.05 : 0.035))
+        {
+            double lo = na.Box + 17, hi = e.Length - nb.Box - 17, len = Math.Min(34, hi - lo);
+            if (len >= 14)
+            {
+                double at = lo + (hi - lo - len) * R(i, j, dir, 88);
+                e.Narrow0 = at; e.Narrow1 = at + len; e.Works = true;
+                bool shutAB = R(i, j, dir, 89) < 0.5;   // the lane from A to B is the one shut
+                e.NarrowLat = (shutAB ? -1 : 1) * (e.Half - NarrowHalf);
+                e.PriorityFrom = shutAB ? e.B : e.A;
+            }
         }
         if (Course != null) ApplyCourse(e, i, j, dir);
         return e;
@@ -783,6 +883,8 @@ public sealed partial class City
     private (int ri, int rj) _centre = (int.MinValue, 0);
     public List<Edge> LoadedEdges { get; } = new();
     public List<Node> LoadedNodes { get; } = new();
+    /// <summary>The loaded junctions with traffic lights.</summary>
+    public List<Node> LoadedLights { get; } = new();
     private readonly Dictionary<long, List<ParkedCar>> _parkedGrid = new();
     public int LoadRadius { get; set; } = 1;
 
@@ -803,7 +905,7 @@ public sealed partial class City
         if (c == _centre) return false;
         _centre = c;
         _loaded.Clear();
-        LoadedEdges.Clear(); LoadedNodes.Clear(); _parkedGrid.Clear();
+        LoadedEdges.Clear(); LoadedNodes.Clear(); LoadedLights.Clear(); _parkedGrid.Clear();
         for (int dj = -LoadRadius; dj <= LoadRadius; dj++)
             for (int di = -LoadRadius; di <= LoadRadius; di++)
             {
@@ -818,6 +920,7 @@ public sealed partial class City
                     l.Add(pc);
                 }
             }
+        foreach (var n in LoadedNodes) if (n.Control == NodeControl.Light && n.Degree >= 3 && !n.Roundabout) LoadedLights.Add(n);
         // Forget what is far behind: regions beyond three, cached roads beyond four regions.
         foreach (var k in _regions.Keys.ToList())
         {
@@ -863,12 +966,17 @@ public sealed partial class City
                 if (EdgeExists(i, j, 0)) rc.Edges.Add(EdgeIdOf(i, j, 0));
                 if (EdgeExists(i, j, 1)) rc.Edges.Add(EdgeIdOf(i, j, 1));
             }
+        GrownRegion(ri, rj, rc);
         foreach (var id in rc.Edges) GenerateSigns(Edges[id], rc.Signs);
         for (int j = j0; j < j0 + RS; j++)
             for (int i = i0; i < i0 + RS; i++)
             {
+                if (InGrownSquare(i, j) && InGrownSquare(i + 1, j + 1)) continue;   // a grown town builds its own
                 if (LotAt(i, j) != null) { GenerateLotCars(i, j, rc); continue; }
+                if (FeatureAt(i, j).feature is not CellFeature.None and var f) { if (f == CellFeature.Park) AddPark(i, j, rc.Buildings); continue; }
+                int built = rc.Buildings.Count;
                 GenerateCell(i, j, rng, rc.Buildings);
+                ClearRings(i, j, rc.Buildings, built);
             }
         foreach (var id in rc.Edges) GenerateParkedCars(Edges[id], rng, rc);
         return rc;
@@ -877,8 +985,25 @@ public sealed partial class City
     private double Inset(int i, int j, int dir)
     {
         var c = EdgeCat(i, j, dir);
-        if (c == Cat.None) return 0;
+        if (c == Cat.None || InTunnel(i, j, dir)) return 0;
         return HalfOf(c) + (c == Cat.Boulevard ? 4.0 : Sidewalk);
+    }
+
+    /// <summary>Nothing is built on a large roundabout at a corner of block (i, j), nor right beside it.</summary>
+    private void ClearRings(int i, int j, List<Building> list, int from)
+    {
+        foreach (var (a, b) in new[] { (i, j), (i + 1, j), (i, j + 1), (i + 1, j + 1) })
+        {
+            var n = NodeAt(a, b);
+            if (!n.Roundabout || n.Box <= RingOut + 1) continue;
+            double clear = n.Box + 5;
+            for (int k = list.Count - 1; k >= from; k--)
+            {
+                var q = list[k];
+                double dx = Math.Max(0, Math.Max(q.X - n.Pos.X, n.Pos.X - (q.X + q.W))), dy = Math.Max(0, Math.Max(q.Y - n.Pos.Y, n.Pos.Y - (q.Y + q.H)));
+                if (dx * dx + dy * dy < clear * clear) list.RemoveAt(k);
+            }
+        }
     }
 
     private void GenerateCell(int ci, int cj, Random rng, List<Building> list)
@@ -902,6 +1027,11 @@ public sealed partial class City
                 return;
             }
             double l = Inset(ci, cj, 1), r = Inset(ci + 1, cj, 1), t = Inset(ci, cj, 0), b = Inset(ci, cj + 1, 0);
+            // Where blocks have merged, some houses leave a yard behind them.
+            if (l == 0 && R(ci, cj, 111, 0) < 0.6) l = 9;
+            if (r == 0 && R(ci, cj, 111, 1) < 0.6) r = 9;
+            if (t == 0 && R(ci, cj, 111, 2) < 0.6) t = 9;
+            if (b == 0 && R(ci, cj, 111, 3) < 0.6) b = 9;
             double x0 = p.X + l, y0 = p.Y + t, w0 = Block - l - r, h0 = Block - t - b;
             bool boulevardFront = EdgeCat(ci, cj, 0) == Cat.Boulevard || EdgeCat(ci, cj + 1, 0) == Cat.Boulevard
                                   || EdgeCat(ci, cj, 1) == Cat.Boulevard || EdgeCat(ci + 1, cj, 1) == Cat.Boulevard;
@@ -963,9 +1093,11 @@ public sealed partial class City
         }
     }
 
+    private static bool WorksSign(string code) => code is "temp-works" or "temp-narrow" or "priority-oncoming" or "yield-oncoming";
+
     private void GenerateParkedCars(Edge e, Random rng, RegionContent rc)
     {
-        if (e.Zone != Zone.City) return;
+        if (!e.Street || e.Structure != Structure.None) return;
         foreach (int side in new[] { 1, -1 })
         {
             var reserved = KerbReservations(e.Id, side);
@@ -988,7 +1120,10 @@ public sealed partial class City
                 if (e.HasCrosswalk && Math.Abs(s - e.CrosswalkS) < 8) continue;
                 if (rng.NextDouble() < 0.22) { s += 3; continue; }
                 var pos = Nodes[e.A].Pos + e.Dir * s + r * e.ParkLat;
-                if (rc.Signs.Any(sg => Math.Abs(sg.X - pos.X) < 3.6 && Math.Abs(sg.Y - pos.Y) < 3.6)) continue;
+                if (rc.Signs.Any(sg => !WorksSign(sg.Code) && Math.Abs(sg.X - pos.X) < 3.6 && Math.Abs(sg.Y - pos.Y) < 3.6)) continue;
+                // Nobody parks along road works (the same draws are made as without them, so the rest of the town is as it would be).
+                if (e.Works && s > e.Narrow0 - 30 && s < e.Narrow1 + 30) { rng.Next(8); continue; }
+                if (rc.Signs.Any(sg => WorksSign(sg.Code) && Math.Abs(sg.X - pos.X) < 3.6 && Math.Abs(sg.Y - pos.Y) < 3.6)) { rng.Next(8); continue; }
                 rc.Parked.Add(new ParkedCar(pos.X, pos.Y, facing.Angle, rng.Next(8), e.Id, side));
             }
         }
@@ -1003,7 +1138,7 @@ public sealed partial class City
             var d = (toNode.Pos - fromNode.Pos).Normalized;
             var r = d.Right;
             var rot = d.Angle;
-            double side = e.Half + Math.Min(1.1, e.Shoulder * 0.5);
+            double side = e.Half + (e.Shoulder == 0 ? 0.5 : Math.Min(1.1, e.Shoulder * 0.5));
             double b0 = fromNode.Box, b1 = toNode.Box;
             Vec2 At(double s) => fromNode.Pos + d * s + r * side;
 
@@ -1019,10 +1154,13 @@ public sealed partial class City
             if (toNode.Zone == Zone.City && fromNode.Zone != Zone.City) signs.Add(Place(At(e.Length - b1 - 30), "agglo-start", rot));
             if (e.Slip && toNode.Zone == Zone.Motorway) signs.Add(Place(At(b0 + 9), "motorway", rot));
             if (e.Slip && fromNode.Zone == Zone.Motorway) signs.Add(Place(At(b0 + 4), "motorway-end", rot));
+            // A level crossing on the next stretch of road: warned of some 90 m before.
+            if (toNode.Edges.Count == 2 && toNode.Edges.First(id => id != e.Id) is var next && LevelCrossing(Edges[next]))
+                signs.Add(Place(At(b0 + 12), "danger-level-crossing-barrier", rot));
 
             // Speed limits wherever they change.
-            bool change = fromNode.Edges.Any(id => id != e.Id && Edges[id].SpeedLimit != e.SpeedLimit);
-            if (change || (e.SpeedLimit != 60 && e.Zone == Zone.City))
+            bool change = fromNode.Edges.Any(id => id != e.Id && Edges[id].SpeedLimit != e.SpeedLimit && (!fromNode.Crossing || Edges[id].Horizontal == e.Horizontal));
+            if (change || (e.SpeedLimit != 60 && e.Street))
                 signs.Add(Place(At(b0 + 5), $"speed-{e.SpeedLimit}", rot));
             if (e.School) signs.Add(Place(At(b0 + 11), "danger-children", rot));
             if (e.HasCrosswalk)
@@ -1042,12 +1180,17 @@ public sealed partial class City
             if (e.HasNarrow)
             {
                 double n0 = from == e.A ? e.Narrow0 : e.Length - e.Narrow1;
-                signs.Add(Place(At(n0 - 32), "danger-narrow", rot));
+                if (e.Works)
+                {
+                    signs.Add(Place(At(Math.Max(b0 + 2, n0 - 26)), "temp-works", rot));
+                    signs.Add(Place(At(Math.Max(b0 + 8, n0 - 16)), "temp-narrow", rot));
+                }
+                else signs.Add(Place(At(n0 - 32), "danger-narrow", rot));
                 signs.Add(Place(At(n0 - 7), e.PriorityFrom == from ? "priority-oncoming" : "yield-oncoming", rot));
             }
 
             // Bends on country and mountain roads.
-            if (toNode.Bend)
+            if (toNode.Bend && e.Zone != Zone.City && e.Length - b1 - 30 > b0)
             {
                 var outE = Edges[toNode.Edges.First(id => id != e.Id)];
                 var dOut = (Nodes[outE.Other(to)].Pos - toNode.Pos).Normalized;
@@ -1061,7 +1204,7 @@ public sealed partial class City
                 signs.Add(Place(At(e.Length - b1 - 4.5), "roundabout-mandatory", rot));
                 continue;
             }
-            var ctrl = ControlFor(toNode, d);
+            var ctrl = SignedControlFor(toNode, d);
             var stopPos = At(e.Length - b1 - 1.5);
             switch (ctrl)
             {
@@ -1083,18 +1226,37 @@ public sealed partial class City
         "no-entry", "one-way", "agglo-end", "agglo-start", "motorway", "motorway-end", "speed-30", "speed-40", "speed-60", "speed-80",
         "speed-100", "speed-120", "danger-children", "pedestrian-crossing", "no-overtaking", "danger-descent", "danger-animals",
         "danger-narrow", "priority-oncoming", "yield-oncoming", "danger-bend-right", "danger-bend-left", "danger-roundabout", "yield",
-        "roundabout-mandatory", "stop", "priority-road", "danger-priority-right"
+        "roundabout-mandatory", "stop", "priority-road", "danger-priority-right", "danger-level-crossing-barrier",
+        "temp-works", "temp-narrow"
     };
 
     private static SignPlacement Place(Vec2 p, string code, double rot) => new(p.X, p.Y, code, rot);
 
     // ================================================================ rules
 
-    public ApproachControl ControlFor(Node n, Vec2 dirIn)
+    /// <summary>A police officer directing a junction: his signals replace its lights, signs and right of way (see Simulation.UpdateTrafficOfficer).</summary>
+    public sealed class Direction
+    {
+        public required int Node;
+        /// <summary>The road whose turn it is: the one along x, or the one along y.</summary>
+        public bool Horizontal;
+        /// <summary>Green: side-on to that road, arms out. Amber: his arm goes up. Red: everybody waits while the junction empties.</summary>
+        public LightColor Phase = LightColor.Green;
+        public double Since;
+    }
+
+    /// <summary>The junction an officer is directing at the moment, if any.</summary>
+    public Direction? Directed { get; set; }
+
+    /// <summary>What holds for traffic arriving at a junction now. Where an officer directs it, his signals count as its lights.</summary>
+    public ApproachControl ControlFor(Node n, Vec2 dirIn) => Directed?.Node == n.Id ? ApproachControl.Light : SignedControlFor(n, dirIn);
+
+    /// <summary>What the signs, lights and markings say.</summary>
+    private static ApproachControl SignedControlFor(Node n, Vec2 dirIn)
     {
         if (n.Roundabout) return ApproachControl.Yield;
         if (n.Degree <= 2) return ApproachControl.Free;
-        bool horizontal = Math.Abs(dirIn.X) > 0.5;
+        bool horizontal = Along(n, dirIn);
         return n.Control switch
         {
             NodeControl.Uncontrolled => ApproachControl.PriorityRight,
@@ -1107,8 +1269,10 @@ public sealed partial class City
 
     public LightColor LightFor(Node n, Vec2 dirIn, double time)
     {
+        if (Directed is { } o && o.Node == n.Id)
+            return o.Horizontal == Along(n, dirIn) ? o.Phase : LightColor.Red;
         if (n.Control != NodeControl.Light) return LightColor.Green;
-        bool horizontal = Math.Abs(dirIn.X) > 0.5;
+        bool horizontal = Along(n, dirIn);
         double t = (time + n.LightOffset) % LightCycle;
         // [0,9) H green, [9,12) H amber, [12,13.5) all red, [13.5,22.5) V green, [22.5,25.5) V amber, [25.5,27) all red
         if (horizontal)
@@ -1120,7 +1284,8 @@ public sealed partial class City
     public double RedFor(Node n, Vec2 dirIn, double time)
     {
         if (LightFor(n, dirIn, time) != LightColor.Red) return 0;
-        bool horizontal = Math.Abs(dirIn.X) > 0.5;
+        if (Directed is { } o && o.Node == n.Id) return o.Horizontal == Along(n, dirIn) ? time - o.Since : 99;
+        bool horizontal = Along(n, dirIn);
         double t = (time + n.LightOffset) % LightCycle;
         if (horizontal) return t - 12;
         return t >= 25.5 ? t - 25.5 : t + 1.5;
@@ -1156,24 +1321,29 @@ public sealed partial class City
 
     /// <summary>Where a lane at <paramref name="offset"/> from an approach centreline meets the ring's lane.</summary>
     public static Vec2 RingEntry(Node n, Vec2 dirIn, double offset)
-        => n.Pos - dirIn * Math.Sqrt(RingLane * RingLane - offset * offset) + dirIn.Right * offset;
+        => n.Pos - dirIn * Math.Sqrt(RingLaneOf(n) * RingLaneOf(n) - offset * offset) + dirIn.Right * offset;
 
     public static Vec2 RingExit(Node n, Vec2 dirOut, double offset)
-        => n.Pos + dirOut * Math.Sqrt(RingLane * RingLane - offset * offset) + dirOut.Right * offset;
+        => n.Pos + dirOut * Math.Sqrt(RingLaneOf(n) * RingLaneOf(n) - offset * offset) + dirOut.Right * offset;
 
     // ================================================================ spatial
 
-    public Location Locate(Vec2 p)
+    /// <summary>Which of the two roads of a <see cref="Node.Crossing"/> the learner is on: the one along x, or the one along y.</summary>
+    public bool? LearnerAlongX { get; set; }
+
+    /// <param name="alongX">Where two roads cross at different heights: which one is meant (by default the learner's).</param>
+    public Location Locate(Vec2 p, bool? alongX = null)
     {
-        var loc = LocateStreets(p);
+        var loc = LocateStreets(p, alongX ?? LearnerAlongX);
         if (loc.Surface == Surface.Road) return loc;
         var lot = LotSurface(p, loc.Surface);
         if (lot != null) return new Location { Surface = lot.Value, NodeId = -1, EdgeId = -1 };
         return loc;
     }
 
-    private Location LocateStreets(Vec2 p)
+    private Location LocateStreets(Vec2 p, bool? alongX)
     {
+        if (LocateGrown(p) is { } grown) return grown;
         int i = (int)Math.Round(p.X / Block);
         int j = (int)Math.Round(p.Y / Block);
         var best = new Location { Surface = Surface.Building, NodeId = -1, EdgeId = -1 };
@@ -1184,11 +1354,26 @@ public sealed partial class City
             var d = p - n.Pos;
             double box = n.Box;
             double verge = n.Edges.Max(id => Edges[id].Shoulder);
-            if (n.Roundabout)
+            if (n.Crossing)
+            {
+                if (Math.Abs(d.X) <= box && Math.Abs(d.Y) <= box)
+                {
+                    bool h = alongX ?? n.ZH < n.ZV;
+                    var road = Edges[n.Edges.First(id => Edges[id].Horizontal == h)];
+                    double off = Math.Abs(h ? d.Y : d.X);
+                    bool below = n.ZOn(h) < n.ZOn(!h);
+                    return new Location
+                    {
+                        NodeId = n.Id, EdgeId = -1,   // above, the parapets stand right beside the carriageway
+                        Surface = off <= road.Half ? Surface.Road : below && off <= road.Half + road.Shoulder ? Surface.Sidewalk : Surface.Building
+                    };
+                }
+            }
+            else if (n.Roundabout)
             {
                 double r = d.Length;
-                if (r <= RingIn) return new Location { Surface = Surface.Building, NodeId = n.Id, EdgeId = -1 };
-                if (r <= RingOut) return new Location { Surface = Surface.Road, NodeId = n.Id, EdgeId = -1 };
+                if (r <= RingInOf(n)) return new Location { Surface = Surface.Building, NodeId = n.Id, EdgeId = -1 };
+                if (r <= RingOutOf(n)) return new Location { Surface = Surface.Road, NodeId = n.Id, EdgeId = -1 };
                 if (Math.Abs(d.X) <= box && Math.Abs(d.Y) <= box)
                 {
                     foreach (var id in n.Edges)
@@ -1210,7 +1395,8 @@ public sealed partial class City
             }
             else if (Math.Abs(d.X) <= box && Math.Abs(d.Y) <= box)
                 return new Location { Surface = Surface.Road, NodeId = n.Id, EdgeId = -1 };
-            if (Math.Abs(d.X) <= box + verge && Math.Abs(d.Y) <= box + verge)
+            if (n.Crossing) { }
+            else if (Math.Abs(d.X) <= box + verge && Math.Abs(d.Y) <= box + verge)
                 best = new Location { Surface = Surface.Sidewalk, NodeId = n.Id, EdgeId = -1 };
             else if (n.Zone != Zone.City && !n.Roundabout && !n.Bend && n.Degree >= 3
                      && Math.Abs(d.X) <= box + CornerCut && Math.Abs(d.Y) <= box + CornerCut
@@ -1232,7 +1418,7 @@ public sealed partial class City
             if (s < 0 || s > e.Length) continue;
             double lat = Vec2.Dot(p - a, e.Dir.Right);
             double half = e.HalfAt(s);
-            if (Math.Abs(lat) <= half)
+            if (Math.Abs(lat - e.LatAt(s)) <= half)
             {
                 // A raised central reservation, open at the junctions and at zebra crossings.
                 if (e.Median > 0 && Math.Abs(lat) < e.Median && s > Nodes[e.A].Box + 0.5 && s < e.Length - Nodes[e.B].Box - 0.5
@@ -1240,7 +1426,10 @@ public sealed partial class City
                     return new Location { Surface = Surface.Building, EdgeId = eid, NodeId = -1, S = s, Lat = lat, Median = true };
                 return new Location { Surface = Surface.Road, EdgeId = eid, NodeId = -1, S = s, Lat = lat };
             }
-            bool narrowHere = half < e.Half; // parapets / rock walls: no verge
+            // Road works: the shut lane is cones and barriers.
+            if (e.Works && Math.Abs(lat) <= e.Half && s >= e.Narrow0 && s <= e.Narrow1)
+                return new Location { Surface = Surface.Building, EdgeId = eid, NodeId = -1, S = s, Lat = lat, Works = true };
+            bool narrowHere = half < e.Half && !e.Works; // parapets / rock walls: no verge
             if (!narrowHere && Math.Abs(lat) <= half + e.Shoulder && best.Surface == Surface.Building)
                 best = new Location { Surface = Surface.Sidewalk, EdgeId = eid, NodeId = -1, S = s, Lat = lat };
         }
@@ -1249,22 +1438,26 @@ public sealed partial class City
 
     // ================================================================ elevation
 
-    /// <summary>Height of the road along an edge: level in the junction boxes, a steady grade between them.</summary>
+    /// <summary>Height of the road along an edge: level in the junction boxes, a grade that eases in and out between them.</summary>
     public double EdgeZ(Edge e, double s)
     {
         var a = Nodes[e.A]; var b = Nodes[e.B];
-        if (a.Z == b.Z) return a.Z;
+        double za = a.ZOn(e.Horizontal), zb = b.ZOn(e.Horizontal);
+        if (za == zb) return za;
         double s0 = a.Box, s1 = e.Length - b.Box;
         double t = MathUtil.Clamp((s - s0) / (s1 - s0), 0, 1);
-        return a.Z + (b.Z - a.Z) * t;
+        return za + (zb - za) * (t + (t * t * (3 - 2 * t) - t) * GradeEase);
     }
+    /// <summary>0: a straight ramp with a kink at each end; 1: an S-curve (steeper in the middle).</summary>
+    public const double GradeEase = 0.4;
 
     /// <summary>Ground height: roads and verges follow the road; elsewhere the terrain between the nodes.</summary>
-    public double HeightAt(Vec2 p)
+    /// <param name="alongX">See <see cref="Locate"/>.</param>
+    public double HeightAt(Vec2 p, bool? alongX = null)
     {
-        var loc = Locate(p);
+        var loc = Locate(p, alongX);
         if (loc.EdgeId >= 0) return EdgeZ(Edges[loc.EdgeId], loc.S);
-        if (loc.NodeId >= 0) return Nodes[loc.NodeId].Z;
+        if (loc.NodeId >= 0) { var n = Nodes[loc.NodeId]; return n.Crossing ? n.ZOn(alongX ?? LearnerAlongX ?? n.ZH < n.ZV) : n.ZH; }
         double fx = p.X / Block, fy = p.Y / Block;
         int i = (int)Math.Floor(fx), j = (int)Math.Floor(fy);
         double tx = fx - i, ty = fy - j;
@@ -1273,8 +1466,15 @@ public sealed partial class City
         return z0 * (1 - ty) + z1 * ty;
     }
 
+    /// <summary>The same for someone heading <paramref name="dir"/>: at a crossing on two levels, the road they are on.</summary>
+    public double HeightAt(Vec2 p, Vec2 dir) => HeightAt(p, Math.Abs(dir.X) > Math.Abs(dir.Y));
+
     /// <summary>Rise per metre travelled along <paramref name="dir"/> at p (positive uphill).</summary>
-    public double GradeAt(Vec2 p, Vec2 dir) => (HeightAt(p + dir * 1.5) - HeightAt(p - dir * 1.5)) / 3.0;
+    public double GradeAt(Vec2 p, Vec2 dir, bool? alongX = null)
+    {
+        bool x = alongX ?? Math.Abs(dir.X) > Math.Abs(dir.Y);
+        return (HeightAt(p + dir * 1.5, x) - HeightAt(p - dir * 1.5, x)) / 3.0;
+    }
 
     // ================================================================ routing
 
@@ -1320,7 +1520,7 @@ public sealed partial class City
             {
                 var e = Edges[eid];
                 int m = e.Other(cur.n);
-                if (m == cur.prev || !e.Allows(cur.n)) continue;
+                if (m == cur.prev || !e.Allows(cur.n) || NoWay(cur.prev, cur.n, m)) continue;
                 var nx = (m, cur.n);
                 double nd = d + e.Length + (cur.prev >= 0 && IsTurn(cur.prev, cur.n, m) ? 15 : 0);
                 if (!dist.TryGetValue(nx, out var old) || nd < old)
@@ -1331,6 +1531,9 @@ public sealed partial class City
         }
         return null;
     }
+
+    /// <summary>One cannot turn off where two roads cross at different heights.</summary>
+    public bool NoWay(int prev, int n, int next) => prev >= 0 && Nodes[n].Crossing && IsTurn(prev, n, next);
 
     public bool IsTurn(int a, int b, int c)
     {
@@ -1347,7 +1550,7 @@ public sealed partial class City
         for (int k = 0; k < length; k++)
         {
             var options = Nodes[cur].Edges.Select(id => Edges[id])
-                .Where(e => e.Allows(cur) && e.Other(cur) != prev && (allowed == null || allowed(e))).Select(e => e.Other(cur)).ToList();
+                .Where(e => e.Allows(cur) && e.Other(cur) != prev && !NoWay(prev, cur, e.Other(cur)) && (allowed == null || allowed(e))).Select(e => e.Other(cur)).ToList();
             if (options.Count == 0) break;
             int next = options[rng.Next(options.Count)];
             list.Add(next);

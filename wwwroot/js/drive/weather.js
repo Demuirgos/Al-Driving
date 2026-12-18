@@ -106,7 +106,7 @@ export function updateWeather(dt, t) {
     // ---- rain: world-fixed drops, so driving into them slants the streaks naturally
     if (WX.rain > 0.01) {
         if (!rain) { rain = makeRain(); S.scene.add(rain.lines); }
-        rain.lines.visible = true;
+        rain.lines.visible = !S.roofed;      // not in a tunnel, nor under a bridge
         const n = Math.floor(RAIN_N * Math.min(1, WX.rain * 1.1));
         const fall = 9 + 5 * WX.rain, sx = wx * 7, sz = wz * 7;
         const { drops, pos } = rain;
@@ -133,7 +133,7 @@ export function updateWeather(dt, t) {
     // ---- blowing sand: low, fast, swirling
     if (WX.dust > 0.01) {
         if (!dust) { dust = makeDust(); S.scene.add(dust.pts); }
-        dust.pts.visible = true;
+        dust.pts.visible = !S.roofed;
         const n = Math.floor(DUST_N * Math.min(1, WX.dust * 1.2));
         const { seeds, pos } = dust;
         const sp = 6 + 10 * WX.wind;

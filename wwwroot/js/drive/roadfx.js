@@ -3,7 +3,7 @@
 // The simulation decides where the patches lie and how full they are (frame fields `sp` and `w`); grip is its business.
 
 import { THREE, S, NIGHT, canvasTexture } from './core.js';
-import { groundAt } from './terrain.js';
+import { groundBelow as groundAt } from './terrain.js';
 import { WX } from './weather.js';
 
 const MAX = 1500, MARKS = 500, RANGE = 75, REBUILD = 45;

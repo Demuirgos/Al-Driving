@@ -25,6 +25,10 @@ public sealed class Track : IRoadUser
     private double _flashFor, _clearFor;
 
     public bool HasTrain => !double.IsNaN(TrainS);
+    /// <summary>Some of the train is on the stretch of line that is drawn (it is still out of sight before that).</summary>
+    public bool OnLine => HasTrain && Math.Abs(TrainS) - TrainLength / 2 < Half + 10;
+    /// <summary>The speed a tram keeps when nothing is in its way, m/s.</summary>
+    public double Cruise;
     /// <summary>A train is on its way or on the crossing: the lights flash or the barriers are not yet up.</summary>
     public bool Busy => Flashing || Barrier > 0.02;
 
@@ -83,6 +87,6 @@ public sealed class Track : IRoadUser
     public double[] Frame() =>
     [
         Tram ? 1 : 0, Math.Round(At.X, 2), Math.Round(At.Y, 2), Math.Round(Dir.Angle, 4), Half,
-        HasTrain ? Math.Round(TrainS, 2) : 1e9, TrainLength, Flashing ? 1 : 0, Math.Round(Barrier, 3), TrainSpeed < 0 ? -1 : 1
+        OnLine ? Math.Round(TrainS, 2) : 1e9, TrainLength, Flashing ? 1 : 0, Math.Round(Barrier, 3), TrainSpeed < 0 ? -1 : 1
     ];
 }

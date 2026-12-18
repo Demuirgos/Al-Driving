@@ -60,8 +60,8 @@ public sealed partial class Simulation
 
     private bool TrySetupParallel(Edge dest, int i0, int j0, int i1, int j1)
     {
-        bool Ok(Edge e) => e.Zone == Zone.City && e.OneWay == 0 && !e.Boulevard && !e.School && e.Lanes < 2
-                           && !City.Nodes[e.A].Roundabout && !City.Nodes[e.B].Roundabout;
+        bool Ok(Edge e) => e.Zone == Zone.City && e.OneWay == 0 && !e.Boulevard && !e.School && e.Lanes < 2 && e.Structure == Structure.None
+                           && !City.Nodes[e.A].Crossing && !City.Nodes[e.B].Crossing && !City.Nodes[e.A].Roundabout && !City.Nodes[e.B].Roundabout;
         var mid = (City.Nodes[dest.A].Pos + City.Nodes[dest.B].Pos) * 0.5;
         var e = Ok(dest) ? dest
             : StreetsIn(i0, j0, i1, j1, Ok).OrderBy(x => Vec2.Dist((City.Nodes[x.A].Pos + City.Nodes[x.B].Pos) * 0.5, mid)).FirstOrDefault();

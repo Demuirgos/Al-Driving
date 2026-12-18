@@ -65,6 +65,8 @@ public sealed partial class Simulation
         }
 
         CheckLights(dt, speed);
+        CheckMainBeam(dt);
+        CheckHazards(dt, speed);
         CheckPedestrians(speed);
         CheckCollisions();
         JudgeControl(dt, speed);
@@ -82,6 +84,7 @@ public sealed partial class Simulation
         CheckEmergencyVehicles(dt);
         CheckNarrow(dt, speed);
         CheckLanes(dt, speed);
+        CheckReservedLanes(dt, speed);
         CheckOvertaking(speed);
         CheckAnimals(speed);
         JudgeRoad(dt, speed);
@@ -93,7 +96,7 @@ public sealed partial class Simulation
     private double _noLightsTime;
     private bool _lightsPraised;
 
-    /// <summary>Dipped headlights from dusk to dawn (H).</summary>
+    /// <summary>Dipped headlights from dusk to dawn (F).</summary>
     private void CheckLights(double dt, double speed)
     {
         bool dark = Darkness >= 0.5;
@@ -112,7 +115,7 @@ public sealed partial class Simulation
         _noLightsTime += dt;
         if (_noLightsTime > 4)
             Fault("no-lights", Severity.Serious, dark ? "Driving without headlights in the dark" : "No headlights in poor visibility",
-                "From dusk to dawn, and whenever visibility is poor, switch on your dipped headlights (H). An unlit car is invisible to others.", "safety", 30);
+                "From dusk to dawn, and whenever visibility is poor, switch on your dipped headlights (F). An unlit car is invisible to others.", "safety", 30);
     }
 
     private void TrackApproach(double dt)
@@ -175,7 +178,8 @@ public sealed partial class Simulation
                 _hesitation = -999; // once per approach
                 Fault("hesitation", Severity.Minor, "Hesitation at a junction where you had priority",
                     ctrl == ApproachControl.Light
-                        ? "The light was green and the junction was clear. Excessive hesitation disrupts traffic."
+                        ? City.Directed?.Node == node.Id ? "The officer was showing you his side: that means go. Move off without delay."
+                            : "The light was green and the junction was clear. Excessive hesitation disrupts traffic."
                         : "Nobody had priority over you here. Take your priority when it is safe — waiting without reason confuses other drivers.",
                     "priorities", 20);
             }
@@ -218,7 +222,7 @@ public sealed partial class Simulation
             Waypoints.RemoveAt(0);
             _routeKeyEdge = -2; // recompute the route for the next stage
             AddEvent(new DriveEvent(Time, Severity.Info, "stage", $"Stage reached: {done}",
-                Waypoints.Count > 0 ? $"Next: {LegLabel(Waypoints[0])}." : "Now drive back into town to the destination.", "basics"));
+                Waypoints.Count > 0 ? $"Next: {LegLabel(Waypoints[0])}." : Config.Tour ? "Now drive back into town to the destination." : "Now on to the destination.", "basics"));
         }
         if (Nav.EnteredFromEdge < 0) return;
         var dirIn = Nav.EnteredDir;
@@ -268,7 +272,16 @@ public sealed partial class Simulation
         if (ctrl == ApproachControl.Light && node.Id != _officerNode)   // a police officer's signals come before the lights
         {
             var color = City.LightFor(node, dirIn, Time);
-            if (color == LightColor.Red && City.RedFor(node, dirIn, Time) > 0.6)
+            bool officer = City.Directed?.Node == node.Id;
+            if (officer && color == LightColor.Red)
+                faulted = Fault("officer", Severity.Eliminatory, "Did not obey the police officer",
+                    "When an officer directs the traffic, follow him, not the lights. Front or back towards you: stop. Side towards you: go.", "signs", 3);
+            else if (officer)
+            {
+                if (_waitedAtRed)
+                    Pass("officer", "Followed the police officer's signals", "You waited while he held your road and went when he showed you his side.", "signs");
+            }
+            else if (color == LightColor.Red && City.RedFor(node, dirIn, Time) > 0.6)
                 faulted = Fault("red-light", Severity.Eliminatory, "Ran a red light",
                     "A red light means stop at the line until it turns green. Crossing on red is one of the most dangerous offences.", "signs", 3);
             else if (_waitedAtRed)
@@ -635,7 +648,7 @@ public sealed partial class Simulation
             if (sameDir && f < -3 && f > -45 && Math.Abs(Vec2.Dot(rel, h.Right)) < 5)
             {
                 _emergencyBehind += dt;
-                double laneOff = Nav.Edge >= 0 ? City.Edges[Nav.Edge].LaneOffsetFor : City.LaneOffset;
+                double laneOff = Nav.Edge >= 0 ? City.Edges[Nav.Edge].DriveOff : City.LaneOffset;
                 if (Nav.LatOwn > laneOff + 0.6 || Math.Abs(Player.Speed) < 3) _emergencyMadeWay = true;
                 if (_emergencyBehind > 5 && !_emergencyMadeWay && !_emergencyFlagged)
                 {
@@ -682,8 +695,9 @@ public sealed partial class Simulation
                 if (_narrowHesitation > 5 && !_narrowFlagged)
                 {
                     _narrowFlagged = true;
-                    Fault("hesitation", Severity.Minor, "Hesitation: you had priority in the narrow passage",
-                        "The blue sign gave YOU priority over oncoming traffic (and going uphill you have it anyway). Go through at a moderate speed.",
+                    Fault("hesitation", Severity.Minor, e.Works ? "Hesitation: you had priority past the road works" : "Hesitation: you had priority in the narrow passage",
+                        e.Works ? "The works were on the other side of the road and the blue sign gave YOU priority. Go past them at a moderate speed."
+                                : "The blue sign gave YOU priority over oncoming traffic (and going uphill you have it anyway). Go through at a moderate speed.",
                         "sharing", 20);
                 }
             }
@@ -694,17 +708,19 @@ public sealed partial class Simulation
             if (!clear && !_narrowFlagged)
             {
                 _narrowFlagged = true;
-                Fault("narrow", Severity.Eliminatory, "Did not give way in the narrow passage",
+                Fault("narrow", Severity.Eliminatory, e.Works ? "Did not give way at the road works" : "Did not give way in the narrow passage",
                     priority
                         ? "Someone was already in the single-lane section. Even with priority, never drive into a narrow passage that is occupied."
+                        : e.Works
+                            ? "The works closed YOUR lane: the obstacle is on your side, so oncoming traffic goes first. Wait before the cones until the lane is clear."
                         : uphill
                             ? "The red-and-black sign told you to give way to oncoming traffic: wait before the narrow section until it is clear."
                             : "Going DOWNHILL on a narrow mountain road you must give way to vehicles coming up (and the sign said so). Wait at the wide part.",
                     "sharing", 10);
             }
             else if (!priority && _narrowWaited)
-                Pass("narrow", "Gave way at the narrow passage",
-                    uphill ? "You waited for the oncoming vehicle, as the give-way sign required." : "Going downhill, you waited for the vehicle coming up: correct.", "sharing");
+                Pass("narrow", e.Works ? "Gave way at the road works" : "Gave way at the narrow passage",
+                    e.Works ? "The works were on your side: you let the oncoming traffic through first, then passed them." : uphill ? "You waited for the oncoming vehicle, as the give-way sign required." : "Going downhill, you waited for the vehicle coming up: correct.", "sharing");
             else if (priority && Vehicles.Any(v => v.StoppedTime > 0.5 && Vec2.Dist(v.Pos, Player.Pos) < 60 && Vec2.Dot(v.Heading, Player.Heading) < -0.5))
                 Pass("narrow", "Used your priority in the narrow passage",
                     "The oncoming vehicle had to wait for you (you were going uphill / had the blue priority sign) and you went through without hesitating.", "sharing");
@@ -718,7 +734,8 @@ public sealed partial class Simulation
         // The box of a plain joint between two stretches of the same road (every ~70 m) does not interrupt the count; a real junction does.
         if (Nav.Edge < 0 || Nav.InNode >= 0) { if (Nav.InNode >= 0 && City.Nodes[Nav.InNode].Degree >= 3) _leftLaneTime = 0; return; }
         var e = City.Edges[Nav.Edge];
-        if (e.Zone != Zone.Motorway && e.Lanes < 2) { _leftLaneTime = 0; _wasLeftLane = false; return; }
+        // A boulevard whose outer lane is a bus lane has one lane for everyone else (see CheckReservedLanes).
+        if (e.Zone != Zone.Motorway && e.Lanes < 2 || e.BusLane) { _leftLaneTime = 0; _wasLeftLane = false; return; }
         double boundary = e.LaneOff - City.LaneWidth / 2;
         bool left = Nav.LatOwn < boundary;
         if (left != _wasLeftLane && speed > 3)
@@ -776,7 +793,7 @@ public sealed partial class Simulation
         var h = Player.Heading;
         bool multi = e.Zone == Zone.Motorway || e.Lanes >= 2;
         bool twoWay = e.OneWay == 0 && !multi;
-        double boundary = multi ? e.LaneOff - City.LaneWidth / 2 : 0.6;
+        double boundary = e.BusLane ? e.DriveOff - City.LaneWidth / 2 : multi ? e.LaneOff - City.LaneWidth / 2 : 0.6;
         // Pulling out (into the opposite lane, or the left lane of the motorway).
         if (Nav.InNode < 0 && Nav.LatOwn < boundary && _pullOutAt < 0)
         {

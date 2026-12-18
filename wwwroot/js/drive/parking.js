@@ -1,9 +1,9 @@
 // Car parks inside town blocks (asphalt, painted bays, a low wall with a gate, a "P" sign, lamps)
 // and the green frame of the space the examiner asks the learner to park in.
 
-import { THREE, S, Builder, addMesh, material, cachedTexture, canvasTexture, LAYER } from './core.js';
-import { groundAt } from './terrain.js';
-import { lampHeadMaterial, lightPoolMaterial, addPool } from './streets.js';
+import { THREE, S, Builder, addMesh, material, cachedTexture, canvasTexture, LAYER, PALETTE } from './core.js';
+import { groundAt, groundBelow } from './terrain.js';
+import { lampHeadMaterial, lightPoolMaterial, addPool, noteLamp } from './streets.js';
 
 const BAY_W = 2.6, BAY_L = 5.0, GATE_HALF = 3.4, WALL = 0.3;
 
@@ -26,7 +26,7 @@ function lotQuad(b, lot, u0, v0, u1, v1, color, lift = 0.04) {
 /** A painted strip between two world points, laid on the ground. */
 function paintLine(b, x0, z0, x1, z1, w) {
     const from = b.mark();
-    b.line(x0, z0, x1, z1, w, 0, '#f2f2ee');
+    b.line(x0, z0, x1, z1, w, 0, PALETTE.paint);
     b.drape(from, (x, z) => groundAt(x, z) + 0.05);
 }
 
@@ -93,6 +93,7 @@ export function buildLots(R) {
             poles.box(x, gy + 3, z, 0.12, 6, 0.12, '#3b3f45');
             heads.box(x + ix * 0.5, gy + 5.95, z + iz * 0.5, 0.6, 0.14, 0.3, '#f4efe0', -Math.atan2(iz, ix));
             addPool(pools, x + ix * 3, z + iz * 3, 8);
+            noteLamp(x + ix * 0.6, gy + 5.6, z + iz * 0.6);
         }
     }
     if (ground.count) addMesh(ground.build(), asphalt(), { receive: true, layer: LAYER.road });
@@ -100,7 +101,7 @@ export function buildLots(R) {
     if (wall.count) addMesh(wall.build(), walls(), { cast: true, receive: true });
     if (poles.count) addMesh(poles.build(), material('lamps', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.2 })), { cast: true });
     if (heads.count) addMesh(heads.build(), lampHeadMaterial());
-    if (pools.count) addMesh(pools.build(), lightPoolMaterial(), { layer: LAYER.text }).userData.noSplit = true;
+    if (pools.count) addMesh(pools.build(), lightPoolMaterial(), { layer: LAYER.text });
     if (sign.count) addMesh(sign.build(), signMaterial());
 }
 
@@ -143,7 +144,7 @@ export function updateParkingTarget(pk, t) {
     if (S.dest) { S.dest.beam.visible = !on; S.dest.ring.visible = !on; }
     if (!on) return;
     const [, x, y, a, L, W] = pk;
-    target.position.set(x, groundAt(x, y) + 0.09, y);
+    target.position.set(x, groundBelow(x, y) + 0.09, y);
     target.rotation.set(0, -a, 0);
     target.scale.set(L, 1, W);
     target.material.opacity = 0.75 + 0.25 * Math.sin(t * 3);

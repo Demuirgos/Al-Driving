@@ -61,7 +61,7 @@ public sealed partial class Simulation
         {
             var at = new Vec2((cx + Next()) * PatchCell, (cy + Next()) * PatchCell);
             var loc = City.Locate(at);
-            if (loc.Surface == Surface.Road)
+            if (loc.Surface == Surface.Road && !(loc.NodeId >= 0 && City.Nodes[loc.NodeId].Crossing) && !(loc.EdgeId >= 0 && City.Edges[loc.EdgeId].Tunnel))
             {
                 var zone = City.ZoneAt(at);
                 var kind = pick < 0.48 ? PatchKind.Water : PatchKind.Sand;

@@ -3,7 +3,9 @@
 // everything are shared instanced meshes: one per style of wheel, one per part of a limb.
 
 import { THREE, S, UNIT_BOX, hash, canvasTexture } from './core.js';
-import { materials, vehicleParts, wheelGeometry, WHEEL_STYLES, pedestrianBody, lampMaterial, PLAYER_VEHICLES, THIGH_GEO, SHIN_GEO, ARM_GEO, HAND_GEO, THIGH, HIP, SHOULDER } from './models.js';
+import { VEH_STRIDE, PED_STRIDE } from './warp.js';
+import { materials, vehicleParts, wheelGeometry, WHEEL_STYLES, pedestrianBody, isOfficer, wearsVest, POSE, lampMaterial, PLAYER_VEHICLES, THIGH_GEO, SHIN_GEO, FOOT_GEO, UPPER_GEO, FORE_GEO, HAND_GEO } from './models.js';
+import { Walker, dressFigure, figureMaterial } from './gait.js';
 
 const MAX_WHEELS = [900, 360, 260, 40, 60], MAX_PEDS = 260;
 const partsCache = new Map();
@@ -17,16 +19,15 @@ export function initActors() {
     const wheels = [];
     for (let k = 0; k < WHEEL_STYLES; k++) wheels.push(new THREE.InstancedMesh(wheelGeometry(k), wheelMat, MAX_WHEELS[k]));
     const cloth = new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: true });
-    const [thighs, shins, arms, hands] = [THIGH_GEO, SHIN_GEO, ARM_GEO, HAND_GEO].map(g => new THREE.InstancedMesh(g, cloth, MAX_PEDS * 2));
-    const limbs = [thighs, shins, arms, hands];
+    const limbs = [THIGH_GEO, SHIN_GEO, FOOT_GEO, UPPER_GEO, FORE_GEO, HAND_GEO].map(g => new THREE.InstancedMesh(g, cloth, MAX_PEDS * 2));
     for (const im of [...wheels, ...limbs]) {
         im.castShadow = true; im.frustumCulled = false; im.count = 0;
         im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         S.scene.add(im);
     }
-    // Instance colours: trousers, sleeves, skin.
+    // Instance colours: trousers, shoes, sleeves, skin.
     for (const im of limbs) im.setColorAt(0, tmpC.set('#333'));
-    S.actors = { M, wheels, limbs, vehicles: new Map(), peds: new Map(), wheelN: wheels.map(() => 0) };
+    S.actors = { M, wheels, limbs, vehicles: new Map(), peds: new Map(), wheelN: wheels.map(() => 0), figureMats: [] };
 }
 
 // ---------------------------------------------------------------- vehicles
@@ -187,7 +188,6 @@ function removeVehicle(v) {
 }
 
 /** Vehicles in the frame: stride 15 (x, y, angle, kind, color, len, wid, flags, id, speed, z, pitch, accel, lateral accel, model). */
-export const VEH_STRIDE = 15, PED_STRIDE = 10;
 export function updateVehicles(arr, t, dt, frameNo) {
     const map = S.actors.vehicles;
     for (let i = 0; i < arr.length; i += VEH_STRIDE) {
@@ -211,69 +211,74 @@ export function updateVehicles(arr, t, dt, frameNo) {
 
 // ---------------------------------------------------------------- pedestrians
 
+const look = outfit => wearsVest(outfit) ? 'vest' : isOfficer(outfit) ? 'officer' : outfit;
+const WHITE = new THREE.Color('#ffffff');
+
 function makePed(outfit, id, child) {
-    const body = pedestrianBody(outfit, id, child);
-    const mesh = new THREE.Mesh(body.geo, S.actors.M.cloth);
+    const body = pedestrianBody(outfit, id, child), animal = !!body.animal;
+    const mesh = new THREE.Mesh(body.geo, animal ? S.actors.M.cloth : S.actors.figureMats.pop() ?? figureMaterial());
     mesh.castShadow = true;
     mesh.matrixAutoUpdate = false;
+    if (!animal) { mesh.material.userData.pose.value.set(0, 0, 0, 0); mesh.material.userData.hem.value.set(0, 0); }
     S.scene.add(mesh);
     return {
-        mesh, outfit, child, phase: hash(id, 9) * 6.28, seen: 0, animal: !!body.animal,
+        mesh, look: look(outfit), child, phase: hash(id, 9) * 6.28, seen: 0, animal, walker: animal ? null : new Walker(id),
         leg: new THREE.Color(body.legColor), arm: new THREE.Color(body.armColor), hand: new THREE.Color(body.handColor), robed: !!body.robed, slim: outfit === 2 || outfit === 3
     };
 }
+const PAPER_GEO = new THREE.BoxGeometry(0.15, 0.004, 0.21);
+/** The learner's papers, in the left hand of the officer who reads them. */
+function showPapers(p, at) {
+    if (!p.papers) {
+        p.papers = new THREE.Mesh(PAPER_GEO, S.actors.paperMat ??= new THREE.MeshStandardMaterial({ color: '#f3efe2', roughness: 0.9 }));
+        p.papers.matrixAutoUpdate = false;
+        S.scene.add(p.papers);
+    }
+    p.papers.matrix.multiplyMatrices(at, p.walker.papers);
+    p.papers.matrixWorldNeedsUpdate = true;
+}
+function removePed(p) {
+    S.scene.remove(p.mesh);
+    if (p.papers) S.scene.remove(p.papers);
+    if (!p.animal) S.actors.figureMats.push(p.mesh.material);     // for the next one
+}
 
-/** Pedestrians (and sheep, outfit 6): stride 10 (x, y, color, child, angle, moving, id, outfit, pace, z). */
+/** Pedestrians (and sheep, outfit 6): stride 10 (x, y, color, child, angle, state: 0 standing, 1 moving, 2 waiting to cross, id, outfit, pace, z). */
 export function updatePeds(arr, dt, frameNo) {
-    const A = S.actors, map = A.peds, [thighs, shins, arms, hands] = A.limbs;
-    const put = (im, k, m, color) => { im.setMatrixAt(k, m); im.setColorAt(k, color); };
+    const A = S.actors, map = A.peds;
     let n = 0;
     for (let i = 0; i < arr.length; i += PED_STRIDE) {
-        const x = arr[i], y = arr[i + 1], child = arr[i + 3] === 1, ang = arr[i + 4], moving = arr[i + 5] === 1;
+        const x = arr[i], y = arr[i + 1], child = arr[i + 3] === 1, ang = arr[i + 4], state = arr[i + 5];
         const id = arr[i + 6], outfit = arr[i + 7], pace = arr[i + 8] || 1.35, z = arr[i + 9] ?? 0;
         let p = map.get(id);
-        if (p && (p.outfit !== outfit || p.child !== child)) { S.scene.remove(p.mesh); p = null; }
+        if (p && (p.look !== look(outfit) || p.child !== child)) { removePed(p); p = null; }
         if (!p) { p = makePed(outfit, id, child); map.set(id, p); }
         p.seen = frameNo;
         if (p.animal) {
             // Sheep trot with a little bob and sway; their legs are part of the body.
-            if (moving) p.phase += dt * pace * 9;
-            const bob = moving ? Math.abs(Math.sin(p.phase)) * 0.05 : 0;
+            if (state === 1) p.phase += dt * pace * 9;
+            const bob = state === 1 ? Math.abs(Math.sin(p.phase)) * 0.05 : 0;
             tmpQ.setFromAxisAngle(Yax, -ang);
             p.mesh.matrix.compose(tmpV.set(x, z + bob, y), tmpQ, tmpS.set(1, 1, 1));
             continue;
         }
         const sc = child ? 0.62 : 1;
-        // Stride length about 0.75 m (scaled), two steps per cycle.
-        if (moving) p.phase += dt * pace / (0.75 * sc) * Math.PI;
-        else p.phase += (Math.round(p.phase / Math.PI) * Math.PI - p.phase) * Math.min(1, dt * 8);
-        // A long robe shortens the stride that shows.
-        const amp = moving ? Math.min(0.5, 0.3 + pace * 0.11) * (p.robed ? 0.42 : 1) : 0.03;
-        const bob = moving ? Math.abs(Math.cos(p.phase)) * 0.035 * sc : 0;
-        p.mesh.matrix.compose(tmpV.set(x, z + bob, y), tmpQ.setFromAxisAngle(Yax, -ang), tmpS.set(sc, sc, sc));
+        const F = p.walker.update(x, y, ang, dt, { scale: sc, waiting: state === 2, pose: isOfficer(outfit) ? outfit : 0, robed: p.robed, slim: p.slim });
+        tmpM.compose(tmpV.set(x, z, y), tmpQ.setFromAxisAngle(Yax, -p.walker.ang), tmpS.set(sc, sc, sc));
+        p.mesh.matrix.multiplyMatrices(tmpM, F.body);
+        dressFigure(F, p.mesh.material, p.robed);
+        if (outfit === POSE.papers) showPapers(p, tmpM);
+        if (p.papers) p.papers.visible = outfit === POSE.papers;
         if (n + 2 > MAX_PEDS * 2) continue;
-        for (const s of [-1, 1]) {
-            // Thighs from the hips, shins from the knees (bent while the leg swings forward), arms opposite.
-            const a = s * Math.sin(p.phase) * amp, knee = moving ? (0.12 + 1.9 * Math.max(0, s * Math.cos(p.phase))) * amp : 0;
-            tmpL.compose(tmpV.set(0, HIP, s * 0.088), tmpQ.setFromAxisAngle(Z, a), tmpS.set(1, 1, 1));
-            put(thighs, n, tmpL.premultiply(p.mesh.matrix), p.leg);
-            tmpL.compose(tmpV.set(Math.sin(a) * THIGH, HIP - Math.cos(a) * THIGH, s * 0.088), tmpQ.setFromAxisAngle(Z, a - knee), tmpS.set(1, 1, 1));
-            put(shins, n, tmpL.premultiply(p.mesh.matrix), p.leg);
-            let ax = -s * (p.robed ? 0.17 : 0.13), az = -s * Math.sin(p.phase) * (moving ? 0.42 : 0.03);
-            // A police officer directing the traffic (outfits 7-10): s = 1 is his right arm.
-            if (outfit === 8 && s > 0) { ax = 0.1; az = Math.PI; }                    // right arm straight up: stop
-            else if (outfit === 9) { ax = -s * Math.PI / 2; az = 0; }                 // both arms out: go for those he shows his side
-            else if (outfit === 10 && s > 0) {                                        // waving the car over to the side
-                p.wave = (p.wave ?? 0) + dt;
-                ax = -Math.PI / 2; az = 0.6 + 0.6 * Math.sin(p.wave * 4.5);
+        for (let k = 0; k < 2; k++, n++) {
+            const parts = [F.thigh[k], F.shin[k], F.foot[k], F.upper[k], F.fore[k], F.hand[k]], tints = [p.leg, p.leg, WHITE, p.arm, p.arm, p.hand];
+            for (let q = 0; q < 6; q++) {
+                A.limbs[q].setMatrixAt(n, tmpL.multiplyMatrices(tmpM, parts[q]));
+                A.limbs[q].setColorAt(n, tints[q]);
             }
-            tmpQ.setFromEuler(tmpE.set(ax, 0, az, 'XYZ'));
-            tmpL.compose(tmpV.set(0, SHOULDER, s * (p.slim ? 0.142 : 0.168)), tmpQ, tmpS.set(1, 1, 1)).premultiply(p.mesh.matrix);
-            put(arms, n, tmpL, p.arm); put(hands, n, tmpL, p.hand);
-            n++;
         }
     }
-    for (const [id, p] of map) if (p.seen !== frameNo) { S.scene.remove(p.mesh); map.delete(id); }
+    for (const [id, p] of map) if (p.seen !== frameNo) { removePed(p); map.delete(id); }
     for (const im of A.limbs) {
         im.count = n;
         im.instanceMatrix.needsUpdate = true;

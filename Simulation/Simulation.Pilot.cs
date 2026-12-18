@@ -89,7 +89,7 @@ public sealed partial class Simulation
         _pilotStopped = p.U < 0.15 ? _pilotStopped + dt : 0;
         _pilotThinking = true;
         double lateral = g.Lateral;
-        UpdateVehicle(g, dt);
+        UpdateVehicle(g, dt, dt);
         _pilotThinking = false;
 
         // Indicators: turns come from the driver model; pulling out and back in are signalled here.
@@ -125,8 +125,9 @@ public sealed partial class Simulation
         var rear = p.Pos - p.Heading * p.CgToRear;
         var (aim, dir) = g.Path.Sample(sRear + ahead);
         aim += dir.Right * (g.Lateral + g.Wander + g.LatVel * Math.Min(0.8, ahead / Math.Max(u, 3)));
-        var to = aim - rear;
-        double alpha = Vec2.Cross(p.Heading, to), dist = Math.Max(1, to.Length);
+        // Aimed in the world, where the bends are (see Warp).
+        var to = Warp.ToWorld(aim) - Warp.ToWorld(rear);
+        double alpha = Vec2.Cross(Vec2.FromAngle(Warp.AngleToWorld(p.Pos, p.Angle)), to), dist = Math.Max(1, to.Length);
         double delta = Math.Atan(2 * p.Wheelbase * (alpha / dist) / dist) * (1 + u * u * 0.0012);
         double max = Math.Min(p.Profile.MaxSteer / (1 + u / 14), Math.Atan(p.Profile.MaxLat * 1.2 * p.Wheelbase / Math.Max(u * u, 0.01)));
         double steer = MathUtil.Clamp(delta / max, -1, 1);

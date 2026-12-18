@@ -56,7 +56,7 @@ public sealed partial class Simulation
             {
                 if (ReferenceEquals(o, v) || o.Done || Vec2.Dist(o.Pos, v.Pos) > (v.Length + o.Length) / 2 + 1) continue;
                 var c = BoxContact(v.Pos, v.Heading, v.Length * 0.92, v.Width * 0.92, o.Pos, o.Heading, o.Length * 0.92, o.Width * 0.92);
-                if (c == null || c.Value.depth < 0.2) continue;
+                if (c == null || c.Value.depth < 0.2 || Apart(v, o)) continue;
                 double rel = (v.Heading * v.Speed - o.Heading * o.Speed).Length + Math.Abs(v.LatVel);
                 if (rel < 1.5) continue;
                 Crash(v, o, c.Value.point, rel);

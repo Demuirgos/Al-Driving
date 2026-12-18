@@ -31,7 +31,7 @@ public sealed partial class Simulation
     private double BoxOf(int n) => City.Nodes[n].Box;
 
     /// <summary>An ordinary two-way town street.</summary>
-    private bool Plain(int a, int b) => EdgeOf(a, b) is { Zone: Zone.City, OneWay: 0, Lanes: 1, School: false, Slip: false } && !City.Nodes[a].Roundabout;
+    private bool Plain(int a, int b) => EdgeOf(a, b) is { Zone: Zone.City, OneWay: 0, Lanes: 1, School: false, Slip: false, Works: false, Structure: Structure.None } && !City.Nodes[a].Roundabout && !City.Nodes[a].Crossing && !City.Nodes[b].Crossing;
 
     /// <summary>The neighbour of n in direction d (-1: none). Leaving n for it must be allowed, unless <paramref name="any"/>.</summary>
     private int Exit(int n, Vec2 d, bool any = false)
@@ -169,7 +169,7 @@ public sealed partial class Simulation
     /// <summary>Sets the light for traffic in direction d: green or amber, for this long already.</summary>
     private void SetLight(int n, Vec2 d, LightColor color, double since)
     {
-        double t = (Math.Abs(d.X) > 0.5 ? 0 : 13.5) + (color == LightColor.Amber ? 9 : 0) + since;
+        double t = (City.Along(City.Nodes[n], d) ? 0 : 13.5) + (color == LightColor.Amber ? 9 : 0) + since;
         City.Nodes[n].LightOffset = ((t - Time) % City.LightCycle + City.LightCycle) % City.LightCycle;
     }
 
@@ -971,7 +971,7 @@ public sealed partial class Simulation
 
     private Stage Narrow(bool uphill)
     {
-        var places = WorldSpots().Where(s => EdgeOf(s.P, s.N) is { HasNarrow: true } e && e.PriorityFrom == s.P == uphill
+        var places = WorldSpots().Where(s => EdgeOf(s.P, s.N) is { HasNarrow: true, Works: false } e && e.PriorityFrom == s.P == uphill
             && City.Nodes[s.P].Degree == 2 && City.Nodes[s.N].Degree == 2).ToList();
         // Best where the road is straight on both sides, so that the lorry can be seen coming.
         var open = places.Where(s => Source(s.P, -s.D) >= 0 && Exit(s.N, s.D) >= 0).ToList();

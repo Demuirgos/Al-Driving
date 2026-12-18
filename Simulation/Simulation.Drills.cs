@@ -316,6 +316,7 @@ public sealed partial class Simulation
         _cooldownUntil = Time + 2.5;
         if (sc.Main != null) _retired.Add(sc.Main);
         if (sc.Obstacle != null) _retired.Add(sc.Obstacle);
+        if (sc.Obstacle2 != null) _retired.Add(sc.Obstacle2);
     }
 
     private readonly List<Vehicle> _retired = new();

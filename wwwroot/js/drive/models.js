@@ -8,7 +8,7 @@ import { addScooter, addMotorcycle, addTractor, addCart } from './bikes.js';
 
 export { loft } from './hull.js';
 export { carGeom, addDistantCar } from './cars.js';
-export { pedestrianBody, THIGH_GEO, SHIN_GEO, ARM_GEO, HAND_GEO, THIGH, HIP, SHOULDER } from './people.js';
+export { pedestrianBody, isOfficer, wearsVest, POSE, THIGH_GEO, SHIN_GEO, FOOT_GEO, UPPER_GEO, FORE_GEO, HAND_GEO } from './people.js';
 
 // ---------------------------------------------------------------- materials
 
@@ -78,6 +78,7 @@ export function vehicleParts(kind, color, L, W, id = 0, model = 0) {
             else addCar(P, L, W, carColor, model);
             break;
         case 5: addCar(P, L, W, TAXI_COLORS[color % TAXI_COLORS.length], 1, { taxiSign: true }); break;
+        case 11: addCar(P, L, W, '#f4f5f6', 0, { police: true }); break;
         case 7: addVan(P, L, W, ['#f2f2f0', '#d9dadc', '#3d5f8f', '#e9e4d6'][id % 4]); break;
         case 2: addVan(P, L, W, '#fbfbfb', { ambulance: true }); break;
         case 1: addTruck(P, L, W, ['#2e5c8a', '#a83232', '#e3e3e0', '#2f6e45'][id % 4], ['#e1e4e6', '#cfc6b4', '#3b6ea5'][id % 3]); break;

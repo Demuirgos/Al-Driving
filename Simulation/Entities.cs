@@ -1,6 +1,6 @@
 namespace ElDriving.Sim;
 
-public enum VehicleKind { Car = 0, Truck = 1, Ambulance = 2, Parked = 3, Bus = 4, Taxi = 5, Scooter = 6, Van = 7, Tractor = 8, Cart = 9, Motorcycle = 10 }
+public enum VehicleKind { Car = 0, Truck = 1, Ambulance = 2, Parked = 3, Bus = 4, Taxi = 5, Scooter = 6, Van = 7, Tractor = 8, Cart = 9, Motorcycle = 10, Police = 11 }
 /// <summary>What the learner can drive. Traffic cars use the first four, traffic motorcycles the two-wheelers; the renderers rely on the numbers.</summary>
 public enum CarModel { Sedan, Hatchback, Suv, Pickup, Van, Truck, Minibus, Motorcycle, Scooter, SportBike, AdventureBike, Cruiser, HeavyTruck, CityBus }
 
@@ -216,6 +216,10 @@ public interface IRoadUser
 
 public sealed class Vehicle : IRoadUser
 {
+    /// <summary>Height and slope of the road under it, and where they were measured (see Simulation.BuildFrame).</summary>
+    internal double GroundZ, GroundSlope;
+    internal Vec2 GroundAt = new(double.NaN, 0);
+
     public int Id;
     public VehicleKind Kind;
     public CarModel Model;
@@ -227,6 +231,9 @@ public sealed class Vehicle : IRoadUser
     public double Cruise = 99;        // a cap on speed (slow vehicles, scenario timing)
     public double CruiseFactor = 1;   // share of the usual speed for the kind of road
     public bool Siren;
+    public bool Lightbar;            // police: blue lights on, telling the learner to pull over (no right of way)
+    public bool Stationed;           // police: standing beside the road at a checkpoint
+    public double Owed;              // time since this driver last looked around, s (see Simulation.UpdateVehicles)
     public bool Hazard;
     public bool Braking;
     public bool Done;
@@ -321,6 +328,10 @@ public enum PedState { Waiting, Crossing, Done, Walking }
 
 public sealed class Pedestrian : IRoadUser
 {
+    /// <summary>Height of the ground under the feet, and where it was measured (see Simulation.BuildFrame).</summary>
+    internal double GroundZ;
+    internal Vec2 GroundAt = new(double.NaN, 0);
+
     public int Id;
     public int Color;
     public int Edge;
@@ -333,6 +344,10 @@ public sealed class Pedestrian : IRoadUser
     public int Outfit;               // clothing style for the renderer (6 = sheep)
     public bool Animal;              // part of a herd crossing a country road
     public double Pace = 1.35;       // walking speed, m/s
+    public double Gait;              // how fast they are moving right now, m/s
+    public double Aside, AsideTo;    // stepping round others on the pavement, m away from the road
+    public double NextLookAt;        // when to look at who is in the way again
+    public bool Leaving;             // has crossed and walks on along the pavement
     public double BasePace = 1.35;
     public bool OnCrosswalk;         // crossing on a zebra crossing (priority over vehicles)
     public bool Jaywalk;             // crossing away from any crossing
@@ -427,6 +442,8 @@ public sealed class PlayerCar : IRoadUser
     public bool Belt;                    // seat belt fastened (on a motorcycle: helmet on)
     public bool Braking;
     public bool Lights;                  // dipped headlights
+    public bool MainBeam;                // main beam (only with the headlights on)
+    public bool Hazard;                  // hazard warning lights
     public readonly Damage Damage = new();
     /// <summary>Too badly damaged to drive on.</summary>
     public bool Disabled => Damage.Total >= 1;
@@ -440,7 +457,9 @@ public enum InputKeys
     SignalLeft = 32, SignalRight = 64, Horn = 128, Seatbelt = 256, Lights = 512,
     /// <summary>The driver's head is turned left / right (cockpit view), and the view is the driver's seat.</summary>
     LookLeft = 1024, LookRight = 2048, Cockpit = 4096,
-    ShiftUp = 8192, ShiftDown = 16384, Clutch = 32768, Retarder = 65536
+    ShiftUp = 8192, ShiftDown = 16384, Clutch = 32768, Retarder = 65536,
+    /// <summary>Main beam on / off (switches the headlights on too), and the hazard warning lights.</summary>
+    Beam = 131072, Hazard = 262144
 }
 
 /// <summary>Analog controls (a gamepad's stick and triggers): steering -1..1, pedals 0..1. Zero means "use the keys".</summary>

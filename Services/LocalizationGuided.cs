@@ -9,6 +9,18 @@ internal static class LocalizationGuided
     private static readonly Dictionary<string, (string Fr, string Ar)> Texts = new()
     {
         // ------------------------------------------------------------ the page
+        ["A police officer is directing the traffic"] = ("Un agent de police règle la circulation", "شرطي ينظم حركة السير"),
+        ["Followed the police officer's signals"] = ("Gestes de l'agent respectés", "امتثلت لإشارات الشرطي"),
+        ["You waited while he held your road and went when he showed you his side."] = ("Vous avez attendu pendant qu'il arrêtait votre voie et vous êtes passé quand il vous a présenté son profil.", "انتظرت عندما أوقف طريقك وانطلقت عندما أدار لك جانبه."),
+        ["The officer was showing you his side: that means go. Move off without delay."] = ("L'agent vous présentait son profil : cela veut dire passez. Démarrez sans tarder.", "كان الشرطي يدير لك جانبه: هذا يعني المرور. انطلق دون تأخير."),
+        ["Police: pull over"] = ("Police : arrêtez-vous", "الشرطة: توقف على اليمين"),
+        ["Indicate right, slow down and stop at the edge of the road, at the first safe place."] = ("Mettez le clignotant à droite, ralentissez et arrêtez-vous au bord de la route, au premier endroit sûr.", "أشر إلى اليمين، خفف السرعة وتوقف على حافة الطريق في أول مكان آمن."),
+        ["Police check: papers in order"] = ("Contrôle de police : papiers en règle", "مراقبة الشرطة: الوثائق سليمة"),
+        ["Licence, registration, insurance and technical inspection: keep them in the car and show them when asked. Signal left and check your mirrors before you move off."] = ("Permis, carte grise, assurance et visite technique : gardez-les dans la voiture et présentez-les sur demande. Clignotant à gauche et contrôle des rétroviseurs avant de repartir.", "رخصة السياقة والبطاقة الرمادية والتأمين والفحص التقني: احتفظ بها في السيارة وقدمها عند الطلب. أشر إلى اليسار وراقب المرايا قبل الانطلاق."),
+        ["Fined by the police"] = ("Verbalisé par la police", "حررت الشرطة مخالفة ضدك"),
+        ["Stopped for the police"] = ("Arrêt à la demande de la police", "امتثلت لأمر الشرطة بالتوقف"),
+        ["You pulled over when told to. Signal left and check your mirrors before you move off."] = ("Vous vous êtes arrêté quand on vous l'a demandé. Clignotant à gauche et contrôle des rétroviseurs avant de repartir.", "توقفت عندما طُلب منك ذلك. أشر إلى اليسار وراقب المرايا قبل الانطلاق."),
+        ["When the police signal you to stop, indicate right and pull over at the first safe place. Driving on is a serious offence."] = ("Quand la police vous fait signe de vous arrêter, mettez le clignotant à droite et arrêtez-vous au premier endroit sûr. Continuer est une infraction grave.", "عندما تشير إليك الشرطة بالتوقف، أشر إلى اليمين وتوقف في أول مكان آمن. مواصلة السير مخالفة خطيرة."),
         ["Guided drive"] = ("Conduite guidée", "القيادة الموجَّهة"),
         ["The exam questions, on the road"] = ("Les questions de l'examen, sur la route", "أسئلة الامتحان على الطريق"),
         ["The car drives by itself into the situations the code exam asks about. Just before each decision everything stops. Choose an answer and watch what happens, or take the wheel and show the examiner."] =

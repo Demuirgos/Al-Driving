@@ -81,7 +81,7 @@ public sealed class Path
             var edge = city.EdgeBetween(a.Id, b.Id)!;
             var d = (b.Pos - a.Pos).Normalized;
             var r = d.Right;
-            double off = edge.LaneOffsetFor;
+            double off = edge.DriveOff;
             // A turn starts before the junction box and ends after it, so the car follows a real radius
             // instead of pivoting inside the box: a little for a right turn (the kerb corner is close),
             // more room for a left turn. Roundabouts are driven round from the edge of their box.
@@ -102,8 +102,8 @@ public sealed class Path
                 const int n = 16;
                 if (a.Roundabout)
                 {
-                    path.RingCurve(a, prevEnd, prevDir, start, d, city.EdgeBetween(nodes[k - 1], a.Id)!.LaneOffsetFor, off);
-                    stop.Radius = City.RingLane * 0.85;
+                    path.RingCurve(a, prevEnd, prevDir, start, d, city.EdgeBetween(nodes[k - 1], a.Id)!.DriveOff, off);
+                    stop.Radius = City.RingLaneOf(a) * 0.85;
                 }
                 else if (Vec2.Dot(prevDir, d) > 0.9)
                 {
@@ -112,7 +112,9 @@ public sealed class Path
                 else
                 {
                     // Curve through the junction: a cubic close to a circular arc, tangent at both ends.
-                    var corner = Math.Abs(prevDir.X) > 0.5 ? new Vec2(start.X, prevEnd.Y) : new Vec2(prevEnd.X, start.Y);
+                    // The corner: where the line coming in meets the line going out.
+                    double den = Vec2.Cross(prevDir, d);
+                    var corner = Math.Abs(den) < 1e-6 ? (prevEnd + start) * 0.5 : prevEnd + prevDir * (Vec2.Cross(start - prevEnd, d) / den);
                     double l1 = Vec2.Dist(prevEnd, corner), l2 = Vec2.Dist(corner, start);
                     const double kappa = 0.5523;
                     path.Bezier(prevEnd, prevEnd + prevDir * (l1 * kappa), start - d * (l2 * kappa), start, n);
@@ -131,8 +133,9 @@ public sealed class Path
                 Vec2 P(double s, double lat) => a.Pos + d * s + r * lat;
                 path.Add(P(n0 - 12, off));
                 double enter = path.Length + 12;
-                path.Add(P(n0 - 1, 0));
-                path.Add(P(n1 + 1, 0));
+                double mid = a.Id == edge.A ? edge.NarrowLat : -edge.NarrowLat;
+                path.Add(P(n0 - 1, mid));
+                path.Add(P(n1 + 1, mid));
                 double exit = path.Length;
                 path.Add(P(n1 + 12, off));
                 path.Narrows.Add(new PathNarrow { Edge = edge.Id, FromNode = a.Id, EnterS = enter, ExitS = exit, Priority = edge.PriorityFrom == a.Id });
@@ -158,9 +161,8 @@ public sealed class Path
     /// <summary>Into the roundabout, round the ring (island on the left) and out, all smooth.</summary>
     private void RingCurve(Node n, Vec2 from, Vec2 dirIn, Vec2 to, Vec2 dirOut, double offIn, double offOut)
     {
-        const double lead = 0.42;
         var c = n.Pos;
-        double R = City.RingLane;
+        double R = City.RingLaneOf(n), lead = 0.42 * Math.Min(1, City.RingLane / R);
         double thIn = (City.RingEntry(n, dirIn, offIn) - c).Angle - lead;     // the ring runs towards decreasing angles
         double thOut = (City.RingExit(n, dirOut, offOut) - c).Angle + lead;
         double sweep = thIn - thOut;
@@ -188,6 +190,9 @@ public sealed class Path
         var c = p1 - p0;
         return c.Length > 0.05 ? c.Normalized : d0;
     }
+
+    /// <summary>Curvature every 3.5 m, filled in as it is asked for (see Simulation.CurvatureAt).</summary>
+    public readonly List<float> Bends = new();
 
     public (Vec2 pos, Vec2 dir) Sample(double s)
     {

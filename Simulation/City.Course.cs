@@ -166,13 +166,15 @@ public sealed partial class City
     private Settlement CourseUrbanAt(int i, int j)
         => Course!.Urban && i >= Course.I0 - 1 && i <= Course.I1 + 1 && j >= Course.J0 - 1 && j <= Course.J1 + 1 ? Settlement.Town : Settlement.None;
 
-    /// <summary>Level ground, except the mountain road: a steady climb along the loop, with the massif rising round it.</summary>
+    /// <summary>Level roads (with hills about in the country), except the mountain road: a steady climb along the loop, with the massif rising round it.</summary>
     private double CourseZ(int i, int j)
     {
         var c = Course!;
-        if (c.Kind != CourseKind.Mountain) return 5;
+        if (c.Kind == CourseKind.Town) return 5;
         double slope = 2.8 * (MathUtil.Clamp(i, c.I0 - 1, c.I1 + 1) - c.I0);
         int away = Math.Max(Math.Max(c.I0 - 1 - i, i - c.I1 - 1), Math.Max(c.J0 - 1 - j, j - c.J1 - 1));
+        if (c.Kind != CourseKind.Mountain)
+            return away < 0 ? 5 : Math.Round(5 + 5 * Math.Min(away + 1, 4) * Math.Max(-0.3, Noise(i / 3.0, j / 3.0, 62) + 0.15), 1);
         double rise = away <= 0 ? 0 : 9 * Math.Min(away, 5) * (0.7 + 0.3 * Noise(i / 3.0, j / 3.0, 62));
         return Math.Round(20 + slope + rise, 1);
     }

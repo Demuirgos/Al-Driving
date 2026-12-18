@@ -1,12 +1,13 @@
 // Additions to the static city: time of day and reflections, clouds, parked cars, street trees,
-// shopfronts with bilingual signs, green-tiled cornices and a minaret.
+// and the minarets.
 
-import { THREE, S, Builder, UNIT_BOX, CAR_COLORS, hash, shade, addMesh, material, cachedTexture, trs } from './core.js';
+import { THREE, S, Builder, CAR_COLORS, hash, shade, addMesh, material, cachedTexture, trs, LEAF_COLORS } from './core.js';
 import { materials, staticCarTemplate, addDistantCar } from './models.js';
-import { buildingHeight, buildingBase, isShopTile } from './buildings.js';
+import { buildingHeight, buildingBase } from './buildings.js';
 import { groundAt } from './terrain.js';
 import { palmTree, broadTree, treeMaterial } from './plants.js';
-import { G, ZONE, roadInfo, edgeZ } from './worlddata.js';
+import { G, ZONE, ST, edgeZ } from './worlddata.js';
+import { toWorld, angleToWorld } from './warp.js';
 
 // ---------------------------------------------------------------- reflections
 
@@ -47,29 +48,37 @@ export function buildEnvironment(dome) {
     ground.material.dispose(); sun.material.dispose(); sky.material.dispose();
 }
 
+/** Faceted clouds: heaps of cut lumps on a flat base, white on top and blue-grey below. */
 export function buildClouds() {
-    const tex = cachedTexture('cloud', 256, 128, (g, w, h) => {
-        g.clearRect(0, 0, w, h);
-        for (let k = 0; k < 26; k++) {
-            const x = w * (0.18 + 0.64 * Math.random()), y = h * (0.45 + 0.25 * (Math.random() - 0.5));
-            const r = 18 + Math.random() * 30;
-            const grad = g.createRadialGradient(x, y, 0, x, y, r);
-            grad.addColorStop(0, 'rgba(255,255,255,0.55)');
-            grad.addColorStop(1, 'rgba(255,255,255,0)');
-            g.fillStyle = grad;
-            g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    const puff = new THREE.IcosahedronGeometry(1, 1), top = new THREE.Color('#ffffff'), belly = new THREE.Color('#c3cfdc');
+    const mat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, transparent: true, opacity: 0.9, toneMapped: false });
+    const group = new THREE.Group(), v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Color();
+    for (let k = 0; k < 18; k++) {
+        const pos = [], col = [], n = 5 + Math.floor(hash(k, 15) * 4);
+        for (let q = 0; q < n; q++) {
+            const u = (q + 0.5) / n * 2 - 1, r = (0.3 + 0.28 * hash(k, q, 1)) * (1 - u * u * 0.6), x = u * 1.05, y = r * 0.35, z = (hash(k, q, 2) - 0.5) * 0.5, p = puff.attributes.position, tri = [];
+            for (let i = 0; i < p.count; i++) {
+                v.fromBufferAttribute(p, i);
+                const j = r * (0.85 + 0.3 * hash(v.x * 5 + k, v.y * 5 + q, v.z * 5));
+                tri.push(x + v.x * j, Math.max(0, y + v.y * j * 0.8), z + v.z * j);
+                if (i % 3 < 2) continue;
+                const t = tri.splice(0);
+                a.set(t[3] - t[0], t[4] - t[1], t[5] - t[2]); b.set(t[6] - t[0], t[7] - t[1], t[8] - t[2]); a.cross(b);
+                if (a.lengthSq() < 1e-9) continue;
+                a.normalize();
+                c.copy(belly).lerp(top, Math.min(1, Math.max(0, 0.45 + a.y * 0.6 + a.x * 0.15)));
+                pos.push(...t);
+                for (let m = 0; m < 3; m++) col.push(c.r, c.g, c.b);
+            }
         }
-    });
-    const mat = new THREE.SpriteMaterial({ map: tex, fog: false, depthWrite: false, transparent: true, opacity: 0.9 });
-    const group = new THREE.Group();
-    for (let k = 0; k < 16; k++) {
-        const s = new THREE.Sprite(mat);
-        const a = hash(k, 11) * Math.PI * 2, d = 700 + hash(k, 12) * 700;
-        s.position.set(Math.cos(a) * d, 220 + hash(k, 13) * 260, Math.sin(a) * d);
-        const sc = 380 + hash(k, 14) * 420;
-        s.scale.set(sc, sc * 0.42, 1);
-        s.renderOrder = -99;
-        group.add(s);
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        const m = new THREE.Mesh(g, mat), w = hash(k, 11) * Math.PI * 2, d = 750 + hash(k, 12) * 700, s = 110 + hash(k, 14) * 130;
+        m.position.set(Math.cos(w) * d, 190 + hash(k, 13) * 260, Math.sin(w) * d);
+        m.scale.set(s, s * 0.62, s); m.rotation.y = -w + Math.PI / 2 + (hash(k, 16) - 0.5);
+        m.renderOrder = -99;
+        group.add(m);
     }
     S.scene.add(group);
     S.clouds = group;
@@ -103,12 +112,6 @@ export function nearParked(R, x, z, r) {
 function nearSign(R, x, z, r) {
     for (const s of R.signs) if (Math.abs(s.x - x) < r && Math.abs(s.y - z) < r) return true;
     return false;
-}
-
-/** Is (x, z) on a street or its pavement (within `margin` of it)? */
-function onStreet(x, z, margin) {
-    const r = roadInfo(x, z);
-    return r.d <= margin && (r.edge ? r.edge.zone === ZONE.city : true);
 }
 
 // ---------------------------------------------------------------- parked cars
@@ -146,10 +149,13 @@ function parkedMeshes() {
 
 /** Adds a region's parked cars (when it has been built in full). */
 export function registerParked(key, R) {
-    const list = R.parked.map(([x, y, ang, color]) => ({
-        x, y, m: trs(x, groundAt(x, y), y, -ang),
-        c: new THREE.Color(CAR_COLORS[color % CAR_COLORS.length]), v: Math.min(2, Math.floor(hash(x, y) * 2.4))
-    }));
+    const list = R.parked.map(([x, y, ang, color]) => {
+        const [X, Y] = toWorld(x, y);
+        return {
+            x: X, y: Y, m: trs(X, groundAt(x, y), Y, -angleToWorld(x, y, ang)),
+            c: new THREE.Color(CAR_COLORS[color % CAR_COLORS.length]), v: Math.min(2, Math.floor(hash(x, y) * 2.4))
+        };
+    });
     PARK.lists.set(key, list);
     PARK.dirty = true;
 }
@@ -202,10 +208,10 @@ const FRUIT = new THREE.OctahedronGeometry(1, 0);
 export function buildStreetTrees(R) {
     const trees = new Builder(), pits = new Builder();
     for (const e of R.edges) {
-        if (e.zone !== ZONE.city) continue;
+        if (e.zone !== ZONE.city || e.st !== ST.none) continue;
         const { ax, ay, bx, by, school, cw: cwS, len, dx, dy, rx, ry } = e;
         const bA = G.N.get(e.A)?.box ?? G.boxHalf, bB = G.N.get(e.B)?.box ?? G.boxHalf;
-        if (e.median > 0) {
+        if (e.median > 0 && e.rail !== 2) {
             for (let s = bA + 8; s < len - bB - 6; s += 13) {
                 if (cwS >= 0 && Math.abs(s - cwS) < 5) continue;
                 const x = ax + dx * s, z = ay + dy * s;
@@ -226,7 +232,7 @@ export function buildStreetTrees(R) {
                 pits.box(x, gy + 0.05, z, 0.9, 0.06, 0.9, '#4b3b2c');
                 const h = 2.2 + hash(x, z) * 1.1;
                 const r = orange ? 1.3 + hash(z, x) * 0.4 : 1.7 + hash(z, x) * 0.6;
-                broadTree(trees, x, gy, z, h, r, orange ? '#3f7a34' : '#568c42');
+                broadTree(trees, x, gy, z, h, r, orange ? LEAF_COLORS[2] : LEAF_COLORS[Math.floor(hash(x, z, 6) * 2)]);
                 if (orange) for (let k = 0; k < 9; k++) {
                     const a = k * 0.7 + hash(x, k), y2 = gy + h + r * (0.15 + 0.5 * hash(z, k));
                     trees.add(FRUIT, trs(x + Math.cos(a) * r * 0.97, y2, z + Math.sin(a) * r * 0.97, 0, 0.09, 0.09, 0.09), '#f08a1c');
@@ -238,101 +244,9 @@ export function buildStreetTrees(R) {
     if (trees.count) addMesh(trees.build(), treeMaterial(), { cast: true, receive: true });
 }
 
-// ---------------------------------------------------------------- shopfronts, cornices, minaret
+// ---------------------------------------------------------------- minaret
 
-const SHOPS = [
-    ['Café', 'مقهى', '#7a3b1f'], ['Pharmacie', 'صيدلية', '#178a4a'], ['Boulangerie', 'مخبزة', '#b5651d'],
-    ['Hanout', 'حانوت', '#c0392b'], ['Restaurant', 'مطعم', '#8e2f3c'], ['Librairie', 'مكتبة', '#1f5fae'],
-    ['Téléboutique', 'هاتف عمومي', '#2c3e50'], ['Banque', 'بنك', '#0f4c75']
-];
-
-function signAtlas() {
-    // 2 columns x 4 rows of 512 x 128 boards.
-    return cachedTexture('shopSigns', 1024, 512, (g) => {
-        SHOPS.forEach(([fr, ar, bg], i) => {
-            const x = (i % 2) * 512, y = Math.floor(i / 2) * 128;
-            g.fillStyle = bg; g.fillRect(x, y, 512, 128);
-            g.strokeStyle = 'rgba(255,255,255,0.7)'; g.lineWidth = 4; g.strokeRect(x + 6, y + 6, 500, 116);
-            g.fillStyle = '#fff'; g.textBaseline = 'middle';
-            g.font = 'bold 50px Georgia, serif'; g.textAlign = 'left'; g.fillText(fr, x + 24, y + 66);
-            g.font = 'bold 54px "Segoe UI", Tahoma, Arial'; g.textAlign = 'right'; g.direction = 'rtl'; g.fillText(ar, x + 490, y + 62);
-            g.direction = 'ltr';
-            if (fr === 'Pharmacie') { g.fillStyle = '#5dff8a'; g.fillRect(x + 236, y + 40, 40, 48); }
-        });
-    });
-}
-
-
-export function* buildShopsAndRoofs(R) {
-    let count = 0;
-    const awn = new Builder(), boards = new Builder(), tiles = new Builder();
-    const AWN = ['#c0392b', '#1f7a4d', '#e1b12c', '#2471a3', '#8e44ad', '#d35400'];
-    for (const b of R.buildings) {
-        const [x, y, w, h, , kind] = b;
-        if (kind !== 0) continue;
-        if ((++count & 15) === 0) yield;
-        const H = buildingHeight(b), z0 = buildingBase(b);
-        const ma = awn.mark(), mb = boards.mark(), mt = tiles.mark();
-        const faces = [
-            [x, y, x + w, y, 0, -1], [x + w, y, x + w, y + h, 1, 0],
-            [x + w, y + h, x, y + h, 0, 1], [x, y + h, x, y, -1, 0]
-        ];
-        for (const [x0, z0, x1, z1, nx, nz] of faces) {
-            const L = Math.hypot(x1 - x0, z1 - z0);
-            const mx = (x0 + x1) / 2 + nx * 3.5, mz = (z0 + z1) / 2 + nz * 3.5;
-            if (!onStreet(mx, mz, 0.5)) continue;
-            const tx = (x1 - x0) / L, tz = (z1 - z0) / L;
-            const yaw = Math.atan2(nx, nz);          // plane normal (0,0,1) rotated to (nx, 0, nz)
-            const tiles4 = Math.max(1, Math.round(L / 4)), tw = L / tiles4;
-            for (let k = 0; k < tiles4; k++) {
-                if (!isShopTile(x0, z0, k)) continue;
-                const cx = x0 + tx * tw * (k + 0.5), cz = z0 + tz * tw * (k + 0.5);
-                const col = AWN[Math.floor(hash(cx, cz) * AWN.length)];
-                // Sloping awning, striped: alternate colour bands.
-                const depth = 1.3, y0 = 3.0, drop = 0.45, n = 6;
-                // A sloping sheet in stripes (the material is two-sided).
-                const up = [nx * drop, depth, nz * drop], L2 = Math.hypot(...up), nrm = up.map(v => v / L2);
-                for (let s = 0; s < n; s++) {
-                    const a0 = -tw * 0.42 + s * tw * 0.84 / n, a1 = a0 + tw * 0.84 / n;
-                    const P = (a, d) => [cx + tx * a + nx * d, y0 - drop * d / depth, cz + tz * a + nz * d];
-                    awn.quad(P(a0, 0), P(a1, 0), P(a1, depth), P(a0, depth), nrm, s % 2 ? '#f4f1ea' : col);
-                }
-                // Valance at the front edge.
-                awn.add(UNIT_BOX, trs(cx + nx * depth, y0 - drop - 0.1, cz + nz * depth, Math.atan2(-tz, tx), tw * 0.84, 0.2, 0.03), col);
-                // Sign board above the awning, from the atlas.
-                const i = Math.floor(hash(cx, cz, 3) * SHOPS.length);
-                const u0 = (i % 2) * 0.5, v1 = 1 - Math.floor(i / 2) * 0.25, v0 = v1 - 0.25;
-                const bw = Math.min(tw * 0.8, 1.56), bh = bw / 4, by = 3.07 + bh / 2;
-                const ox = nx * 0.06, oz = nz * 0.06;
-                const hx = tx * bw / 2, hz = tz * bw / 2;
-                boards.quad([cx - hx + ox, by - bh / 2, cz - hz + oz], [cx + hx + ox, by - bh / 2, cz + hz + oz],
-                    [cx + hx + ox, by + bh / 2, cz + hz + oz], [cx - hx + ox, by + bh / 2, cz - hz + oz],
-                    // Faces run clockwise round the block, so the tangent points to the viewer's left.
-                    [nx, 0, nz], '#ffffff', [[u0 + 0.5, v0], [u0, v0], [u0, v1], [u0 + 0.5, v1]]);
-            }
-        }
-        // Green glazed-tile cornice on some buildings.
-        if (hash(x, y, 21) > 0.62) {
-            const t = 0.55, yb = H + 0.75;
-            const m = (cx, cz, sx, sz, rx, rz) => tiles.add(UNIT_BOX, new THREE.Matrix4().compose(new THREE.Vector3(cx, yb, cz),
-                new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, 0, rz)), new THREE.Vector3(sx, 0.08, sz)), '#1f6b4a');
-            m(x + w / 2, y - t / 2 + 0.1, w + 2 * t, t, -0.45, 0);
-            m(x + w / 2, y + h + t / 2 - 0.1, w + 2 * t, t, 0.45, 0);
-            m(x - t / 2 + 0.1, y + h / 2, t, h, 0, 0.45);
-            m(x + w + t / 2 - 0.1, y + h / 2, t, h, 0, -0.45);
-        }
-        awn.lift(ma, z0); boards.lift(mb, z0); tiles.lift(mt, z0);
-    }
-    if (awn.count) addMesh(awn.build(), material('awning', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })), { cast: true, receive: true });
-    if (tiles.count) addMesh(tiles.build(), material('tiles', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.1 })), { cast: true });
-    if (boards.count) {
-        const tex = signAtlas();
-        addMesh(boards.build(), material('boards', () => new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.15 })));
-    }
-    buildMinaret(R);
-}
-
-function buildMinaret(R) {
+export function buildMinaret(R) {
     // One mosque per town region with enough buildings, on the big building nearest the region's centre.
     const town = R.buildings.filter(b => b[5] === 0);
     if (town.length < 25 || hash(R.ri, R.rj, 17) > 0.7) return;
@@ -345,15 +259,15 @@ function buildMinaret(R) {
     }
     if (!best) return;
     const [x, y, w, h] = best;
-    const base = buildingBase(best) + buildingHeight(best), mx = x + w / 2, mz = y + h / 2;
+    const base = buildingBase(best), mx = x + w / 2, mz = y + h / 2;
     const b = new Builder();
-    const s = 4.2, H = 24;
+    const s = 4.2, H = buildingHeight(best) + 18;
     const wall = '#e7cfa8', trim = '#1f6b4a';
     b.box(mx, base + H / 2, mz, s, H, s, wall);
     // Decorative blind arches (darker panels) on each face, and tile bands.
     for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        b.box(mx + nx * (s / 2 + 0.02), base + H * 0.72, mz + nz * (s / 2 + 0.02), nx ? 0.05 : s * 0.55, H * 0.28, nz ? 0.05 : s * 0.55, '#c9a277');
-        b.box(mx + nx * (s / 2 + 0.02), base + H * 0.35, mz + nz * (s / 2 + 0.02), nx ? 0.05 : 0.5, 1.4, nz ? 0.05 : 0.5, '#5a4632');
+        b.box(mx + nx * (s / 2 + 0.02), base + H - 6.7, mz + nz * (s / 2 + 0.02), nx ? 0.05 : s * 0.55, 6.7, nz ? 0.05 : s * 0.55, '#c9a277');
+        b.box(mx + nx * (s / 2 + 0.02), base + H - 14, mz + nz * (s / 2 + 0.02), nx ? 0.05 : 0.5, 1.4, nz ? 0.05 : 0.5, '#5a4632');
     }
     b.box(mx, base + H - 0.6, mz, s + 0.2, 0.9, s + 0.2, trim);
     b.box(mx, base + H + 0.3, mz, s + 0.5, 0.25, s + 0.5, wall);

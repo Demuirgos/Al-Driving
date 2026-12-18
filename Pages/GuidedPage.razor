@@ -475,7 +475,7 @@
 
     /// <summary>Called by the JS render loop every animation frame.</summary>
     [JSInvokable]
-    public string? Tick(double dt, int keys, double steer, double throttle, double brake)
+    public byte[]? Tick(double dt, int keys, double steer, double throttle, double brake)
     {
         if (_sim is null || _loading || _screen != Screen.Drive) return null;
         _sim.Tick(dt, (InputKeys)keys, new DriveAxes(steer, throttle, brake));
@@ -495,12 +495,16 @@
             if (_seenPhase == GuidedPhase.Verdict) { var o = _sim.Outcome!; _ = InvokeAsync(() => Record(o)); }
             _ = InvokeAsync(StateHasChanged);
         }
-        return _sim.FrameJson();
+        return _sim.FrameBytes();
     }
 
     /// <summary>Called by the JS streamer: the roads, buildings and signs of one region of the endless world.</summary>
     [JSInvokable]
-    public string? Region(int ri, int rj) => _sim?.RegionJson(ri, rj);
+    public byte[]? Region(int ri, int rj) => _sim?.RegionBytes(ri, rj);
+
+    /// <summary>The 2D renderer draws the plan as it is, without bends.</summary>
+    [JSInvokable]
+    public void FlattenWorld() => _sim?.FlattenWorld();
 
     [JSInvokable]
     public async Task TogglePause()

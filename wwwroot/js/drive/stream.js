@@ -1,18 +1,22 @@
 // Streams the endless world around the driver. The map is cut into regions (8 x 8 blocks, 576 m);
-// the region the car is in and its eight neighbours are built in full detail, the next ring as a
-// coarse LOD (16 m terrain grid, bare asphalt, plain building blocks), and anything further away
+// the region the car is in and those close by are built in full detail, the rest, two regions round, as a
+// coarse LOD (16 m terrain grid, bare asphalt, plain building blocks, simple trees), and anything further away
 // is taken out of the scene and its geometry freed. Builds run as generator jobs, a few
 // milliseconds per frame, nearest region first, so driving on never stalls the frame for long.
 
 import { THREE, S, Builder, addMesh } from './core.js';
 import { G, RegionFetcher, regionOf, regionSize } from './worlddata.js';
-import { buildTerrainTile, buildRoads, buildRoadsLod, buildCountryside, buildCountrysideLod } from './terrain.js';
-import { buildBuildings, buildBuildingsLod, solidMat } from './buildings.js';
-import { registerParked, unregisterParked, buildStreetTrees, buildShopsAndRoofs } from './world.js';
-import { buildMarkings, buildKerbs, buildParks, buildStreetFurniture, buildSigns } from './streets.js';
+import { buildTerrainTile, buildRoads, buildRoadsLod, buildCountryside, buildCountrysideLod, plantDistant } from './terrain.js';
+import { buildBuildings, buildHouses, buildBuildingsLod, solidMat } from './buildings.js';
+import { registerParked, unregisterParked, buildStreetTrees, buildMinaret } from './world.js';
+import { buildMarkings, buildKerbs, buildParks, buildParksLod, buildStreetFurniture, buildSigns } from './streets.js';
 import { buildLots, buildLotsLod } from './parking.js';
+import { buildStructures } from './structures.js';
+import { bendGroup } from './warp.js';
 
-const FULL_R = 1, LOD_R = 2, DROP_R = 3;
+const FULL_EDGE = 16, LOD_EDGE = 36;   // longest straight edge left when the world is bent, metres
+const LOD_R = 2, DROP_R = 3;
+const FULL_IN = 230, FULL_OUT = 480;   // a region gets its full detail this near to the driver, and loses it again this far away
 const LOD = 1, FULL = 2;
 
 export function initStreamer(dotnet) {
@@ -44,9 +48,10 @@ function* fullJob(job) {
     const R = S.fetcher.get(job.ri, job.rj);
     if (!R) return;
     job.R = R;
-    for (const b of R.buildings) { delete b.z0; delete b.zLow; }   // footings may have been guessed without the neighbours
     yield* buildTerrainTile(R, false);
     yield* buildRoads(R);
+    buildStructures(R, false);
+    yield;
     buildMarkings(R);
     yield;
     buildKerbs(R);
@@ -55,12 +60,13 @@ function* fullJob(job) {
     buildLots(R);
     job.lights = buildSigns(R);
     yield;
-    yield* buildBuildings(R);
-    yield* buildShopsAndRoofs(R);
+    job.tiles = yield* buildBuildings(R);
+    buildMinaret(R);
     yield;
     buildStreetTrees(R);
     yield;
     yield* buildCountryside(R);
+    yield* bendGroup(job.group, FULL_EDGE);
     yield* splitForCulling(job.group);
 }
 
@@ -139,11 +145,16 @@ function* lodJob(job) {
     if (!R) return;
     yield* buildTerrainTile(R, true);
     buildRoadsLod(R);
+    buildStructures(R, true);
+    buildParksLod(R);
     const b = new Builder();
     buildBuildingsLod(R, b);
     buildCountrysideLod(R, b);
     buildLotsLod(R, b);
     if (b.count) addMesh(b.build(), solidMat(), { receive: true });
+    yield;
+    yield* plantDistant(R);
+    yield* bendGroup(job.group, LOD_EDGE);
 }
 
 /** The nearest region that needs (re)building, or null. */
@@ -153,9 +164,9 @@ function nextJob(ri, rj, px, py) {
     for (let dj = -LOD_R; dj <= LOD_R; dj++)
         for (let di = -LOD_R; di <= LOD_R; di++) {
             const qi = ri + di, qj = rj + dj;
-            const want = Math.max(Math.abs(di), Math.abs(dj)) <= FULL_R ? FULL : LOD;
-            const have = S.regions.get(`${qi},${qj}`)?.level ?? 0;
-            if (have >= want) continue;
+            const have = S.regions.get(`${qi},${qj}`)?.level ?? 0, away = rectDist({ ri: qi, rj: qj }, px, py);
+            const want = away < (have === FULL ? FULL_OUT : FULL_IN) ? FULL : LOD;
+            if (have === want) continue;
             const d = Math.hypot((qi + 0.5) * size - px, (qj + 0.5) * size - py) - (want === FULL ? 1e6 : 0);
             if (d < bd) { bd = d; best = { ri: qi, rj: qj, level: want }; }
         }
@@ -180,8 +191,41 @@ function finish(job) {
     const old = S.regions.get(key);
     if (old) disposeGroup(old.group);
     S.scene.add(job.group);
-    S.regions.set(key, { ri: job.ri, rj: job.rj, level: job.level, group: job.group, lights: job.lights });
+    S.regions.set(key, { ri: job.ri, rj: job.rj, level: job.level, group: job.group, lights: job.lights, tiles: job.tiles ?? [] });
     if (job.level === FULL && job.R) registerParked(key, job.R);
+}
+
+// ---------------------------------------------------------------- houses in full, near the driver
+
+const HOUSES_IN = 190, HOUSES_OUT = 290;
+const tileDist = (t, px, py) => Math.hypot(Math.max(t.x - px, 0, px - t.x - t.size), Math.max(t.y - py, 0, py - t.y - t.size));
+
+function* housesJob(job) {
+    yield* buildHouses(job.tile);
+    yield* bendGroup(job.group, FULL_EDGE);
+}
+
+/** Puts away the full houses left behind, and returns a job for the nearest square that should have them, or null. */
+function nextHouses(px, py, within = HOUSES_IN) {
+    let best = null, bd = within;
+    for (const reg of S.regions.values())
+        for (const t of reg.tiles ?? []) {
+            const d = tileDist(t, px, py);
+            if (t.near && d > HOUSES_OUT) { disposeGroup(t.near); t.near = null; t.far.visible = true; }
+            if (!t.near && d < bd) { bd = d; best = { tile: t, reg, level: FULL }; }
+        }
+    if (!best) return null;
+    best.group = new THREE.Group();
+    best.group.name = 'houses';
+    best.gen = housesJob(best);
+    return best;
+}
+
+function finishHouses(job) {
+    if (S.regions.get(`${job.reg.ri},${job.reg.rj}`) !== job.reg) return disposeGroup(job.group);   // gone meanwhile
+    job.reg.group.add(job.group);
+    job.tile.near = job.group;
+    job.tile.far.visible = false;
 }
 
 /** Distance from (px, py) to the nearest point of a region. */
@@ -207,22 +251,29 @@ export function streamTick(px, py, budgetMs, untilNear = false) {
     }
     const t0 = performance.now();
     for (; ;) {
-        if (!S.job) {
+        // Houses near the car go first, even in the middle of a region.
+        S.houses ??= nextHouses(px, py);
+        if (!S.houses && !S.job) {
             S.job = nextJob(ri, rj, px, py);
             if (!S.job) return;
         }
+        const job = S.houses ?? S.job;
         // Full-detail work near the car gets a bigger slice of the frame than the distant LOD ring.
-        if (untilNear ? !(S.job.level === FULL && rectDist(S.job, px, py) < NEAR_START) : performance.now() - t0 > (S.job.level === FULL ? budgetMs * 1.6 : budgetMs)) return;
-        S.target = S.job.group;
+        if (untilNear ? !(S.houses || job.level === FULL && rectDist(job, px, py) < NEAR_START) : performance.now() - t0 > (job.level === FULL ? budgetMs * 1.6 : budgetMs)) return;
+        S.target = job.group;
         let r;
         const ts = performance.now();
-        try { r = S.job.gen.next(); }
-        catch (err) { console.error('Region build failed', S.job.ri, S.job.rj, err); r = { done: true }; }
+        try { r = job.gen.next(); }
+        catch (err) { console.error('Region build failed', job.ri, job.rj, err); r = { done: true }; }
         finally { S.target = null; }
         const took = performance.now() - ts;
-        if (took > (S.slowStep?.ms ?? 0)) S.slowStep = { ms: took, region: S.job.group.name, step: S.job.steps };   // for ?debug3d
-        S.job.steps = (S.job.steps ?? 0) + 1;
-        if (r.done) { finish(S.job); S.job = null; }
+        job.ms = (job.ms ?? 0) + took;
+        if (took > (S.slowStep?.ms ?? 0)) S.slowStep = { ms: took, region: job.group.name, step: job.steps, meshes: job.group.children.length };   // for ?debug3d
+        job.steps = (job.steps ?? 0) + 1;
+        if (r.done) {
+            (S.built ??= []).push([job.group.name, Math.round(job.ms)]);
+            if (job === S.houses) { finishHouses(job); S.houses = null; } else { finish(job); S.job = null; }
+        }
         else if (r.value === 'wait' && !untilNear) return;
     }
 }
@@ -239,7 +290,8 @@ export function placeName(px, py) {
 }
 
 export function disposeRegions() {
-    if (S.job) { disposeGroup(S.job.group); S.job = null; }
+    for (const j of [S.job, S.houses]) if (j) disposeGroup(j.group);
+    S.job = S.houses = null;
     for (const [key, reg] of S.regions) { disposeGroup(reg.group); unregisterParked(key); }
     S.regions.clear();
 }

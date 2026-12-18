@@ -7,6 +7,7 @@
 
 import { THREE, S, UNIT_BOX } from './core.js';
 import { groundAt } from './terrain.js';
+import { toWorld, angleToWorld } from './warp.js';
 
 const RAIL_UP = 0.2, GAUGE = 0.72, SPACING = 0.65;
 
@@ -31,10 +32,11 @@ export function updateRail(rw, t) {
     const dx = Math.cos(ang), dy = Math.sin(ang);
     const m = R.moving;
     m.visible = trainS < 1e8;
-    if (m.visible) {
-        const x = x0 + dx * trainS, y = y0 + dy * trainS;
-        m.position.set(x, groundAt(x, y) + (tram ? 0.02 : RAIL_UP), y);
-        m.rotation.y = -(ang + (dir < 0 ? Math.PI : 0));
+    if (m.visible) for (const car of m.children) {
+        // Each car on its own piece of the line, so a long train bends with the rails.
+        const s = trainS + car.userData.at * dir, x = x0 + dx * s, y = y0 + dy * s, [X, Y] = toWorld(x, y);
+        car.position.set(X, groundAt(x, y) + (tram ? 0.12 : RAIL_UP), Y);
+        car.rotation.y = -angleToWorld(x, y, ang + (dir < 0 ? Math.PI : 0));
     }
     if (!tram) {
         const on = flashing > 0, odd = Math.floor(t * 2.2) % 2 === 0;
@@ -95,30 +97,32 @@ function build(R, rw) {
 /** Rails, sleepers and ballast follow the ground; across the road they sit in it. */
 function layLine(R, rw) {
     const [tram, x0, y0, ang, half] = rw;
-    const dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx;
+    const dx = Math.cos(ang), dy = Math.sin(ang);
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), e = new THREE.Euler();
     const z = (x, y) => groundAt(x, y);
+    // A point of the line, and a 2 m piece of it, in the world.
+    const at = a => { const x = x0 + dx * a, y = y0 + dy * a, [X, Y] = toWorld(x, y); return [X, Y, z(x, y), angleToWorld(x, y, ang)]; };
+    const piece = a => { const p = at(a), o = at(a + 2); return [p[0], p[1], o[0], o[1], p[2], o[2], Math.atan2(o[1] - p[1], o[0] - p[0])]; };
+    const facing = h => q.setFromEuler(e.set(0, -h, 0));
     // Rails: 2 m pieces, each pitched along the slope.
     let k = 0;
     for (let a = -half; a < half && k + 2 <= R.line.rails.count; a += 2) {
-        const xa = x0 + dx * a, ya = y0 + dy * a, xb = xa + dx * 2, yb = ya + dy * 2;
-        const za = z(xa, ya), zb = z(xb, yb), up = tram ? 0.1 : RAIL_UP;
-        e.set(0, -ang, Math.atan2(zb - za, 2), 'YZX');
+        const [xa, ya, xb, yb, za, zb, ha] = piece(a), up = tram ? 0.16 : RAIL_UP, nx = -Math.sin(ha), ny = Math.cos(ha);
+        e.set(0, -ha, Math.atan2(zb - za, 2), 'YZX');
         q.setFromEuler(e);
         for (const side of [-1, 1]) {
             p.set((xa + xb) / 2 + nx * GAUGE * side, (za + zb) / 2 + up, (ya + yb) / 2 + ny * GAUGE * side);
-            R.line.rails.setMatrixAt(k++, m.compose(p, q, s.set(2.02, tram ? 0.04 : 0.14, tram ? 0.1 : 0.08)));
+            R.line.rails.setMatrixAt(k++, m.compose(p, q, s.set(2.25, tram ? 0.04 : 0.14, tram ? 0.1 : 0.08)));
         }
     }
     R.line.rails.count = k;
     R.line.rails.instanceMatrix.needsUpdate = true;
-    q.setFromEuler(e.set(0, -ang, 0));
     if (tram) {
         // A pale concrete strip, a little above the road, that the rails are set in.
         k = 0;
         for (let a = -half; a <= half && k < R.line.ballast.count; a += 2) {
-            const x = x0 + dx * a, y = y0 + dy * a;
-            R.line.ballast.setMatrixAt(k++, m.compose(p.set(x, z(x, y) + 0.05, y), q, s.set(2.04, 0.06, 2.3)));
+            const [x, y, g, h] = at(a);
+            R.line.ballast.setMatrixAt(k++, m.compose(p.set(x, g + 0.1, y), facing(h), s.set(2.3, 0.06, 2.3)));
         }
         R.line.ballast.count = k;
         R.line.ballast.instanceMatrix.needsUpdate = true;
@@ -126,16 +130,16 @@ function layLine(R, rw) {
     }
     k = 0;
     for (let a = -half; a <= half && k < R.line.sleepers.count; a += SPACING) {
-        const x = x0 + dx * a, y = y0 + dy * a;
+        const [x, y, g, h] = at(a);
         if (Math.abs(a) < 4.6) continue;   // the road: rubber panels instead (the ballast pieces below)
-        R.line.sleepers.setMatrixAt(k++, m.compose(p.set(x, z(x, y) + 0.08, y), q, s.set(0.24, 0.12, 2.5)));
+        R.line.sleepers.setMatrixAt(k++, m.compose(p.set(x, g + 0.08, y), facing(h), s.set(0.24, 0.12, 2.5)));
     }
     R.line.sleepers.count = k;
     R.line.sleepers.instanceMatrix.needsUpdate = true;
     k = 0;
     for (let a = -half; a <= half && k < R.line.ballast.count; a += 2) {
-        const x = x0 + dx * a, y = y0 + dy * a, road = Math.abs(a) < 4.6;
-        R.line.ballast.setMatrixAt(k++, m.compose(p.set(x, z(x, y) + (road ? 0.0 : 0.02), y), q, s.set(2.05, road ? 0.06 : 0.14, road ? 2.2 : 3.2)));
+        const [x, y, g, h] = at(a), road = Math.abs(a) < 4.6;
+        R.line.ballast.setMatrixAt(k++, m.compose(p.set(x, g + (road ? 0.0 : 0.02), y), facing(h), s.set(2.3, road ? 0.06 : 0.14, road ? 2.2 : 3.2)));
     }
     R.line.ballast.count = k;
     R.line.ballast.instanceMatrix.needsUpdate = true;
@@ -144,8 +148,9 @@ function layLine(R, rw) {
 /** Facing the traffic that comes (local +X towards it): the post, two red lights and the St Andrew's cross. */
 function crossingPost(x, y, facing, lamps) {
     const g = new THREE.Group();
-    g.position.set(x, groundAt(x, y), y);
-    g.rotation.y = -facing;
+    const [X, Y] = toWorld(x, y);
+    g.position.set(X, groundAt(x, y), Y);
+    g.rotation.y = -angleToWorld(x, y, facing);
     const grey = mat('#9a9ea3'), white = mat('#f4f4f2'), red = mat('#c8202a'), black = mat('#1d1d1d');
     const box = (m, px, py, pz, sx, sy, sz, rx = 0) => {
         const b = new THREE.Mesh(UNIT_BOX, m);
@@ -172,8 +177,9 @@ function crossingPost(x, y, facing, lamps) {
 /** A red-and-white half-barrier; its lift turns about the pivot (rotation.z: 0 down). */
 function barrierArm(g, x, y, toward) {
     const post = new THREE.Group();
-    post.position.set(x, groundAt(x, y), y);
-    post.rotation.y = -toward;
+    const [X, Y] = toWorld(x, y);
+    post.position.set(X, groundAt(x, y), Y);
+    post.rotation.y = -angleToWorld(x, y, toward);
     const housing = new THREE.Mesh(UNIT_BOX, mat('#d9d9d4'));
     housing.position.set(0, 0.5, 0); housing.scale.set(0.35, 1.0, 0.35);
     housing.castShadow = true;
@@ -194,12 +200,20 @@ function barrierArm(g, x, y, toward) {
 
 /** Boxes along local +X, the front at +length/2. */
 function bodyBuilder(group) {
-    return (color, x, y, z, sx, sy, sz) => {
+    let car = group, at = 0;
+    const add = (color, x, y, z, sx, sy, sz) => {
         const b = new THREE.Mesh(UNIT_BOX, typeof color === 'string' ? mat(color) : color);
-        b.position.set(x, y, z); b.scale.set(sx, sy, sz); b.castShadow = true;
-        group.add(b);
+        b.position.set(x - at, y, z); b.scale.set(sx, sy, sz); b.castShadow = true;
+        car.add(b);
         return b;
     };
+    /** What is added next belongs to the car centred at x. */
+    add.car = x => {
+        at = x;
+        car = group.children.find(c => c.userData.at === x);
+        if (!car) { car = new THREE.Group(); car.userData.at = x; group.add(car); }
+    };
+    return add;
 }
 
 function makeTrain(length) {
@@ -208,6 +222,7 @@ function makeTrain(length) {
     const glass = mat('#1f2a33'), orange = mat('#e8731a'), bogie = mat('#2a2a2a');
     const loco = 16, coach = 14.6, gap = 0.9;
     let front = length / 2;
+    add.car(front - loco / 2);
     // Locomotive: grey with the orange band, a cab at each end.
     add('#d4d6d8', front - loco / 2, 2.15, 0, loco, 2.6, 3.0);
     add(orange, front - loco / 2, 1.35, 0, loco + 0.02, 0.45, 3.02);
@@ -218,6 +233,7 @@ function makeTrain(length) {
     for (const b of [front - 3, front - loco + 3]) add(bogie, b, 0.55, 0, 3.4, 0.7, 2.6);
     front -= loco + gap;
     for (let c = 0; c < 3 && front - coach > -length / 2 - 1; c++) {
+        add.car(front - coach / 2);
         add('#c6c9ce', front - coach / 2, 2.15, 0, coach, 2.7, 2.9);
         add(glass, front - coach / 2, 2.55, 0, coach - 1.6, 0.75, 2.92);
         add(orange, front - coach / 2, 1.55, 0, coach + 0.02, 0.2, 2.92);
@@ -236,6 +252,7 @@ function makeTram() {
     // Three sections over 32 m, a rounded nose at each end, the pantograph on the roof.
     const parts = [[16 - 5.2, 10.4], [0, 10.0], [-16 + 5.2, 10.4]];
     for (const [cx, len] of parts) {
+        add.car(cx);
         add(white, cx, 1.85, 0, len, 2.9, 2.65);
         add(glass, cx, 2.25, 0, len - 0.8, 1.1, 2.67);
         add(stripe, cx, 1.0, 0, len + 0.01, 0.32, 2.67);
@@ -243,9 +260,11 @@ function makeTram() {
         add('#c9cbce', cx, 3.4, 0, len * 0.7, 0.2, 1.6);
     }
     for (const s of [1, -1]) {
+        add.car(s > 0 ? parts[0][0] : parts[2][0]);
         add(glass, s * 15.95, 2.2, 0, 0.12, 1.4, 2.3);
         for (const w of [-1, 1]) add('#fff6c8', s * 16.01, 0.95, w * 0.9, 0.05, 0.16, 0.3);
     }
+    add.car(0);
     const pole = add('#3a3a3a', 0, 4.0, 0, 0.06, 1.1, 0.06);
     pole.rotation.z = 0.5;
     add('#3a3a3a', 0.28, 4.5, 0, 0.05, 0.05, 1.4);

@@ -17,6 +17,7 @@ public sealed class ActiveScenario
     public int ExitNode = -1;
     public Vehicle? Main;
     public Vehicle? Obstacle;
+    public Vehicle? Obstacle2;   // the other car of an accident
     public Pedestrian? Ped;
     public int EventsAtStart;
     public double Hesitation;
@@ -106,7 +107,7 @@ public sealed partial class Simulation
         if (Route.Count == 0 || Route[0] != Nav.Toward) return;
         if (Nav.DistToBox < 28 || Nav.DistToBox > 60) return;
         var node = City.Nodes[Nav.Toward];
-        if (node.Degree < 3) return;
+        if (node.Degree < 3 || City.Directed?.Node == node.Id) return;   // an officer is busy enough
         var dirIn = Nav.TravelDir;
         if (node.Roundabout)
         {
@@ -181,7 +182,7 @@ public sealed partial class Simulation
         {
             int nx = NextAfterToward();
             var e2 = nx >= 0 ? City.EdgeBetween(Nav.Toward, nx) : null;
-            if (e2 != null && e2.OneWay == 0 && e2.Lanes < 2 && !e2.School && e2.Id != DestEdge && e2.Zone is Zone.City or Zone.Rural && !e2.HasNarrow
+            if (e2 != null && e2.OneWay == 0 && e2.Lanes < 2 && !e2.School && e2.Id != DestEdge && e2.Zone is Zone.City or Zone.Rural && !e2.HasNarrow && e2.Structure == Structure.None
                 && !City.Nodes[Nav.Toward].Roundabout && !City.Nodes[nx].Roundabout)
             {
                 if (Enabled(ScenarioType.ObstacleMine)) options.Add((ScenarioType.ObstacleMine, () => SetupObstacle(Nav.Toward, nx, mine: true)));
@@ -194,12 +195,12 @@ public sealed partial class Simulation
             options.Add((ScenarioType.Emergency, SetupEmergency));
 
         // Someone steps out between the parked cars, away from any crossing.
-        if (Enabled(ScenarioType.Jaywalker) && edge.Zone == Zone.City && edge.Lanes < 2 && !edge.Slip && speed > 4
+        if (Enabled(ScenarioType.Jaywalker) && edge.Street && edge.Structure == Structure.None && edge.Lanes < 2 && speed > 4
             && Nav.DistToBox > 40 + speed * 2.6)
             options.Add((ScenarioType.Jaywalker, () => SetupJaywalker(edge)));
 
         // A driver overtakes on the boulevard or the motorway and cuts in sharply in front.
-        if (Enabled(ScenarioType.CutIn) && (edge.Lanes >= 2 || edge.Zone == Zone.Motorway) && !edge.Slip && speed > 7
+        if (Enabled(ScenarioType.CutIn) && (edge.Lanes >= 2 || edge.Zone == Zone.Motorway) && !edge.Slip && !edge.BusLane && speed > 7
             && Nav.LatOwn > edge.LaneOff - City.LaneWidth / 2 && Nav.S > 40 && Nav.DistToBox > 90)
             options.Add((ScenarioType.CutIn, SetupCutIn));
 
@@ -332,6 +333,19 @@ public sealed partial class Simulation
         return new ActiveScenario { Edge = e.Id, Ped = ped };
     }
 
+    /// <summary>A car left by a collision (struck at the front, or at the back): stopped, knocked askew, hazards on.</summary>
+    private Vehicle Wreck(Path path, double s, bool front)
+    {
+        var v = AddVehicle(path, s, VehicleKind.Car, _rng.Next(8), 0, scenario: true);
+        v.Speed = 0;
+        v.StruckTimer = 1e6;   // stays put, hazard lights on
+        v.KnockYaw = (_rng.NextDouble() < 0.5 ? -1 : 1) * (0.12 + _rng.NextDouble() * 0.25);
+        double along = (front ? 1 : -1) * v.Length / 2;
+        v.Damage.Hit(along, (_rng.NextDouble() - 0.5) * 0.8, 10 + _rng.NextDouble() * 5, v.Length, v.Width, 0);
+        v.Place();
+        return v;
+    }
+
     private ActiveScenario? SetupObstacle(int n, int x, bool mine)
     {
         var e = City.EdgeBetween(n, x)!;
@@ -356,13 +370,17 @@ public sealed partial class Simulation
         var (carPos, _) = carPath.Sample(0);
         if (!SpotFree(carPos, 10)) return null;
 
-        var obstacle = AddVehicle(obsPath, obsS, VehicleKind.Parked, 7, 0, scenario: true);
+        // Now and then it is not a breakdown but a little accident: one car has run into the back of another, and both
+        // wait there askew, hazard lights on (the same obstacle to go round).
+        bool accident = _rng.NextDouble() < 0.4 && SpotFree(obsPath.Sample(obsS + 6.2).pos, 3.5);
+        var obstacle = accident ? Wreck(obsPath, obsS, front: true) : AddVehicle(obsPath, obsS, VehicleKind.Parked, 7, 0, scenario: true);
+        var other = accident ? Wreck(obsPath, obsS + 6.2, front: false) : null;
         var car = AddVehicle(carPath, 0, VehicleKind.Car, _rng.Next(7), 10, scenario: true);
         car.Speed = 8;
         double obsAlongCar = e.Length - obstacleFromN - bx;
         car.RendezvousS = mine ? obsAlongCar + 2 : obsAlongCar - 9;
         _meetPoint = nPos + d * obstacleFromN;
-        return new ActiveScenario { Edge = e.Id, Node = n, ExitNode = x, Main = car, Obstacle = obstacle };
+        return new ActiveScenario { Edge = e.Id, Node = n, ExitNode = x, Main = car, Obstacle = obstacle, Obstacle2 = other };
     }
 
     private ActiveScenario? SetupEmergency()
@@ -547,7 +565,7 @@ public sealed partial class Simulation
     {
         int far = ne.Other(from);
         // The lorry comes from beyond the far end: start up to two blocks further back, so there is room to time it.
-        int Beyond(int node, int notTo) => City.Nodes[node].Edges.Select(id => City.Edges[id].Other(node)).FirstOrDefault(m => m != notTo, -1);
+        int Beyond(int node, int notTo) => City.Nodes[node].Edges.Select(id => City.Edges[id].Other(node)).FirstOrDefault(m => m != notTo && !City.NoWay(notTo, node, m), -1);
         int farPrev = Beyond(far, from), farPrev2 = farPrev >= 0 ? Beyond(farPrev, far) : -1;
         var nodes = new List<int>();
         if (farPrev2 >= 0 && farPrev2 != from) nodes.Add(farPrev2);

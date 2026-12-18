@@ -12,8 +12,8 @@ public sealed partial class Simulation
     /// <summary>A police officer directs the traffic at this node: his signals replace the lights.</summary>
     private int _officerNode = -1;
 
-    /// <summary>Officer poses, as pedestrian outfits for the renderers.</summary>
-    private const int OfficerAtRest = 7, OfficerArmUp = 8, OfficerArmsOut = 9, OfficerPullOver = 10;
+    /// <summary>Officer poses, as pedestrian outfits for the renderers (POSE in wwwroot/js/drive/people.js).</summary>
+    private const int OfficerAtRest = 7, OfficerArmUp = 8, OfficerArmsOut = 9, OfficerPullOver = 10, OfficerSalutes = 11, OfficerReads = 12, OfficerSendsOff = 13;
 
     /// <summary>The front bumper's distance along the planned path.</summary>
     private double Front => _pilot!.S + Player.Length / 2;
@@ -138,16 +138,20 @@ public sealed partial class Simulation
         var e = EdgeOf(run[2], run[3]);
         double at = Along(path, City.Nodes[run[2]].Pos) + 10;
         var (pt, d) = path.Sample(at);
-        var cop = Officer(pt + d.Right * (e.Half - e.LaneOff + 0.9), -d, OfficerPullOver);
-        double kerb = KerbLateral(e), stopAt = at - 8;
+        var cop = PostOfficer(pt + d.Right * (e.Half - e.LaneOff + 0.9), -d, OfficerPullOver);
+        double kerb = KerbLateral(e), stopAt = at - (question ? 4.5 : 8);
         Plan.SpeedCap = 11;
         var st = new Stage { Path = path, StartS = Math.Max(2, at - (question ? 46 : 120)), Speed = question ? 7 : 11, EndS = at + 30, Mark = () => cop, TimeLimit = 26 };
         void PullOver(PilotPlan p) { p.Signal = 1; p.SignalUntil = double.PositiveInfinity; p.Lateral = kerb; p.StopAt = stopAt; p.SpeedCap = 7; }
         if (question)
         {
             PullOver(Plan);
-            st.DecideWhen = () => _pilotStopped > 1;
-            st.OnDecide = () => cop.Outfit = OfficerAtRest;
+            // He comes to the window, salutes and holds out his hand: that is when the question is asked.
+            st.DecideWhen = () =>
+            {
+                AttendDriver(cop, Dt, Math.Abs(Player.U) < (_visit == VisitStep.AtPost ? 0.7 : 1));   // (the car creeps the last bit)
+                return _visit == VisitStep.Greeting && Time - _visitAt > 2.2 || _pilotStopped > 25;
+            };
             return st;   // no answer is driven: they are questions of law
         }
         st.DecideWhen = () => at - Front < 58;
@@ -159,6 +163,7 @@ public sealed partial class Simulation
         st.Each = () =>
         {
             still = Math.Abs(Player.U) < 0.5 ? still + Dt : 0;
+            AttendDriver(cop, Dt, stopped && still > 0.5);
             double gap = Ahead(cop) - Player.Length / 2;
             if (!stopped && gap < -1.5)
                 Fault("guided-police", Severity.Eliminatory, "Did not stop for the police",

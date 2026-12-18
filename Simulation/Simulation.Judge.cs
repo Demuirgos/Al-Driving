@@ -69,10 +69,10 @@ public sealed partial class Simulation
             "signal" or "signal-late" or "signal-wrong" or "signal-left-on" or "lane-signal" or "overtake-signal" or "rejoin-signal" => Competence.Signalling,
             "speeding" or "bend-speed" or "roundabout-speed" or "approach-speed" or "too-slow" or "tailgating" or "queue-gap" or "distance" or "merge-speed" or "weather-speed" or "wet-speed" or "weather" => Competence.Speed,
             "sidewalk" or "wrong-side" or "line" or "keep-right" or "straddle" or "centre" or "cut-corner" or "turn-lane" or "weaving" or "one-way" or "emergency-lane" or "exit-lane" => Competence.Position,
-            "stop" or "red-light" or "yield" or "priority-right" or "box" or "box-block" or "roundabout-yield" or "left-turn" or "narrow"
+            "stop" or "red-light" or "officer" or "yield" or "priority-right" or "box" or "box-block" or "roundabout-yield" or "left-turn" or "narrow"
                 or "hesitation" or "stop-line" or "stop-position" or "priority-taken" or "emergency" or "oncoming" or "obstacle" or "amber-light" or "merge-yield" => Competence.Priorities,
             "harsh-brake" or "corner-speed" or "skid" or "rollback" or "reverse-road" or "disabled" or "bike-fall" or "passengers" or "stalled" or "brake-fade" or "air-low" or "neutral" => Competence.Control,
-            "seatbelt" or "helmet" or "lights" or "no-lights" or "horn-town" or "horn-long" or "motorway-stop" or "motorway-uturn" => Competence.Safety,
+            "seatbelt" or "helmet" or "lights" or "no-lights" or "horn-town" or "horn-long" or "motorway-stop" or "motorway-uturn" or "police-refused" or "police-lane" => Competence.Safety,
             "overtake" or "undertake" or "cut-in" or "overtake-crossing" or "being-overtaken" or "cut-in-calm" => Competence.Manoeuvres,
             _ when code.StartsWith("anticipated") || code is "red-runner" => Competence.Priorities,
             _ => Competence.Priorities
@@ -339,7 +339,7 @@ public sealed partial class Simulation
             if (front < 5) _minSpeedNearLine = Math.Min(_minSpeedNearLine, speed);
             bool multi = e.Zone == Zone.Motorway || e.Lanes >= 2;
             double boundary = e.LaneOff - City.LaneWidth / 2;
-            if (front < 25) { _entryMulti = multi; _entryLaneLeft = multi && Nav.LatOwn < boundary; }
+            if (front < 25) { _entryMulti = multi && !e.BusLane; _entryLaneLeft = multi && Nav.LatOwn < boundary; }
 
             // Stopped over the line at a red light or a STOP.
             var ctrl = City.ControlFor(node, Nav.TravelDir);
@@ -499,7 +499,7 @@ public sealed partial class Simulation
         }
 
         // ---- too slow on an open road, holding everybody up
-        if (edge.Zone is Zone.Rural or Zone.Motorway && speed > 1 && kmh < (edge.Zone == Zone.Motorway && !edge.Slip ? 60 : CurrentLimit * 0.5) && (Nav.DistToBox > 60 || edge.Zone == Zone.Motorway && City.Nodes[Nav.Toward].Degree <= 2) && !inNarrow && !obstacle
+        if (edge.Zone is Zone.Rural or Zone.Motorway && speed > 1 && !PoliceOrder && kmh < (edge.Zone == Zone.Motorway && !edge.Slip ? 60 : CurrentLimit * 0.5) && (Nav.DistToBox > 60 || edge.Zone == Zone.Motorway && City.Nodes[Nav.Toward].Degree <= 2) && !inNarrow && !obstacle
             && !Vehicles.Any(v => v.Siren && Vec2.Dist(v.Pos, Player.Pos) < 80)
             && !Pedestrians.Any(q => q.Animal && Vec2.Dist(q.Pos, Player.Pos) < 90)
             && GapAhead(out _) > 70)

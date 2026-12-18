@@ -82,7 +82,7 @@ public sealed partial class Simulation
                 && d is District.Centre or District.Souk)
                 a *= peds ? 2.0 : 1.6;
         }
-        a *= DayFactor(d, peds, h);
+        a *= DayFactor(d, peds, h) * Flow(i, j, peds);
         if (edge != null)
         {
             // Schools: the gate at opening and closing times.
@@ -100,6 +100,18 @@ public sealed partial class Simulation
         // The night-time traffic is lighter still when it is dark (people go home early in winter).
         if (Darkness > 0.6 && Hour > 18 && Hour < 22) a *= Season == Season.Winter ? 0.85 : 1;
         return a;
+    }
+
+    /// <summary>
+    /// Traffic comes in waves: on top of the hour and the place, each neighbourhood fills up and empties again over a minute
+    /// or two, so one street is jammed while the next is nearly empty, and neither stays that way.
+    /// </summary>
+    private double Flow(int i, int j, bool peds)
+    {
+        if (Drill != null || Situation != null) return 1;
+        double p = Config.Seed % 97, t = Time;
+        double w = 0.55 * Math.Sin(i * 0.55 + t / 23 + p) * Math.Sin(j * 0.5 - t / 31 + p * 1.7) + 0.4 * Math.Sin(t / 41 + (i + j) * 0.16 + p * 0.6);
+        return Math.Exp(peds ? w * 0.6 : w * 1.15);   // vehicles: about a third to three times the usual
     }
 
     private double ActivityOf(Edge e, bool peds) => ActivityAt((City.Nodes[e.A].Pos + City.Nodes[e.B].Pos) * 0.5, e.Zone, peds, e);
@@ -131,14 +143,17 @@ public sealed partial class Simulation
     private double TrafficChoice => Config.Traffic switch { 0 => 0.55, 2 => 1.45, _ => 1.0 };
 
     /// <summary>Ambient vehicles wanted around the player now (capped to keep the simulation fast).</summary>
-    public int VehicleTarget => Situation != null ? 0 : (int)Math.Min(City.Course?.MaxVehicles ?? 64, Math.Round(30 * TrafficChoice * ActivityAround.veh));
+    public int VehicleTarget => Situation != null ? 0 : (int)Math.Min(City.Course?.MaxVehicles ?? 54, Math.Round(30 * TrafficChoice * ActivityAround.veh * Capacity));
+
+    /// <summary>Fewer cars where frames take long (a phone, an old laptop), down to 60 %.</summary>
+    private double Capacity => Drill != null ? 1 : MathUtil.Clamp(0.045 / _frameTime, 0.6, 1);
     public int WalkerTargetNow => (int)Math.Min(City.Course?.MaxWalkers ?? 72, Math.Round(34 * TrafficChoice * ActivityAround.ped));
 
     /// <summary>Should a vehicle (or walker) be put on this edge? Busy streets get more of them.</summary>
     private bool AcceptSpawnOn(Edge e, bool peds)
     {
         double a = ActivityOf(e, peds);
-        return _rng.NextDouble() < Math.Clamp(0.15 + a / 1.8, 0.15, 1);
+        return _rng.NextDouble() < Math.Clamp(0.05 + a * a / 2.2, 0.05, 1);
     }
 
     /// <summary>The district the player is in (for the HUD).</summary>

@@ -11,22 +11,29 @@ const SHIRT = ['#b5443a', '#2f6f9f', '#c9a227', '#6f4a86', '#2a8f7a', '#c06a2c',
 const TROUSERS = ['#2f3a4f', '#3b3b3b', '#5a4a3a', '#1f2a44', '#6b6b6b'];
 const SCARF = ['#7a2a3a', '#2a4a6a', '#e8e0d0', '#3a5a3a', '#5a3a6a', '#c08a5a', '#1f1f24'];
 
+/** What a police officer is doing: his outfit number, from the simulation (Simulation.Scenes.cs). */
+export const POSE = { rest: 7, stop: 8, go: 9, pullOver: 10, salute: 11, papers: 12, sendOff: 13 };
+export const isOfficer = outfit => outfit >= POSE.rest && outfit <= POSE.sendOff;
+/** Those who direct the traffic wear a fluorescent vest. */
+export const wearsVest = outfit => outfit === POSE.stop || outfit === POSE.go;
+
 const pedCache = new Map();
 
 /**
  * Body of a pedestrian (without legs and arms, which are instanced and animated), facing +X.
  * outfit: 0 djellaba with hood, 1 shirt and jeans, 2 headscarf and long dress, 3 blouse and trousers,
- * 4 tracksuit and cap, 5 white djellaba and skullcap, 6 a sheep, 7-10 a police officer (the number is his pose, see actors.js).
+ * 4 tracksuit and cap, 5 white djellaba and skullcap, 6 a sheep, 7-13 a police officer (the number is what he is doing, see POSE).
  */
 export function pedestrianBody(outfit, id, child) {
     if (outfit === 6) return sheepBody(id);
     const pick = (arr, salt) => arr[Math.floor(hash(id, salt) * arr.length)];
     const skin = pick(SKIN, 1), hair = pick(HAIR, 2), dress = pick(ROBE, 7);
     // A traffic policeman: navy uniform, white peaked cap, white belt and gloves.
-    const officer = outfit >= 7 && outfit <= 10;
+    const officer = isOfficer(outfit), vest = wearsVest(outfit);
     const robe = outfit === 5 ? '#f1ede4' : pick(ROBE, 3), scarf = pick(SCARF, 6);
     const shirt = officer ? '#27395c' : pick(SHIRT, 4), trousers = officer ? '#1d2a45' : pick(TROUSERS, 5);
-    const key = `${outfit}|${skin}|${hair}|${robe}|${dress}|${shirt}|${trousers}|${scarf}|${child}`;
+    // An officer keeps his clothes when his pose changes: only those who direct the traffic wear the vest.
+    const key = `${officer ? (vest ? 'vest' : 'officer') : outfit}|${skin}|${hair}|${robe}|${dress}|${shirt}|${trousers}|${scarf}|${child}`;
     let entry = pedCache.get(key);
     if (entry) return entry;
 
@@ -48,9 +55,21 @@ export function pedestrianBody(outfit, id, child) {
             b.add(column([[1.25, 0.131, sh - 0.008], [1.3, 0.128, sh + 0.0]], { M: 16 }), at(0, 0, 0), '#f2f2f0');
         } else b.add(column([[0.955, 0.12, 0.163], [0.985, 0.12, 0.162]], { M: 16 }), at(0, 0, 0), officer ? '#f4f4f0' : '#2a1f18');                  // belt
         if (officer) {
-            // Shoulder strap and badge.
-            for (let k = 0; k < 7; k++) b.add(UNIT_BOX, at(0.128 - Math.abs(k - 3) * 0.004, 1.0 + k * 0.06, -0.1 + k * 0.033, 0.014, 0.07, 0.03), '#f4f4f0');
-            b.add(UNIT_BOX, at(0.13, 1.3, -0.08, 0.012, 0.045, 0.035), '#d8b64a');
+            // Directing traffic (poses 8 and 9) he must be seen from afar: a fluorescent vest with reflecting bands.
+            if (vest) {
+                b.add(column([[0.92, 0.137, 0.18], [1.04, 0.128, 0.172], [1.22, 0.139, sh - 0.006], [1.38, 0.127, sh + 0.008], [1.465, 0.09, sh * 0.8]], { M: 16 }), at(0, 0, 0), '#d8f21c');
+                for (const [y0, w] of [[1.0, 0.176], [1.2, 0.195]]) b.add(column([[y0, 0.144, w], [y0 + 0.05, 0.144, w + 0.003]], { M: 16 }), at(0, 0, 0), '#f4f6f4');
+            }
+            else {
+                // Shoulder strap, lying on the chest, and the badge.
+                const n = 12, tiltX = new THREE.Matrix4().makeRotationX(0.5);
+                for (let k = 0; k <= n; k++) {
+                    const z = -0.115 + 0.215 * k / n, y = 0.99 + 0.415 * k / n, rx = y < 1.04 ? 0.116 : y < 1.22 ? 0.112 + (y - 1.04) * 0.078 : 0.126 - (y - 1.22) * 0.075;
+                    const x = rx * Math.sqrt(1 - (z / 0.185) ** 2);
+                    b.add(UNIT_BOX, new THREE.Matrix4().makeTranslation(x, y, z).multiply(new THREE.Matrix4().makeRotationY(-Math.asin(z / 0.185) * 0.62)).multiply(tiltX).scale(new THREE.Vector3(0.012, 0.046, 0.03)), '#f4f4f0');
+                }
+                b.add(UNIT_BOX, at(0.112, 1.3, -0.085, 0.014, 0.045, 0.035), '#d8b64a');
+            }
         }
     }
     // Neck, head with a jaw, nose, ears and eyes.
@@ -110,7 +129,7 @@ export function pedestrianBody(outfit, id, child) {
         b.add(pod([[-0.3, 1.04, 1.2, 0.09], [-0.25, 1.02, 1.22, 0.1]], { n: 4, N: 4, M: 12 }), at(0, 0, 0), shade(bag, -0.12));
         for (const s of [-1, 1]) b.add(UNIT_BOX, at(0.118, 1.28, s * 0.09, 0.02, 0.26, 0.035), shade(bag, -0.15));
     }
-    entry = { geo: b.build(), legColor: robed ? '#3a2f28' : trousers, armColor: top, handColor: officer ? '#f6f6f2' : skin, robed };
+    entry = { geo: b.build(), legColor: robed ? shade(top, -0.06) : trousers, armColor: vest ? '#f2f4f2' : top, handColor: officer ? '#f6f6f2' : skin, robed };
     pedCache.set(key, entry);
     return entry;
 }
@@ -147,38 +166,20 @@ function sheepBody(id) {
     return entry;
 }
 
-// Limbs hang from their joint along -Y and are white, tinted per instance; the shoe and cuff are baked in.
-export const THIGH = 0.41, SHIN = 0.45, HIP = 0.87, SHOULDER = 1.4;
+// Limbs hang from their joint along -Y and are white, tinted per instance; gait.js puts them together.
+export const THIGH = 0.41, SHIN = 0.38, HIP = 0.87, SHOULDER = 1.4, UPPER = 0.275, FORE = 0.235;
+/** Height of the ankle over the sole. */
+export const SOLE = 0.08;
 const down = (r0, r1, len) => [[0, -0.045, 0.045, 0.03], [0.02, -r0, r0, r0], [len * 0.55, -(r0 + r1) / 2, (r0 + r1) / 2, (r0 + r1) / 2], [len, -r1, r1, r1]];
 const LIMB = new THREE.Matrix4().makeRotationZ(-Math.PI / 2);
-export const THIGH_GEO = (() => {
-    const b = new Builder();
-    b.add(new THREE.SphereGeometry(0.085, 10, 8), at(0, 0, 0), '#ffffff');
-    b.add(pod(down(0.086, 0.062, THIGH), { n: 2.1, M: 10, N: 5 }), LIMB, '#ffffff');
-    return b.build();
-})();
-export const SHIN_GEO = (() => {
-    const b = new Builder();
-    b.add(new THREE.SphereGeometry(0.063, 10, 8), at(0, 0, 0), '#ffffff');
-    b.add(pod(down(0.064, 0.052, SHIN - 0.05), { n: 2.1, M: 10, N: 5 }), LIMB, '#ffffff');
-    b.add(pod([[-0.075, 0, 0.075, 0.035], [0, 0, 0.09, 0.045], [0.1, 0, 0.055, 0.046], [0.165, 0, 0.03, 0.03]], { n: 3, M: 10, N: 7 }), at(0.015, -SHIN, 0), '#1e1e22');
-    return b.build();
-})();
-// The arm is bent a little at the elbow, the sleeve ends in a cuff.
-const ELBOW = [0.015, -0.275], WRIST = [0.085, -0.5];
-export const ARM_GEO = (() => {
-    const b = new Builder();
-    const rod = (p, q, r0, r1) => {
-        const d = new THREE.Vector3(q[0] - p[0], q[1] - p[1], 0), len = d.length();
-        b.add(new THREE.CylinderGeometry(r1, r0, len, 9), new THREE.Matrix4().compose(new THREE.Vector3((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1)), '#ffffff');
-    };
-    b.add(new THREE.SphereGeometry(0.054, 10, 8), at(0, 0, 0), '#ffffff');
-    rod([0, 0], ELBOW, 0.054, 0.044); b.add(new THREE.SphereGeometry(0.046, 9, 7), at(...ELBOW, 0), '#ffffff'); rod(ELBOW, WRIST, 0.046, 0.04);
-    return b.build();
-})();
-export const HAND_GEO = (() => {
-    const b = new Builder();
-    b.add(new THREE.SphereGeometry(0.042, 9, 7), at(WRIST[0] + 0.012, WRIST[1] - 0.045, 0, 0.85, 1.35, 0.6), '#ffffff');
-    b.add(new THREE.SphereGeometry(0.016, 6, 5), at(WRIST[0] + 0.045, WRIST[1] - 0.03, 0, 1, 1.8, 1), '#ffffff');
-    return b.build();
-})();
+const made = f => { const b = new Builder(); f(b); return b.build(); };
+const joint = (b, y, r, sx = 1, sy = 1, sz = 1, x = 0) => b.add(new THREE.SphereGeometry(r, 9, 7), at(x, y, 0, sx, sy, sz), '#ffffff');
+export const THIGH_GEO = made(b => { joint(b, 0, 0.085); b.add(pod(down(0.086, 0.062, THIGH), { n: 2.1, M: 10, N: 5 }), LIMB, '#ffffff'); });
+export const SHIN_GEO = made(b => { joint(b, 0, 0.063); b.add(pod(down(0.064, 0.05, SHIN + 0.02), { n: 2.1, M: 10, N: 5 }), LIMB, '#ffffff'); });
+/** The shoe, hung from the ankle. */
+export const FOOT_GEO = made(b => b.add(pod([[-0.075, 0, 0.075, 0.035], [0, 0, 0.09, 0.045], [0.1, 0, 0.055, 0.046], [0.165, 0, 0.03, 0.03]], { n: 3, M: 10, N: 7 }), at(0.015, -SOLE, 0), '#1e1e22'));
+const sleeve = (b, r0, r1, len) => b.add(new THREE.CylinderGeometry(r0, r1, len, 9), at(0, -len / 2, 0), '#ffffff');
+export const UPPER_GEO = made(b => { joint(b, 0, 0.054); sleeve(b, 0.054, 0.045, UPPER); });
+export const FORE_GEO = made(b => { joint(b, 0, 0.0465); sleeve(b, 0.046, 0.038, FORE); });
+/** The hand, hung from the elbow like the forearm: flat, the thumb to the front. */
+export const HAND_GEO = made(b => { joint(b, -FORE - 0.045, 0.042, 0.85, 1.35, 0.6); joint(b, -FORE - 0.03, 0.016, 1, 1.8, 1, 0.034); });

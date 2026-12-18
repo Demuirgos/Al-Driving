@@ -2,10 +2,11 @@
 // All simulation and evaluation happens in .NET (WebAssembly); this module only
 // collects keys, asks .NET for the next frame and draws it.
 
+import { readFrame } from './drive/frame.js';
 import { initTouch, disposeTouch, touchAxes, touchHold, minimapSlot } from './drive/touch.js';
-import { G, initWorld, RegionFetcher, regionOf, cellInfo, approachControl } from './drive/worlddata.js';
+import { G, ST, FEATURE, initWorld, RegionFetcher, regionOf, cellInfo, approachControl, isTunnel, runsThrough } from './drive/worlddata.js';
 import { actionForCode } from './drive/keybindings.js';
-import { drawRouteOverview } from './drive/overview.js';
+import { drawRouteOverview, overviewKey } from './drive/overview.js';
 
 const KEY = { up: 1, down: 2, left: 4, right: 8, brake: 16, sigL: 32, sigR: 64, horn: 128, belt: 256, lights: 512 };
 
@@ -77,6 +78,7 @@ function onKeyDown(e) {
         S.dotnet.invokeMethodAsync('CloseFullMap');
         return;
     }
+    if (S.fullMapCanvas && overviewKey(S.fullMapCanvas, e)) return;
     const k = actionForCode(e.code);
     if (onQuestionButton(e, k)) return;
     if (S.fullMapCanvas && k) { e.preventDefault(); return; }
@@ -116,16 +118,16 @@ function beep() {
 
 function loop(now) {
     if (!S) return;
-    const dt = Math.min(0.05, (now - S.last) / 1000);
+    const dt = Math.min(0.1, (now - S.last) / 1000);
     S.last = now;
     const ta = touchAxes(dt);
     S.touch = ta.keys;
     S.tap = (S.tap ?? 0) | ta.tap;
     if (!S.paused && !touchHold()) {
         try {
-            const json = S.dotnet.invokeMethod('Tick', dt, S.keys | S.touch | (S.tap ?? 0), ta.steer, ta.gas, ta.brake);
+            const bytes = S.dotnet.invokeMethod('Tick', dt, S.keys | S.touch | (S.tap ?? 0), ta.steer, ta.gas, ta.brake);
             S.tap = 0;
-            if (json) S.frame = JSON.parse(json);
+            if (bytes) S.frame = readFrame(bytes);
         } catch (err) {
             console.error(err);
         }
@@ -196,6 +198,10 @@ function draw(f, t) {
             const c = cellInfo(ci, cj);
             ctx.fillStyle = !c ? ZC[1] : c.u >= 2 ? '#d6cfc2' : ZC[c.z] ?? ZC[0];
             ctx.fillRect(ci * B - 0.5, cj * B - 0.5, B + 1, B + 1);
+            if (c?.f === FEATURE.river) {
+                const d = c.u >= 2 ? 15 : 19;
+                ctx.fillStyle = '#4b8fa3'; ctx.fillRect(ci * B + d, cj * B - 0.5, B - 2 * d, B + 1);
+            } else if (c?.f === FEATURE.park) { ctx.fillStyle = '#86a35c'; ctx.fillRect(ci * B - 0.5, cj * B - 0.5, B + 1, B + 1); }
         }
 
     const regions = [...S.fetcher.data.values()];
@@ -212,7 +218,7 @@ function draw(f, t) {
         const x = f.ped[i], y = f.ped[i + 1];
         if (!near(x, y)) continue;
         const outfit = f.ped[i + 7];
-        if (outfit >= 7 && outfit <= 10) drawOfficer(ctx, x, y, f.ped[i + 4], outfit, t);
+        if (outfit >= 7 && outfit <= 13) drawOfficer(ctx, x, y, f.ped[i + 4], outfit, t);
         else drawPedestrian(ctx, x, y, f.ped[i + 4], PED_COLORS[f.ped[i + 2] % PED_COLORS.length], f.ped[i + 3] === 1, f.ped[i + 5] === 1, t);
     }
     drawPatches(ctx, f, near);
@@ -223,7 +229,7 @@ function draw(f, t) {
         drawVehicle(ctx, x, y, f.v[i + 2], f.v[i + 3], f.v[i + 4], f.v[i + 5], f.v[i + 6], f.v[i + 7], t, false, f.v[i + 14] ?? 0);
     }
     // Player
-    const pflags = (f.p[4] < 0 ? 8 : 0) | (f.p[4] > 0 ? 16 : 0) | (f.p[5] ? 4 : 0);
+    const pflags = (f.p[4] < 0 ? 8 : 0) | (f.p[4] > 0 ? 16 : 0) | (f.p[5] ? 4 : 0) | (f.p[29] === 1 ? 2 : 0);
     drawVehicle(ctx, px, py, pa, PLAYER_KIND[G.playerCarModel] ?? 0, -1, G.playerLength, G.playerWidth, pflags, t, true, G.playerCarModel);
 
     if (f.mk?.length === 3) drawMark(ctx, f.mk, cam.a, t);
@@ -236,7 +242,7 @@ function draw(f, t) {
         ctx.fillStyle = `rgba(8,14,38,${0.5 * night})`;
         ctx.fillRect(0, 0, W, H);
         ctx.restore();
-        if (f.p[18] === 1) {
+        if (f.p[18] >= 1) {
             ctx.save();
             ctx.globalCompositeOperation = 'lighter';
             const g = ctx.createRadialGradient(px, py, 1, px, py, 30);
@@ -258,7 +264,7 @@ function draw(f, t) {
     // Screen-space overlays
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (S.showMap) drawMinimap(ctx, f, W, H, dpr);
-    drawRouteOverview(S.fullMapCanvas, f);
+    drawRouteOverview(S.fullMapCanvas, f, S.dotnet);
 }
 
 /**
@@ -319,39 +325,70 @@ function drawWeather(ctx, f, px, py, W, H, t) {
 function drawRoads(ctx, near) {
     const cwHalf = G.cwHalf;
     ctx.fillStyle = '#41454c';
-    const edges = [...G.E.values()].filter(e => near((e.ax + e.bx) / 2, (e.ay + e.by) / 2, 50));
+    // The upper of two roads that cross at different heights is drawn last.
+    const over = e => e.st === ST.viaduct || !e.horiz && [e.A, e.B].some(k => { const n = G.N.get(k); return n?.cross && n.zv > n.zh; }) ? 1 : 0;
+    const edges = [...G.E.values()].filter(e => near((e.ax + e.bx) / 2, (e.ay + e.by) / 2, 50)).sort((a, b) => over(a) - over(b));
     for (const e of edges) {
         const { ax, ay, dx, dy, len } = e;
         const rh = e.half, n0 = e.n0, n1 = e.n1, nh = G.narrowHalf;
+        if (e.st === ST.bridge || over(e)) {
+            // Parapets.
+            ctx.strokeStyle = '#8f897c'; ctx.lineWidth = 2 * (rh + 0.8);
+            ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + dx * len, ay + dy * len); ctx.stroke();
+        }
+        ctx.globalAlpha = isTunnel(e) ? 0.45 : 1;
         // Carriageway as a polygon: it narrows to a single lane where the road has a narrow section.
-        const pts = n0 >= 0 ? [[0, rh], [n0, rh], [n0, nh], [n1, nh], [n1, rh], [len, rh]] : [[0, rh], [len, rh]];
+        const pts = n0 >= 0 && !e.works ? [[0, rh], [n0, rh], [n0, nh], [n1, nh], [n1, rh], [len, rh]] : [[0, rh], [len, rh]];
         ctx.beginPath();
         pts.forEach(([s, l], k) => { const x = ax + dx * s - dy * l, y = ay + dy * s + dx * l; k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
         for (let k = pts.length - 1; k >= 0; k--) { const [s, l] = pts[k]; ctx.lineTo(ax + dx * s + dy * l, ay + dy * s - dx * l); }
         ctx.closePath(); ctx.fill();
+        if (e.works) {
+            // Road works: the shut lane dug up behind a line of cones.
+            const fill = ctx.fillStyle, cs = e.nlat < 0 ? 1 : -1, line = e.nlat + cs * (nh + 0.2), edgeL = cs * (rh - 0.35);
+            const P = (s, l) => [ax + dx * s - dy * l, ay + dy * s + dx * l];
+            ctx.fillStyle = '#7a5a3c'; ctx.beginPath();
+            [[n0, line], [n1, line], [n1, edgeL], [n0, edgeL]].forEach(([s, l], k) => ctx[k ? 'lineTo' : 'moveTo'](...P(s, l)));
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#ff6a13';
+            for (let s = n0 - 14; s <= n1 + 6; s += 2) {
+                const l = s < n0 ? edgeL + (line - edgeL) * (s - n0 + 14) / 14 : s > n1 ? line + (edgeL - line) * (s - n1) / 6 : line;
+                const [x, y] = P(s, l); ctx.beginPath(); ctx.arc(x, y, 0.3, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.fillStyle = fill;
+        }
         if (e.median > 0) {
             // Boulevard reservation.
             ctx.fillStyle = '#7c9a5c';
             ctx.beginPath();
-            const m = e.median, s0 = (G.N.get(e.A)?.box ?? 4) + 0.5, s1 = len - (G.N.get(e.B)?.box ?? 4) - 0.5;
+            const back = n => n?.org ? 4 : 0.5;   // City.MedianBack at a junction of a grown town
+            const m = e.median, s0 = (G.N.get(e.A)?.box ?? 4) + back(G.N.get(e.A)), s1 = len - (G.N.get(e.B)?.box ?? 4) - back(G.N.get(e.B));
             ctx.moveTo(ax + dx * s0 - dy * m, ay + dy * s0 + dx * m); ctx.lineTo(ax + dx * s1 - dy * m, ay + dy * s1 + dx * m);
             ctx.lineTo(ax + dx * s1 + dy * m, ay + dy * s1 - dx * m); ctx.lineTo(ax + dx * s0 + dy * m, ay + dy * s0 - dx * m);
             ctx.closePath(); ctx.fill();
             ctx.fillStyle = '#41454c';
         }
+        ctx.globalAlpha = 1;
     }
     for (const n of G.N.values()) {
-        if (!n.used || !near(n.x, n.y, 40)) continue;
+        if (!n.used || runsThrough(n) || !near(n.x, n.y, 40)) continue;
         const b = n.box;
         if (n.ring) {
-            ctx.beginPath(); ctx.arc(n.x, n.y, G.ringOut, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#6f9a4f'; ctx.beginPath(); ctx.arc(n.x, n.y, G.ringIn, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(n.x, n.y, n.rOut, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#6f9a4f'; ctx.beginPath(); ctx.arc(n.x, n.y, n.rIn, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = '#41454c';
+        } else if (n.hull && !n.bend) {
+            // A junction of a grown town: its own outline.
+            ctx.beginPath();
+            for (let k = 0; k < n.hull.length; k += 2) ctx[k ? 'lineTo' : 'moveTo'](n.hull[k], n.hull[k + 1]);
+            ctx.closePath(); ctx.fill();
         } else if (!n.bend) ctx.fillRect(n.x - b - 0.6, n.y - b - 0.6, 2 * b + 1.2, 2 * b + 1.2);
         else {
-            ctx.strokeStyle = '#41454c'; ctx.lineWidth = 7;
-            ctx.save(); ctx.beginPath(); ctx.rect(n.x - b, n.y - b, 2 * b, 2 * b); ctx.clip();
-            ctx.beginPath(); ctx.arc(n.bcx, n.bcy, 11, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+            ctx.strokeStyle = '#41454c'; ctx.lineWidth = 2 * (n.bhalf || 3.5);
+            ctx.save(); ctx.beginPath();
+            if (n.org) ctx.arc(n.x, n.y, b * 1.02, 0, Math.PI * 2); else ctx.rect(n.x - b, n.y - b, 2 * b, 2 * b);
+            ctx.clip();
+            ctx.beginPath(); ctx.arc(n.bcx, n.bcy, n.br || 11, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
         }
     }
 
@@ -410,7 +447,7 @@ function drawRoads(ctx, near) {
         for (const sgn of [1, -1]) {
             const node = G.N.get(sgn > 0 ? e.B : e.A);
             if (!node || !(oneWay === 0 || oneWay === sgn)) continue;
-            const ctrl = node.ring ? 'yield' : approachControl(node, !!horiz);
+            const ctrl = node.ring ? 'yield' : approachControl(node, !!horiz, e);
             const sLine = sgn > 0 ? len - bh - 0.6 : bh + 0.6;
             const l0 = oneWay !== 0 ? -rh : med, l1 = rh;
             const [x0, y0] = P(sLine, sgn * l0), [x1, y1] = P(sLine, sgn * l1);
@@ -601,7 +638,8 @@ function drawSigns(ctx, regions, f, near, camA) {
         if (L.c !== 'light') continue;
         const st = lightState.get(L.n);
         if (!st) continue;
-        const c = st[Math.abs(Math.cos(L.r)) > 0.5 ? 0 : 1];
+        let c = st[Math.abs(Math.cos(L.r)) > 0.5 ? 0 : 1];
+        if (c === 3) c = performance.now() % 1000 < 500 ? 1 : -1;   // flashing amber: an officer directs the traffic
         ctx.save();
         ctx.translate(L.x, L.y);
         ctx.rotate(-camA);
@@ -689,7 +727,7 @@ function drawRail(ctx, rw, t) {
     ctx.restore();
 }
 
-/** A police officer seen from above: navy shoulders, white cap, and the arms as his pose says (7 rest, 8 arm up, 9 arms out, 10 waving over). */
+/** A police officer seen from above: navy shoulders, white cap, and the arms as his pose says (7 rest, 8 arm up, 9 arms out, 10 waving over to his left, 11 salute, 12 reading papers, 13 waving on to his right). */
 function drawOfficer(ctx, x, y, ang, pose, t) {
     ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
     ctx.lineCap = 'round';
@@ -698,8 +736,16 @@ function drawOfficer(ctx, x, y, ang, pose, t) {
         ctx.beginPath(); ctx.moveTo(0, side * 0.24); ctx.lineTo(dx, side * 0.24 + dy); ctx.stroke();
         ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(dx, side * 0.24 + dy, 0.1, 0, Math.PI * 2); ctx.fill();
     };
-    if (pose === 9) { arm(1, 0, 0.75); arm(-1, 0, -0.75); }
-    else if (pose === 10) { const w = 0.6 + 0.6 * Math.sin(t * 4.5); arm(1, 0.75 * Math.sin(w), 0.75 * Math.cos(w)); }
+    const w = 0.7 + 0.7 * Math.sin(t * 4), sweep = side => arm(side, 0.75 * Math.sin(w), side * 0.75 * Math.cos(w));
+    if (pose === 9) {
+        // Arms out along the road that goes; he beckons one side in, then the other.
+        const side = t % 7 < 3.5 ? 1 : -1, pull = t % 3.5 < 2.4 ? 0.5 - 0.5 * Math.cos((t % 3.5) / 0.8 * Math.PI * 2) : 0;
+        arm(side, 0.2 * pull, side * (0.75 - 0.45 * pull)); arm(-side, 0, -side * 0.75);
+    }
+    else if (pose === 10) { arm(1, 0.6, 0.05); sweep(-1); }
+    else if (pose === 13) sweep(1);
+    else if (pose === 11) arm(1, 0.25, -0.1);
+    else if (pose === 12) { arm(1, 0.42, -0.14); arm(-1, 0.42, 0.14); ctx.fillStyle = '#f3efe2'; ctx.fillRect(0.42, -0.12, 0.2, 0.24); }
     else if (pose === 8) arm(1, 0.12, 0.05);
     ctx.fillStyle = '#27395c';
     ctx.beginPath(); ctx.ellipse(0, 0, 0.24, 0.42, 0, 0, Math.PI * 2); ctx.fill();
@@ -731,13 +777,14 @@ function drawVehicle(ctx, x, y, ang, kind, color, len, wid, flags, t, isPlayer, 
     if (kind === 4) body = '#e8b923';
     if (kind === 5) body = TAXI_COLORS[(G.taxiColor ?? 0) % TAXI_COLORS.length];
     if (kind === 7) body = '#eeeeec';
+    if (kind === 11) body = '#f4f5f6';
     if (isPlayer) body = '#ffffff';
 
     ctx.fillStyle = body;
     roundRect(ctx, -hl, -hw, len, wid, kind === 0 ? (carModel === 2 ? 0.7 : 0.55) : 0.3); ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 0.08; ctx.stroke();
 
-    if (kind === 0 || kind === 2 || kind === 5 || kind === 6 || kind === 7) {
+    if (kind === 0 || kind === 2 || kind === 5 || kind === 6 || kind === 7 || kind === 11) {
         // windshield + rear window + roof
         ctx.fillStyle = '#26323d';
         const roofLength = carModel === 1 ? hl * 0.48 : carModel === 2 ? hl * 0.7 : hl * 0.62;
@@ -778,9 +825,15 @@ function drawVehicle(ctx, x, y, ang, kind, color, len, wid, flags, t, isPlayer, 
         roundRect(ctx, -hl, -hw, len, wid, Math.min(0.55, hw)); ctx.stroke();
     }
 
-    if (kind === 2) {
+    if (kind === 11) {
+        // Police: a blue band along each side, and the light bar.
+        ctx.fillStyle = '#1d3f8f';
+        for (const s of [-1, 1]) ctx.fillRect(-hl + 0.3, s * (hw - 0.16) - 0.09, len - 0.6, 0.18);
+        ctx.fillStyle = '#22262c'; ctx.fillRect(hl * 0.06, -hw * 0.72, 0.5, hw * 1.44);
+    }
+    if (kind === 2 || kind === 11 && (flags & 1)) {
         ctx.fillStyle = '#d62c2c';
-        ctx.fillRect(-hl + 0.3, -0.18, len - 0.6, 0.36);
+        if (kind === 2) ctx.fillRect(-hl + 0.3, -0.18, len - 0.6, 0.36);
         const phase = Math.floor(t * 6) % 2 === 0;
         ctx.fillStyle = phase ? '#2f6bff' : '#ff2f2f';
         ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 18;
@@ -861,6 +914,14 @@ function drawMinimap(ctx, f, W, H, dpr) {
     roundRect(ctx, ox - 8 * dpr, oy - 8 * dpr, size + 16 * dpr, size + 16 * dpr, 10 * dpr); ctx.fill();
     ctx.save();
     ctx.beginPath(); ctx.rect(ox, oy, size, size); ctx.clip();
+    const B = G.block;
+    for (let cj = Math.floor((py - half) / B); cj <= Math.floor((py + half) / B); cj++)
+        for (let ci = Math.floor((px - half) / B); ci <= Math.floor((px + half) / B); ci++) {
+            const g = cellInfo(ci, cj), river = g?.f === FEATURE.river;
+            if (!g?.f) continue;
+            ctx.fillStyle = river ? '#4d97bd' : '#4f8046';
+            ctx.fillRect(X((ci + (river ? 0.2 : 0)) * B), Y(cj * B) - 0.5, B * (river ? 0.6 : 1) * sc, B * sc + 1);
+        }
     ctx.strokeStyle = '#7b8794'; ctx.lineWidth = Math.max(1.5, 7 * sc);
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -868,6 +929,10 @@ function drawMinimap(ctx, f, W, H, dpr) {
         if (Math.abs((e.ax + e.bx) / 2 - px) > half + 80 || Math.abs((e.ay + e.by) / 2 - py) > half + 80) continue;
         ctx.moveTo(X(e.ax), Y(e.ay)); ctx.lineTo(X(e.bx), Y(e.by));
     }
+    ctx.stroke();
+    ctx.strokeStyle = '#f0b84a';
+    ctx.beginPath();
+    for (const e of G.E.values()) if (e.st === ST.viaduct) { ctx.moveTo(X(e.ax), Y(e.ay)); ctx.lineTo(X(e.bx), Y(e.by)); }
     ctx.stroke();
     if (f.r && f.r.length >= 4) {
         ctx.strokeStyle = '#409cff'; ctx.lineWidth = Math.max(2.5 * dpr, 6 * sc);

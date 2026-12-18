@@ -287,7 +287,7 @@ public sealed partial class Simulation
             return false;
         }
         foreach (var v in Vehicles)
-            if (Hits(v, v.Length, v.Width)) return true;
+            if (Hits(v, v.Length, v.Width) && !Apart(p, v)) return true;
         if (Rail is { HasTrain: true } r && Math.Abs(p.U) > 0.5)
             foreach (double t in new[] { 0.15, 0.4, 0.8 })
                 if (BoxContact(p.Pos + vel * t, p.Heading, p.Length, p.Width, r.Pos + r.Heading * (r.Speed * t), r.Heading, r.Length + 1, r.Width + 0.6) != null) return true;

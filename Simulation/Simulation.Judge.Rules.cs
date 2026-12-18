@@ -94,7 +94,7 @@ public sealed partial class Simulation
     /// <summary>From JudgeEnterNode: entering on amber (or at the very start of red) when stopping was easy.</summary>
     private void JudgeAmberEntry(Node node, Vec2 dirIn)
     {
-        if (City.ControlFor(node, dirIn) != ApproachControl.Light || _amberNode != node.Id || node.Id == _officerNode) return;
+        if (City.ControlFor(node, dirIn) != ApproachControl.Light || _amberNode != node.Id || node.Id == _officerNode || City.Directed?.Node == node.Id) return;
         var c = City.LightFor(node, dirIn, Time);
         bool late = c == LightColor.Amber || (c == LightColor.Red && City.RedFor(node, dirIn, Time) <= 0.6);
         if (late && _amberCouldStop)
@@ -153,7 +153,7 @@ public sealed partial class Simulation
             return;
         }
         if (_stopJudged || _stillTime < 8 || Nav.InNode >= 0 || Nav.Edge < 0 || InCarPark || Player.Disabled || Finished) return;
-        if (Rail is { Busy: true } || _officerNode >= 0) return;   // waiting for a train, or where a police officer says
+        if (RailHolds || _officerNode >= 0 || City.Directed?.Node == Nav.Toward || HeldByPolice) return;   // waiting for a train, or where a police officer says
         var e = City.Edges[Nav.Edge];
         if (OneOfMotorway(e)) return;   // see JudgeMotorway
         // Not a stop the traffic imposes: nobody right in front, no light or sign holding us, no siren, no pedestrian crossing.
@@ -194,7 +194,7 @@ public sealed partial class Simulation
         else if (leftSide && !(town && e.OneWay != 0))
             Fault("park-left", Severity.Minor, "Stopped on the left-hand side of the road",
                 "Stop and park on the RIGHT of the carriageway; the left side is allowed only in one-way streets in town.", "sharing", 20);
-        else if (!atKerb && !(_parkPhase || NearParkingSpace))
+        else if (!atKerb && !(_parkPhase || NearParkingSpace) && Time > _policeQuietUntil - 25)
             Fault("stop-lane", Severity.Minor, "Stopped in the traffic lane",
                 "Stopping in the lane (or double-parking) blocks the traffic. Pull in to the kerb or shoulder, where stopping is allowed.", "sharing", 20);
         else _kerbStopped = true;
@@ -272,7 +272,7 @@ public sealed partial class Simulation
         if (!OneOfMotorway(e)) { _motorwayStill = 0; _shoulderTime = 0; return; }
 
         // Driving on the emergency lane (hard shoulder).
-        if (main && Nav.InNode < 0 && speed > 2 && Nav.LatOwn > e.LaneOff + City.LaneWidth / 2 + 0.3)
+        if (main && Nav.InNode < 0 && speed > 2 && !PoliceOrder && Time > _policeQuietUntil - 30 && Nav.LatOwn > e.LaneOff + City.LaneWidth / 2 + 0.3)
         {
             _shoulderTime += dt;
             if (_shoulderTime > 1.5)
@@ -285,7 +285,7 @@ public sealed partial class Simulation
         else if (_shoulderTime > 0) _shoulderTime = 0;
 
         // Stopping on the motorway (carriageway, shoulder or slip road) when nothing forces you to.
-        if (speed < 0.3 && !Player.Disabled && GapAhead(out _) > 15)
+        if (speed < 0.3 && !Player.Disabled && !HeldByPolice && GapAhead(out _) > 15)
         {
             _motorwayStill += dt;
             if (_motorwayStill > 5 && !_motorwayStopFlagged)

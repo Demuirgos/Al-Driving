@@ -39,6 +39,7 @@ public sealed partial class City
     /// <summary>The car park in block (ci, cj), if there is one.</summary>
     public ParkingLot? LotAt(int ci, int cj)
     {
+        if (InGrownSquare(ci, cj) && InGrownSquare(ci + 1, cj + 1)) return null;
         long k = Key(ci, cj);
         if (_lots.TryGetValue(k, out var lot)) return lot;
         lot = MakeLot(ci, cj);
@@ -50,7 +51,7 @@ public sealed partial class City
     {
         if (!(IsUrban(ci, cj) && IsUrban(ci + 1, cj) && IsUrban(ci, cj + 1) && IsUrban(ci + 1, cj + 1))) return null;
         var set = UrbanAt(ci, cj);
-        if (set is Settlement.None or Settlement.Village) return null;
+        if (set is Settlement.None or Settlement.Village || FeatureAt(ci, cj).feature != CellFeature.None) return null;
         if (Course != null ? Course.Lot != (ci, cj) : R(ci, cj, 97, 0) > (set == Settlement.Big ? 0.06 : 0.08)) return null;
         // Entrance from a quiet street (not a boulevard), checked in a block-dependent order.
         var sides = new (int i, int j, int dir, int side)[] { (ci, cj, 0, 0), (ci, cj + 1, 0, 1), (ci, cj, 1, 2), (ci + 1, cj, 1, 3) };

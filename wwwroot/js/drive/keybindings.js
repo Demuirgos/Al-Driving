@@ -11,6 +11,8 @@ const DEFAULTS = {
     belt: ['KeyB'],
     horn: ['KeyH'],
     lights: ['KeyF'],
+    beam: ['KeyT'],
+    hazard: ['KeyK'],
     shiftUp: ['KeyR', 'PageUp'],
     shiftDown: ['KeyV', 'PageDown'],
     clutch: ['KeyX'],

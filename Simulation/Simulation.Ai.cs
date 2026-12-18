@@ -5,8 +5,19 @@ public sealed partial class Simulation
     // ------------------------------------------------------------------ approach helpers
 
     private bool InBox(Vec2 p, Node n, double pad = 1.0)
-        => n.Roundabout ? Vec2.Dist(p, n.Pos) <= n.Box + pad
-                        : Math.Abs(p.X - n.Pos.X) <= n.Box + pad && Math.Abs(p.Y - n.Pos.Y) <= n.Box + pad;
+        => !n.Crossing && (n.Roundabout ? Vec2.Dist(p, n.Pos) <= n.Box + pad
+                        : n.Hull != null ? City.InHull(n.Hull, p, pad)
+                        : Math.Abs(p.X - n.Pos.X) <= n.Box + pad && Math.Abs(p.Y - n.Pos.Y) <= n.Box + pad);
+
+    /// <summary>One of them is on the bridge, the other underneath: they cannot meet.</summary>
+    private bool Apart(IRoadUser a, IRoadUser b)
+    {
+        if (Math.Abs(Vec2.Dot(Way(a), Way(b))) > 0.5) return false;
+        var mid = (a.Pos + b.Pos) * 0.5;
+        var n = City.NodeAt((int)Math.Round(mid.X / City.Block), (int)Math.Round(mid.Y / City.Block));
+        return n.Crossing && Math.Abs(mid.X - n.Pos.X) < City.Block / 2 && Math.Abs(mid.Y - n.Pos.Y) < City.Block / 2;
+        Vec2 Way(IRoadUser u) => u is PlayerCar && City.LearnerAlongX is { } x ? (x ? new Vec2(1, 0) : new Vec2(0, 1)) : u.Heading;
+    }
 
     /// <summary>
     /// Nobody already on the roundabout is coming round towards our entry point (they have priority:
@@ -15,14 +26,17 @@ public sealed partial class Simulation
     private bool RingClear(IRoadUser self, Node node, Vec2 entry, double ahead = 1.7)
     {
         double thE = (entry - node.Pos).Angle;
+        // On a large ring the same gap in metres is a smaller angle.
+        double scale = Math.Min(1, City.RingLane * 1.25 / City.RingLaneOf(node));
+        ahead *= scale;
         foreach (var u in MovingUsers())
         {
             if (ReferenceEquals(u, self)) continue;
             double r = Vec2.Dist(u.Pos, node.Pos);
-            if (r < City.RingIn - 0.5 || r > City.RingOut + 0.5) continue;
+            if (r < City.RingInOf(node) - 0.5 || r > City.RingOutOf(node) + 0.5) continue;
             if (Vec2.Dot(u.Heading, City.RingTangent(node, u.Pos)) < 0.2 && u.Speed > 0.5) continue; // leaving the ring
             double up = MathUtil.WrapAngle((u.Pos - node.Pos).Angle - thE);
-            if (up > -0.4 && up < ahead && (u.Speed > 0.5 || up < 0.5)) return false;
+            if (up > -0.4 * scale && up < ahead && (u.Speed > 0.5 || up < 0.5 * scale)) return false;
         }
         return true;
     }
@@ -45,7 +59,7 @@ public sealed partial class Simulation
             if (toTheirEntry <= 11) return false;
             // Without priority: wait for anyone coming up to the section (a slow cart counts too).
             if (!priority && (toTheirEntry < 45 || (toTheirEntry < 75 && u.Speed > 8))) return false;
-            if (priority && toTheirEntry < 18 && u.Speed > 0.8) return false; // already moving off into it
+            if (priority && toTheirEntry < 18 && u.Speed > 0.8 && u.Speed * u.Speed / 3 > toTheirEntry - 11) return false; // coming in too fast to stop before it
         }
         return true;
     }
@@ -207,6 +221,7 @@ public sealed partial class Simulation
     {
         if (IsPilot(v) && Plan.IgnorePriority) return true;
         var node = City.Nodes[stop.Node];
+        if (node.Crossing) return true;   // nobody crosses our path on this level
         bool straight = Vec2.Dot(stop.DirIn, stop.DirOut) > 0.9;
         if (node.Roundabout)
             return RingClear(v, node, City.RingEntry(node, stop.DirIn, City.Edges[stop.EdgeIn].LaneOffsetFor), v.Siren ? 0.8 : 1.7);
@@ -310,6 +325,7 @@ public sealed partial class Simulation
                     var center = u.Pos + uh * (c * half);
                     if (Vec2.Dist(center, pk) < reach)
                     {
+                        if (Apart(u, v)) return;
                         // Crossing traffic that will be out of the way before we get there is not a reason to brake.
                         if (Math.Abs(Vec2.Dot(uh, v.Heading)) < 0.5 && u.Speed > 1.0)
                         {
@@ -350,8 +366,39 @@ public sealed partial class Simulation
 
     // ------------------------------------------------------------------ vehicle behaviour
 
-    private void UpdateVehicle(Vehicle v, double dt)
+    /// <summary>
+    /// Everybody moves every frame, but drivers look around and decide only as often as it shows: about 20 times a second
+    /// close to the learner, a few times a second in the distance. In between they hold their speed and follow their path.
+    /// </summary>
+    private void UpdateVehicles(double dt)
     {
+        foreach (var v in Vehicles)
+        {
+            v.Owed += dt;
+            if (Situation == null && !v.IsScenario && v.Kind != VehicleKind.Parked && !v.Stationed)
+            {
+                double d = Vec2.Dist(v.Pos, Player.Pos), every = d < 45 ? 0.045 : d < 110 ? 0.12 : 0.28;
+                if (v.Owed < every && v.S + v.Speed * dt < v.Path.Length - 1) { Coast(v, dt); continue; }
+            }
+            double think = v.Owed;
+            v.Owed = 0;
+            UpdateVehicle(v, think, dt);
+        }
+        if (City.Directed != null) foreach (var v in Vehicles) StepRound(v);
+    }
+
+    private static void Coast(Vehicle v, double dt)
+    {
+        v.S += v.Speed * dt;
+        v.Lateral += v.LatVel * dt;
+        v.Place(dt);
+    }
+
+    /// <param name="dt">Time since this driver last decided something.</param>
+    /// <param name="move">The part of it the vehicle has not moved yet (this frame).</param>
+    private void UpdateVehicle(Vehicle v, double dt, double move)
+    {
+        if (v.Stationed) return;   // UpdateCheckpoint sends it home
         if (v.Kind == VehicleKind.Parked)
         {
             v.Place();
@@ -374,8 +421,8 @@ public sealed partial class Simulation
             if (v.Speed < 0.2) v.StoppedTime += dt;
             if (v.StruckTimer <= 0 && v.StruckHazard) { v.Hazard = false; v.StruckHazard = false; }
             v.Lights = Darkness > 0.35 || Visibility < 600;
-            v.S += v.Speed * dt;
-            v.Place(dt);
+            v.S += v.Speed * move;
+            v.Place(move);
             return;
         }
 
@@ -385,7 +432,7 @@ public sealed partial class Simulation
         if (spanEdge != null)
         {
             double lim = MathUtil.Ms(spanEdge.SpeedLimit);
-            target = Math.Min(target, v.Siren ? lim * 1.25 : Math.Min(lim * v.SpeedFactor, ZoneCruise(spanEdge.Zone) * v.CruiseFactor));
+            target = Math.Min(target, v.Siren ? lim * 1.25 : Math.Min(lim * v.SpeedFactor, (spanEdge.Express ? 20 : ZoneCruise(spanEdge.Zone)) * v.CruiseFactor));
             if (!v.Siren) target = AiWeatherSpeed(v, target);
             if (spanEdge.Zone == Zone.Mountain || spanEdge.Zone == Zone.Rural)
             {
@@ -396,6 +443,9 @@ public sealed partial class Simulation
             }
         }
         if (IsPilot(v)) target = PilotTarget(v, target);
+        if (v.Kind == VehicleKind.Police) target = PatrolTarget(v, target);
+        // Everybody is on their best behaviour past a checkpoint.
+        else if (_checkpoint is { } post && Vec2.Dist(v.Pos, post.Pos) < 60) target *= 0.8;
 
         // Rendezvous with the player (scenario cars): adjust speed so both arrive together.
         if (v.RendezvousNode >= 0)
@@ -515,6 +565,9 @@ public sealed partial class Simulation
             break;
         }
 
+        // A level crossing with its lights flashing, or a tram coming.
+        if (v.Kind != VehicleKind.Parked) stopGap = Math.Min(stopGap, RailStopGap(v));
+
         // Car ahead.
         double leadGap = double.MaxValue, leadSpeed = 0, leadS0 = v.MinGap;
         if (lead != null)
@@ -547,7 +600,7 @@ public sealed partial class Simulation
                 {
                     bool cutsIn = (v.Habits & Habit.CutsIn) != 0;
                     bool illegal = (v.Habits & Habit.IllegalOvertake) != 0;
-                    if ((spanEdge.Zone == Zone.Motorway || spanEdge.Lanes >= 2) && !spanEdge.Slip && LeftLaneClear(v, cutsIn)
+                    if ((spanEdge.Zone == Zone.Motorway || spanEdge.Lanes >= 2) && !spanEdge.Slip && !spanEdge.BusLane && LeftLaneClear(v, cutsIn)
                         && NextJunctionDist(v) > (spanEdge.Zone == Zone.Motorway ? 140 : 55))
                     { v.Bypass = lead; v.LateralTarget = -City.LaneWidth; }
                     else if (spanEdge.Zone == Zone.Rural && !spanEdge.NoOvertake && !spanEdge.Slip && NextJunctionDist(v) > 110
@@ -680,7 +733,7 @@ public sealed partial class Simulation
         // Safety valve: a vehicle jammed for a long time out of the player's sight quietly leaves.
         if (v.StoppedTime > 25 && Vec2.Dist(v.Pos, Player.Pos) > 80) { v.Done = true; return; }
 
-        v.S += v.Speed * dt;
+        v.S += v.Speed * move;
         // Lateral moves are steered, not slid: their speed is limited by the forward speed.
         bool blockedReturn = v.StoppedTime > 2 && v.LateralTarget == 0 && v.Lateral < -1.0;
         // A lane change takes a few seconds and follows an S: the sideways speed builds up and dies away.
@@ -691,7 +744,7 @@ public sealed partial class Simulation
         double latAcc = v.Siren ? 3.0 : 1.7 + 1.1 * v.Aggression;
         v.LatVel += MathUtil.Clamp(wantLatV - v.LatVel, -latAcc * dt, latAcc * dt);
         v.LatVel = MathUtil.Clamp(v.LatVel, -maxLatV, maxLatV);
-        v.Lateral += v.LatVel * dt;
+        v.Lateral += v.LatVel * move;
 
         // Nobody holds the exact centre of the lane: a slow drift, wider for a distracted driver,
         // dying away in queues, junctions and manoeuvres.
@@ -711,15 +764,26 @@ public sealed partial class Simulation
             else if (!far) ExtendPath(v);
             if (v.S >= v.Path.Length) v.Done = true;
         }
-        if (!v.Done) v.Place(dt);
+        if (!v.Done) v.Place(move);
     }
 
     /// <summary>Curvature of a path around <paramref name="s"/> (1/radius), from the change of heading over 6 m.</summary>
     private static double CurvatureAt(Path p, double s)
     {
+        // Worked out once per 3.5 m of path, except at its end, which is still growing.
+        int k = (int)Math.Round(s / 3.5);
+        s = k * 3.5;
+        bool keep = s + 5 < p.Length;
+        if (keep)
+        {
+            while (p.Bends.Count <= k) p.Bends.Add(float.NaN);
+            if (!float.IsNaN(p.Bends[k])) return p.Bends[k];
+        }
         var a = p.HeadingAt(Math.Max(0, s - 3), 1.5);
         var b = p.HeadingAt(s + 3, 1.5);
-        return Math.Abs(Math.Atan2(Vec2.Cross(a, b), Vec2.Dot(a, b))) / 6;
+        double c = Math.Abs(Math.Atan2(Vec2.Cross(a, b), Vec2.Dot(a, b))) / 6;
+        if (keep) p.Bends[k] = (float)c;
+        return c;
     }
 
 /// <summary>IDM acceleration towards speed v0 with an obstacle <paramref name="gap"/> metres ahead moving at <paramref name="leadSpeed"/>.</summary>
@@ -757,6 +821,7 @@ public sealed partial class Simulation
     {
         var span = v.Path.SpanAt(v.S) ?? v.Path.SpanAt(v.S + 6);
         var e = span == null ? null : City.Edges[span.Edge];
+        if (e is { BusLane: true }) return City.LaneWidth;   // round it by the bus lane: the other way is the central reservation
         if (e != null && (e.Zone == Zone.Motorway || e.Lanes >= 2)) return -City.LaneWidth;
         if (e != null && e.OneWay != 0) return -(e.ParkLat - ParkedCar.Width / 2 - 0.3 - v.Width / 2);
         return e == null ? -3.4 : -2 * e.LaneOff;
@@ -840,7 +905,7 @@ public sealed partial class Simulation
             var span = v.Path.SpanAt(v.S + 22);
             if (span == null || span != v.Path.SpanAt(v.S)) return double.MaxValue;
             var e = City.Edges[span.Edge];
-            if (doublePark && (e.Zone != Zone.City || e.HasNarrow)) return double.MaxValue;
+            if (e.Structure != Structure.None || e.BusLane || doublePark && (e.Zone != Zone.City || e.HasNarrow)) return double.MaxValue;
             var (spot, dir) = v.Path.Sample(v.S + 22);
             var kerb = spot + dir.Right * 1.0;
             // A taxi needs the whole run-in to the kerb free of parked cars, not just the spot itself.
@@ -848,7 +913,7 @@ public sealed partial class Simulation
                 for (double a = 4; a <= 26; a += 2)
                 {
                     var (q, qd) = v.Path.Sample(v.S + a);
-                    var kq = q + qd.Right * (e.ParkLat - e.LaneOffsetFor);
+                    var kq = q + qd.Right * (e.ParkLat - e.DriveOff);
                     if (City.ParkedNear(kq, 4).Any(pc => Vec2.Dist(pc.Pos, kq) < 3.6)) return double.MaxValue;
                 }
             if (e.HasCrosswalk && Vec2.Dist(City.Nodes[e.A].Pos + e.Dir * e.CrosswalkS, kerb) < 10) return double.MaxValue;
@@ -932,11 +997,30 @@ public sealed partial class Simulation
         for (int k = 0; k < w; k++) SpawnWalker(initial: true);
     }
 
+    private double _thinAt;
+
+    /// <summary>The streets are emptying: one car after another goes home, always one the learner cannot see well.</summary>
+    private void ThinTraffic()
+    {
+        if (Time < _thinAt) return;
+        _thinAt = Time + 0.8;
+        Vehicle? far = null; double fd = 130;
+        foreach (var v in Vehicles)
+        {
+            if (v.IsScenario || v.Stationed || v.Kind == VehicleKind.Police) continue;
+            var rel = v.Pos - Player.Pos;
+            double d = rel.Length * (Vec2.Dot(rel, Player.Heading) < 0 ? 1.5 : 1);   // behind us first
+            if (d > fd) { fd = d; far = v; }
+        }
+        if (far != null) far.Done = true;
+    }
+
     private void MaintainTraffic()
     {
         int ambient = 0;
         foreach (var v in Vehicles) if (!v.IsScenario) ambient++;
         int target = VehicleTarget;
+        if (ambient > target + 3 && Drill == null && Situation == null) ThinTraffic();
         // Up to two a tick, so traffic builds up quickly on entering a busy city.
         if (ambient < target) SpawnAmbient(initial: false);
         if (ambient + 1 < target) SpawnAmbient(initial: false);
@@ -1030,7 +1114,7 @@ public sealed partial class Simulation
         for (int attempt = 0; attempt < 8; attempt++)
         {
             var e = near[_rng.Next(near.Count)];
-            if (e.Zone != Zone.City || e.Slip) continue;
+            if (!e.Street) continue;
             if (attempt < 6 && !AcceptSpawnOn(e, true)) continue;
             double lo = WalkLo(e), hi = WalkHi(e);
             if (hi - lo < 4) continue;
@@ -1049,7 +1133,9 @@ public sealed partial class Simulation
             if (p.Child) p.Pace *= 0.85;
             if (Rush) p.Pace *= 1.08;   // people in a hurry
             p.BasePace = p.Pace;
-            PlaceWalker(p);
+            p.Pos = WalkerGoal(p);
+            p.Heading = e.Dir * p.WalkDir;
+            p.Gait = p.Pace;
             Pedestrians.Add(p);
             return;
         }
@@ -1058,18 +1144,92 @@ public sealed partial class Simulation
     private Vec2 WalkerPos(Edge e, int side, double s, double jitter)
         => City.Nodes[e.A].Pos + e.Dir * s + e.Dir.Right * (side * (WalkLateral(e) + jitter));
 
-    private void PlaceWalker(Pedestrian p)
+    /// <summary>The point on the pavement a walker is heading for. People keep to the right, each a little differently.</summary>
+    private Vec2 WalkerGoal(Pedestrian p)
+        => WalkerPos(City.Edges[p.WalkEdge], p.WalkSide, p.WalkS, p.WalkDir * p.WalkSide * 0.3 + (p.Id % 5) * 0.06 - 0.04 + p.Aside);
+
+    /// <summary>Walks towards a point: turning as people turn, getting under way and slowing down. True once there.</summary>
+    private static bool StepTowards(Pedestrian p, Vec2 goal, double pace, double dt, bool stop)
     {
+        var rel = goal - p.Pos;
+        double d = rel.Length;
+        if (d < 0.05) { p.Gait = 0; return true; }
+        var dir = rel.Normalized;
+        double off = TurnTo(p, dir, dt);
+        // Nobody walks sideways: turn first, then go; and come to rest at the goal rather than run into it.
+        double want = pace * Math.Max(0.12, Math.Cos(Math.Min(Math.Abs(off), 1.5)));
+        if (stop) want = Math.Min(want, Math.Sqrt(2 * 1.6 * d) + 0.08);
+        p.Gait += MathUtil.Clamp(want - p.Gait, -3.5 * dt, 2.4 * dt);
+        double step = p.Gait * dt;
+        if (step >= d) { p.Pos = goal; return true; }
+        p.Pos += (d < 0.6 || p.State == PedState.Crossing ? dir : p.Heading) * step;
+        return false;
+    }
+
+    /// <summary>Turns a pedestrian towards a direction; returns the angle still to go.</summary>
+    private static double TurnTo(Pedestrian p, Vec2 dir, double dt)
+    {
+        double off = MathUtil.WrapAngle(dir.Angle - p.Heading.Angle), turn = MathUtil.Clamp(off, -3.6 * dt, 3.6 * dt);
+        if (Math.Abs(off) > 1e-3) p.Heading = Vec2.FromAngle(p.Heading.Angle + turn);
+        return off - turn;
+    }
+
+    /// <summary>Somebody right ahead on the pavement: go round them.</summary>
+    private void LookWhereYouGo(Pedestrian p, double dt)
+    {
+        if (Time > p.NextLookAt)
+        {
+            p.NextLookAt = Time + 0.25;
+            p.AsideTo = 0;
+            var away = City.Edges[p.WalkEdge].Dir.Right * p.WalkSide;   // away from the road
+            foreach (var o in Pedestrians)
+            {
+                if (ReferenceEquals(o, p)) continue;
+                var rel = o.Pos - p.Pos;
+                if (Math.Abs(rel.X) > 2.6 || Math.Abs(rel.Y) > 2.6) continue;
+                double ahead = Vec2.Dot(rel, p.Heading);
+                if (ahead < 0.1 || ahead > 2.6 || Math.Abs(Vec2.Dot(rel, p.Heading.Right)) > 0.55) continue;
+                if (o.Gait > p.Gait + 0.1 && Vec2.Dot(o.Heading, p.Heading) > 0.5) continue;      // faster than us
+                p.AsideTo = Vec2.Dot(rel, away) > 0.15 ? -0.15 : 0.5;   // rather away from the road
+                break;
+            }
+        }
+        p.Aside += MathUtil.Clamp(p.AsideTo - p.Aside, -0.8 * dt, 0.8 * dt);
+    }
+
+    private const double LeadLength = 1.3;   // a walker follows a point this far ahead, which rounds the corners off
+
+    /// <summary>Moves the point a walker follows along the pavement, as far as they have kept up with it.</summary>
+    private void LeadOn(Pedestrian p, double dt)
+    {
+        if (Vec2.Dist(p.Pos, WalkerGoal(p)) < LeadLength) p.WalkS += p.WalkDir * p.Pace * 1.8 * dt;
+    }
+
+    /// <summary>Across the road: they walk on along the pavement on that side, out of the story.</summary>
+    private void WalkAway(Pedestrian p, double dt)
+    {
+        if (!p.Leaving)
+        {
+            if (p.Animal || p.Edge < 0 || City.Edges[p.Edge] is not { Zone: Zone.City } e0) { p.Gait = 0; return; }
+            var rel = p.Pos - City.Nodes[e0.A].Pos;
+            p.Leaving = true;
+            p.WalkEdge = p.Edge;
+            p.WalkSide = Vec2.Dot(rel, e0.Dir.Right) >= 0 ? 1 : -1;
+            p.WalkS = Vec2.Dot(rel, e0.Dir);
+            p.WalkDir = p.Id % 2 == 0 ? 1 : -1;
+        }
         var e = City.Edges[p.WalkEdge];
-        p.Pos = WalkerPos(e, p.WalkSide, p.WalkS, (p.Id % 5) * 0.12 - 0.24);
-        p.Heading = e.Dir * p.WalkDir;
+        LookWhereYouGo(p, dt);
+        if (p.WalkS > WalkLo(e) && p.WalkS < WalkHi(e)) LeadOn(p, dt);
+        StepTowards(p, WalkerGoal(p), p.BasePace, dt, stop: p.WalkS <= WalkLo(e) || p.WalkS >= WalkHi(e));
     }
 
     private void UpdateWalker(Pedestrian p, double dt)
     {
         var e = City.Edges[p.WalkEdge];
         double before = p.WalkS;
-        p.WalkS += p.WalkDir * p.Pace * dt;
+        LookWhereYouGo(p, dt);
+        LeadOn(p, dt);
         double lo = WalkLo(e), hi = WalkHi(e);
 
         // Passing a zebra crossing: sometimes cross the road here.
@@ -1100,7 +1260,7 @@ public sealed partial class Simulation
             TurnCorner(p, e, p.WalkS > hi ? e.B : e.A);
             if (p.State != PedState.Walking) return;
         }
-        PlaceWalker(p);
+        StepTowards(p, WalkerGoal(p), p.Pace, dt, stop: false);
     }
 
     /// <summary>
@@ -1115,8 +1275,6 @@ public sealed partial class Simulation
         double half = cross.HalfAt(s) + 1.0;
         p.From = cw + r * half;
         p.To = cw - r * half;
-        p.Pos = p.From;
-        p.Heading = (p.To - p.From).Normalized;
         p.Edge = cross.Id;
         p.OnCrosswalk = zebra;
         p.Jaywalk = jay;
@@ -1135,12 +1293,12 @@ public sealed partial class Simulation
         var back = node == e.B ? -e.Dir : e.Dir;             // from the node back along e
         var outward = e.Dir.Right * p.WalkSide;                // from the road towards this pavement
         Edge? side = null, ahead = null;
-        if (!n.Roundabout)
+        if (!n.Roundabout && !n.Crossing)
             foreach (var id in n.Edges)
             {
                 if (id == e.Id) continue;
                 var e2 = City.Edges[id];
-                if (e2.Zone != Zone.City || e2.Slip) continue;
+                if (!e2.Street) continue;
                 var leave = e2.A == node ? e2.Dir : -e2.Dir;
                 if (Vec2.Dot(leave, outward) > 0.9) side = e2;
                 else if (Vec2.Dot(leave, back) < -0.9) ahead = e2;
@@ -1226,6 +1384,7 @@ public sealed partial class Simulation
     {
         var near = NearEdges();
         if (near.Count == 0) return null;
+        bool patrol = PatrolDue();
         for (int attempt = 0; attempt < 12; attempt++)
         {
             var e = near[_rng.Next(near.Count)];
@@ -1233,7 +1392,7 @@ public sealed partial class Simulation
             double dm = Vec2.Dist(mid, Player.Pos);
             if (dm > 270 + e.Length / 2) continue;
             if (attempt < 9 && !AcceptSpawnOn(e, false)) continue;
-            var kind = RandomKind(e.Zone);
+            var kind = patrol ? VehicleKind.Police : RandomKind(e.Zone);
             var allowed = AllowedFor(kind);
             if (!allowed(e)) continue;
             // On the motorway course a tractor, cart or scooter would come to a dead end at the slip road, and block it.
@@ -1263,6 +1422,7 @@ public sealed partial class Simulation
             if (path.Narrows.Any(nw => s > nw.EnterS - 10 && s < nw.ExitS + 2)) continue;
             var v = AddVehicle(path, s, kind, kind == VehicleKind.Taxi ? TaxiColor : _rng.Next(8), kind == VehicleKind.Tractor ? 7 : kind == VehicleKind.Cart ? 3.6 : 99);
             v.Speed = Math.Min(v.Cruise, Math.Min(MathUtil.Ms(e.SpeedLimit) * 0.85, ZoneCruise(e.Zone)));
+            if (patrol) _nextPatrolAt = Time + 60 + _rng.NextDouble() * 60;
             // Arrive at a speed that can still stop behind whatever is ahead.
             var (lead, gap) = FindLead(v, 90);
             if (lead != null) v.Speed = Math.Min(v.Speed, Math.Sqrt(2 * 3.0 * Math.Max(0, gap - 6)));
@@ -1313,11 +1473,12 @@ public sealed partial class Simulation
         v.Reaction = scenario ? 0.4 : 0.35 + (1 - agg) * 0.8 + _rng.NextDouble() * 0.3;
         v.SpeedFactor = scenario ? 0.95 : 0.86 + agg * 0.22;
         v.NextPulloverAt = 8 + _rng.NextDouble() * 30;
-        if (!scenario && kind is not (VehicleKind.Ambulance or VehicleKind.Parked)) AssignHabits(v);
+        if (!scenario && kind is not (VehicleKind.Ambulance or VehicleKind.Parked or VehicleKind.Police)) AssignHabits(v);
         switch (kind)
         {
             case VehicleKind.Car:
             case VehicleKind.Taxi:
+            case VehicleKind.Police:
                 var profile = CarModels.Get(model);
                 v.Length = profile.Length;
                 v.Width = profile.Width;
@@ -1400,6 +1561,13 @@ public sealed partial class Simulation
             switch (p.State)
             {
                 case PedState.Waiting:
+                    // First to the edge of the pavement, then face the road and look.
+                    if (p.Gait > 0 || Vec2.Dist(p.Pos, p.From) > 0.12)
+                    {
+                        if (!StepTowards(p, p.From, p.BasePace, dt, stop: true)) break;
+                        p.Gait = 0;
+                    }
+                    if (p.From != p.To) TurnTo(p, (p.To - p.From).Normalized, dt);
                     p.Timer += dt;
                     if (p.Scenario)
                     {
@@ -1418,11 +1586,9 @@ public sealed partial class Simulation
                     else if (p.Ambient && p.Timer > 40 && Vec2.Dist(p.Pos, Player.Pos) > 60) p.State = PedState.Done;
                     break;
                 case PedState.Crossing:
-                    var to = p.To - p.Pos;
-                    double step = p.Speed * dt;
-                    if (to.Length <= step)
+                    if (p.Animal) p.Gait = p.Pace;
+                    if (StepTowards(p, p.To, p.Pace, dt, stop: !p.Ambient && !p.Animal))
                     {
-                        p.Pos = p.To;
                         if (p.Ambient && p.ResumeEdge >= 0)
                         {
                             // Carry on along the pavement on the other side.
@@ -1436,11 +1602,12 @@ public sealed partial class Simulation
                             p.WaitLightNode = -1;
                             p.ResumeEdge = -1;
                             p.State = PedState.Walking;
-                            PlaceWalker(p);
                         }
                         else p.State = PedState.Done;
                     }
-                    else p.Pos += to.Normalized * step;
+                    break;
+                case PedState.Done:
+                    WalkAway(p, dt);
                     break;
                 case PedState.Walking:
                     UpdateWalker(p, dt);
