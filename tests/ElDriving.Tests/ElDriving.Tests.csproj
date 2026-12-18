@@ -27,6 +27,7 @@
     <Compile Include="..\..\Data\*.cs" Link="Data\%(Filename)%(Extension)" />
     <Compile Include="..\..\Services\SearchIndex.cs" Link="Services\SearchIndex.cs" />
     <Compile Include="..\..\Services\StudyStreak.cs" Link="Services\StudyStreak.cs" />
+    <Compile Include="..\..\Services\DriveShare.cs" Link="Services\DriveShare.cs" />
     <EmbeddedResource Include="..\..\Data\Content\*.txt" LogicalName="Content.%(Filename)%(Extension)" WithCulture="false" />
   </ItemGroup>
 

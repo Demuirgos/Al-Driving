@@ -28,6 +28,14 @@
     <a class="btn btn-primary" href="guided">@T("Start the guided drive")</a>
 </section>
 
+<section class="card adaptive-prompt">
+    <div>
+        <strong>📂 @T("Watch a shared drive")</strong>
+        <p class="muted small">@T("Open a drive file a learner sent you to watch the replay and read the examiner's remarks.")</p>
+    </div>
+    <a class="btn btn-ghost" href="replay">@T("Open a drive file")</a>
+</section>
+
 @if (Progress.SuggestedDrills().Take(3).ToList() is { Count: > 0 } suggested)
 {
     <section class="practice-group suggested-drills">

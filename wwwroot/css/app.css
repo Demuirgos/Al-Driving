@@ -1894,3 +1894,13 @@ html[data-theme="light"] .examday-picture img { background: #dfe8e4; }
 .replay-clock { font-family: var(--mono); font-variant-numeric: tabular-nums; min-width: 3.5rem; text-align: right; }
 .tl-seek { cursor: pointer; }
 .tl-seek:hover { border-color: var(--accent-line); }
+
+/* ------------------------------------------------------------------ sharing a drive, and the shared-drive viewer (/replay) */
+.share-drive { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin: 1rem 0; }
+.share-drive p { margin: .25rem 0 0; max-width: 62ch; }
+.share-note { color: var(--accent); }
+.replay-open { display: grid; gap: .4rem; justify-items: start; margin: 1rem 0 1.5rem; }
+.replay-open p { margin: 0; }
+.replay-file { cursor: pointer; }
+.replay-file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.error-text { color: var(--red); }

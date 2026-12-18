@@ -46,7 +46,7 @@
                     {
                         <label class="check ghost-race">
                             <input type="checkbox" @bind="_raceGhost" />
-                            <span>👻 @T("Race your ghost") <span class="muted small">(@Localization.Format("best: {0} stars in {1}", _ghost.Stars, TimeSpan.FromSeconds(_ghost.Seconds).ToString(@"m\:ss")))</span></span>
+                            <span>👻 @T(_sharedGhost ? "Race the shared ghost" : "Race your ghost") <span class="muted small">(@Localization.Format(_sharedGhost ? "{0} stars in {1}" : "best: {0} stars in {1}", _ghost.Stars, TimeSpan.FromSeconds(_ghost.Seconds).ToString(@"m\:ss")))</span></span>
                         </label>
                     }
                     <p class="muted small">
@@ -534,16 +534,12 @@
                     }
                 </div>
 
-                <h2>@T("Replay")</h2>
-                <div class="replay-panel">
-                    <canvas class="replay-canvas" @ref="_replayCanvas" aria-label="@T("Top-down replay of your drive")"></canvas>
-                    <div class="replay-controls row gap">
-                        <button class="btn btn-small" @onclick="ReplayToggle">@(_replayPlaying ? T("Pause") : T("Play"))</button>
-                        <input type="range" class="replay-scrub" min="0" max="1000" value="@_replayPos" @oninput="ReplayScrub" aria-label="@T("Replay position")" />
-                        <span class="muted small replay-clock">@FormatTime(_replayTime)</span>
-                    </div>
-                    <p class="muted small">@T("Click a fault in the timeline to see the moment it happened.")</p>
-                </div>
+                @if (_replayBytes is not null)
+                {
+                    <h2>@T("Replay")</h2>
+                    <ReplayPanel @ref="_replayPanel" Bytes="_replayBytes" Marks="ReplayMarks" />
+                }
+                @ShareBar
 
                 <h2>@T("By lesson")</h2>
                 <div class="lesson-breakdown">
@@ -604,7 +600,7 @@
     [SupplyParameterFromQuery(Name = "drill")] public string? DrillId { get; set; }
     private Drill? _drill;
     private GhostRun? _ghost;
-    private bool _raceGhost;
+    private bool _raceGhost, _sharedGhost;
     private bool RacingGhost => _drill is not null && _raceGhost && _ghost is not null;
     private string? _shownDrill;
     private bool _paramsSeen;
@@ -633,11 +629,10 @@
     private ElementReference _fullMapCanvas;
     private ElementReference _fullMapCloseButton;
     private IJSObjectReference? _module;
-    private IJSObjectReference? _replayModule;
-    private ElementReference _replayCanvas;
-    private bool _replayPending, _replayPlaying;
-    private int _replayPos;
-    private double _replayTime;
+    private ReplayPanel? _replayPanel;
+    private byte[]? _replayBytes;
+    private string? _shareNote;
+    private bool _canShareFiles, _sharing;
     private DotNetObjectReference<DrivePage>? _ref;
     private System.Threading.Timer? _hudTimer;
     private readonly List<Toast> _toasts = new();
@@ -655,8 +650,13 @@
         _paramsSeen = true;
         _shownDrill = DrillId;
         _drill = Drills.Get(DrillId);
-        _raceGhost = false;
+        _raceGhost = _sharedGhost = false;
         _ghost = _drill is null ? null : await Ghosts.GetAsync(_drill.Id);
+        if (_drill is not null && Ghosts.TakeShared(_drill.Id) is { } shared)
+        {
+            _ghost = shared;
+            _raceGhost = _sharedGhost = true;
+        }
         if (_phase == Phase.Driving) await StopLoop();
         _sim = null;
         _phase = Phase.Setup;
@@ -782,14 +782,6 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_replayPending && _phase == Phase.Report && _sim is not null && _sim.Drill is null && _ref is not null)
-        {
-            _replayPending = false;
-            _replayModule ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/drive/replay.js");
-            var marks = _sim.Events.Where(e => e.Severity != Severity.Info && e.Code is not ("arrived" or "stage"))
-                .Select(e => new { t = e.Time, sev = e.Severity.ToString().ToLowerInvariant() });
-            await _replayModule.InvokeVoidAsync("load", _replayCanvas, _sim.ReplayBytes(), _ref, marks);
-        }
         if (_module is null) return;
         if (_fullMapCanvasClearPending)
         {
@@ -817,18 +809,22 @@
         if (_phase != Phase.Driving || _sim is null) return;
         await StopLoop();
         _phase = Phase.Report;
+        _replayBytes = _sim.ReplayBytes();
+        _shareNote = null;
+        try { _canShareFiles = await JS.InvokeAsync<bool>("elDrivingFiles.canShareFiles"); } catch (JSException) { _canShareFiles = false; }
         if (_sim.Drill is { } drill)
         {
             await Progress.RecordDrillAsync(drill.Id, _sim.DrillStars);
             // A completed attempt that beats the ghost becomes the new ghost.
             if (_sim.Events.Any(e => e.Code == "drill-done")
                 && await Ghosts.OfferAsync(drill.Id, _sim.Config.Seed, _sim.DrillStars, _sim.Time, _sim.Player.Model.ToString(), _sim.GhostTrace))
+            {
                 _ghost = await Ghosts.GetAsync(drill.Id);
+                _sharedGhost = false;
+            }
             StateHasChanged();
             return;
         }
-        _replayPending = true;
-        _replayPlaying = false; _replayPos = 0; _replayTime = 0;
         var record = new DriveRecord
         {
             Date = DateTime.Now, Score = _sim.Score, Passed = _sim.Finished && _sim.PassedExam, Seconds = _sim.Time,
@@ -842,30 +838,74 @@
         StateHasChanged();
     }
 
-    [JSInvokable]
-    public void ReplayProgress(double t, double fraction, bool playing)
-    {
-        _replayTime = t;
-        _replayPos = (int)Math.Round(fraction * 1000);
-        _replayPlaying = playing;
-        StateHasChanged();
-    }
-
-    private async Task ReplayToggle()
-    {
-        if (_replayModule is not null) await _replayModule.InvokeVoidAsync("toggle");
-    }
-
-    private async Task ReplayScrub(ChangeEventArgs e)
-    {
-        if (_replayModule is not null && double.TryParse(e.Value?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out var v))
-            await _replayModule.InvokeVoidAsync("seekFraction", v / 1000);
-    }
-
     private async Task ReplaySeek(double t)
     {
-        if (_replayModule is not null) await _replayModule.InvokeVoidAsync("seek", t);
+        if (_replayPanel is not null) await _replayPanel.Seek(t);
     }
+
+    private IEnumerable<(double, string)> ReplayMarks => (_sim?.Events ?? new List<DriveEvent>())
+        .Where(e => e.Severity != Severity.Info && e.Code is not ("arrived" or "stage"))
+        .Select(e => (e.Time, e.Severity.ToString().ToLowerInvariant()));
+
+    /// <summary>The debrief as a file for an instructor or a friend: the remarks, the replay, and a drill's ghost.</summary>
+    private SharedDrive BuildShare()
+    {
+        var s = _sim!;
+        return new SharedDrive
+        {
+            Date = DateTime.Now, Drill = s.Drill?.Id, Seed = s.Config.Seed, Vehicle = s.Player.Model.ToString(),
+            Score = s.Score, Passed = s.Finished && s.PassedExam, Finished = s.Finished,
+            Stars = s.Drill is null ? -1 : s.DrillStars, Seconds = Math.Round(s.Time, 1), Distance = Math.Round(s.DistanceDriven),
+            Events = s.Events.Select(e => new SharedEvent(Math.Round(e.Time, 2), e.Severity.ToString().ToLowerInvariant(), e.Code, e.Title, e.Detail, e.LessonId)).ToList(),
+            Ghost = s.Drill is not null && s.DrillCompleted && s.GhostTrace.Count >= 2 ? GhostRun.Flatten(s.GhostTrace) : null,
+            Replay = _replayBytes ?? s.ReplayBytes()
+        };
+    }
+
+    private async Task ShareDrive(bool download)
+    {
+        if (_sim is null || _sharing) return;
+        _sharing = true;
+        try
+        {
+            var shared = BuildShare();
+            var bytes = DriveShare.Write(shared);
+            var name = DriveShare.FileName(shared);
+            if (!download)
+            {
+                var outcome = await JS.InvokeAsync<string>("elDrivingFiles.shareBytes", name, bytes, T("My drive on ElDriving"),
+                    T("Open it on the ElDriving replay page to watch it."));
+                if (outcome == "shared") { _shareNote = T("Sent. Whoever gets it can open it on the replay page."); return; }
+                if (outcome == "cancelled") return;
+            }
+            await JS.InvokeVoidAsync("elDrivingFiles.downloadBytes", name, bytes, DriveShare.MimeType);
+            _shareNote = Localization.Format("Saved as {0}. Send it to your instructor: they open it on the replay page.", name);
+        }
+        catch (JSException) { _shareNote = T("The drive file could not be made on this device."); }
+        finally { _sharing = false; }
+    }
+
+    private RenderFragment ShareBar => __builder =>
+    {
+        <section class="card share-drive">
+            <div>
+                <strong>📤 @T("Show this drive to someone")</strong>
+                <p class="muted small">
+                    @T("Save the replay and the examiner's remarks as a file. Your instructor or a friend opens it on the replay page, in their own language.")
+                    @if (_sim?.Drill is not null && _sim.DrillCompleted) { <text> @T("They can also race your ghost on the same course.")</text> }
+                </p>
+                @if (_shareNote is not null) { <p class="small share-note" role="status">@_shareNote</p> }
+            </div>
+            <div class="row gap wrap">
+                @if (_canShareFiles)
+                {
+                    <button class="btn btn-primary" disabled="@_sharing" @onclick="() => ShareDrive(false)">@T("Share")</button>
+                }
+                <button class="btn @(_canShareFiles ? "btn-ghost" : "btn-primary")" disabled="@_sharing" @onclick="() => ShareDrive(true)">@T("Download the drive file")</button>
+                <a class="btn btn-ghost" href="replay">@T("Open a drive file")</a>
+            </div>
+        </section>
+    };
 
     private async Task StopLoop()
     {
@@ -900,7 +940,7 @@
     };
 
     private RenderFragment<DriveEvent> TimelineItem => e =>
-        @<div class="tl-item sev-@e.Severity.ToString().ToLowerInvariant()">
+        @<div class="tl-item sev-@e.Severity.ToString().ToLowerInvariant() tl-seek" @onclick="() => ReplaySeek(e.Time)">
             <div class="tl-time">@FormatTime(e.Time)</div>
             <div class="tl-body">
                 <div class="tl-title">@SeverityIcon(e.Severity) @T(e.Title) <span class="pill small">@T(SeverityLabel(e.Severity))</span></div>
@@ -952,6 +992,13 @@
                     <p class="muted">@T(_sim.Finished ? "Nothing was recorded on this concept." : "Nothing was recorded on this concept: the situations hadn’t come up yet.")</p>
                 }
             </div>
+
+            @if (_replayBytes is not null && _sim.ReplayFrames > 0)
+            {
+                <h2>@T("Replay")</h2>
+                <ReplayPanel @ref="_replayPanel" Bytes="_replayBytes" Marks="ReplayMarks" />
+            }
+            @ShareBar
 
             <h2>@T("Remember")</h2>
             <div class="card">
@@ -1126,10 +1173,6 @@
     public async ValueTask DisposeAsync()
     {
         await StopLoop();
-        if (_replayModule is not null)
-        {
-            try { await _replayModule.InvokeVoidAsync("dispose"); await _replayModule.DisposeAsync(); } catch (JSDisconnectedException) { }
-        }
         if (_module is not null)
         {
             try { await _module.DisposeAsync(); } catch (JSDisconnectedException) { }

@@ -13,7 +13,8 @@ dotnet test tests/ElDriving.Tests     # the simulation and examiner tests
 
 The test project compiles the simulation sources directly (no browser). It checks that the examiner marks scripted
 bad drives with the right faults (no belt, no mirror check, slow reaction to a pedestrian, a repeated fault), that the
-verdict follows the scoring rules, that an emergency stop on command is judged, and that the replay recording parses.
+verdict follows the scoring rules, that an emergency stop on command is judged, and that the replay recording parses. It also
+checks that a shared drive file reads back as it was written and refuses damaged ones.
 
 ## Deploy
 
@@ -72,6 +73,7 @@ version is derived from the generated asset manifest.
 | Adaptive quiz practice | `Pages/AdaptivePracticePage.razor`, `Services/ProgressService.cs` |
 | Readiness checklist, topic accuracy, and attempt history | `Pages/ProgressPage.razor`, `Services/ProgressService.cs` |
 | Live-drive quick-start guide and personalized debrief recommendation | `Components/DriveTutorial.razor`, `Pages/DrivePage.razor` |
+| Share a drive: the debrief of a drive or a drill saves a `.eldrive` file (gzip of a JSON header with the examiner's remarks, then the replay recording; a finished drill also carries its ghost) to download or send from the phone's share sheet. `/replay` opens one on this device only, shows the replay and the remarks in the viewer's language, and can start the drill against the shared ghost | `Services/DriveShare.cs`, `Pages/ReplayPage.razor`, `Components/ReplayPanel.razor`, `wwwroot/js/files.js`, `Services/GhostStore.cs` |
 | Contextual content-correction links for lessons and quiz questions | `Components/ContentFeedback.razor`, `Pages/LessonPage.razor`, `Components/QuizRunner.razor` |
 | Phone layout: card lists (lessons, lesson sections, signs, drills, steps, saved items) become swipe decks; wide lesson pages keep one large scene beside the text that follows the section being read | `Components/Deck.razor`, `wwwroot/js/deck.js`, `wwwroot/js/lesson.js`, `wwwroot/css/deck.css` |
 | 3D lesson scenes: an animated diorama for every lesson section and road sign, with play, seek, views and drag to turn; a picture of each for pages, cards and the exam | `Data/Scenes.cs`, `Components/LessonScene.razor`, `Components/LessonIllustration.razor`, `wwwroot/js/scenes/`, `wwwroot/css/scenes.css` |

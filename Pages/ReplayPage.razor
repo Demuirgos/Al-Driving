@@ -1,0 +1,148 @@
+@page "/replay"
+@using ElDriving.Sim
+@inject GhostStore Ghosts
+@inject NavigationManager Nav
+@inject LocalizationService Localization
+
+<PageTitle>@T("Watch a shared drive — ElDriving")</PageTitle>
+
+<a class="back" href="practice">@T("← All drills")</a>
+<div class="eyebrow">@T("Practice · Shared drive")</div>
+<h1>@T("Watch a shared drive")</h1>
+<p class="lead">@T("Open a drive file somebody sent you (it ends in .eldrive) to watch the replay and read the examiner's remarks.")</p>
+
+<section class="card replay-open">
+    <label class="btn btn-primary replay-file">
+        📂 @T("Choose a drive file")
+        <InputFile OnChange="Open" accept=".eldrive,application/octet-stream" class="visually-hidden" />
+    </label>
+    <p class="muted small">@T("The file is opened on this device only: nothing is uploaded.")</p>
+    @if (_loading) { <p class="small" role="status">@T("Opening…")</p> }
+    @if (_error is not null) { <p class="small error-text" role="alert">@T(_error)</p> }
+</section>
+
+@if (_drive is { } d)
+{
+    var drill = Drills.Get(d.Drill);
+    var events = d.Events.Select(e => (Event: e, Severity: SeverityOf(e.Sev))).ToList();
+    <section class="report shared-drive">
+        <div class="report-head @(d.IsDrill ? (d.Stars == 3 ? "pass" : "fail") : (d.Passed ? "pass" : "fail"))">
+            @if (d.IsDrill)
+            {
+                <div class="drill-stars-big"><Stars Value="d.Stars" /></div>
+            }
+            else
+            {
+                <div class="score-ring" style="--p:@d.Score"><span>@d.Score</span></div>
+            }
+            <div>
+                <div class="eyebrow">
+                    @(drill is not null ? $"{drill.Emoji} {T(drill.Title)}" : d.IsDrill ? T("Practice drill") : T("Live drive"))
+                    · @d.Date.ToString("g", System.Globalization.CultureInfo.CurrentCulture)
+                </div>
+                <h2>@(d.IsDrill ? Localization.Format("{0} stars", Math.Max(0, d.Stars)) : d.Passed ? T("Passed") : d.Finished ? T("Not passed") : T("Drive ended early"))</h2>
+                <p class="lead">
+                    @Localization.Format("{0} eliminatory · {1} serious · {2} minor faults · {3} good decisions — {4} m in {5}.",
+                        Count(events, Severity.Eliminatory), Count(events, Severity.Serious), Count(events, Severity.Minor),
+                        Count(events, Severity.Pass), d.Distance.ToString("0"), Clock(d.Seconds))
+                </p>
+            </div>
+        </div>
+
+        @if (d.Replay.Length > 12)
+        {
+            <h2>@T("Replay")</h2>
+            <ReplayPanel @ref="_panel" Bytes="d.Replay" Marks="Marks(events)" Label="Top-down replay of the shared drive" />
+        }
+
+        @if (drill is not null && d.Ghost is not null)
+        {
+            <section class="card adaptive-prompt">
+                <div>
+                    <strong>👻 @T("Race this ghost")</strong>
+                    <p class="muted small">@T("Drive the same drill on the same course, against this attempt.")</p>
+                </div>
+                <button class="btn btn-primary" @onclick="() => Race(drill, d)">@T("Start the drill")</button>
+            </section>
+        }
+
+        <h2>@T("Timeline")</h2>
+        <div class="timeline">
+            @foreach (var (e, sev) in events)
+            {
+                <div class="tl-item sev-@sev.ToString().ToLowerInvariant() tl-seek" @onclick="() => Seek(e.T)">
+                    <div class="tl-time">@Clock(e.T)</div>
+                    <div class="tl-body">
+                        <div class="tl-title">@Icon(sev) @T(e.Title)</div>
+                        <div class="tl-detail">@T(e.Detail)</div>
+                        @if (Simulation.ArticleOf(e.Code) is { } la)
+                        {
+                            <div class="tl-law small muted">📖 Décret 2-10-420, @la</div>
+                        }
+                        @if (sev >= Severity.Minor && Lessons.Get(e.Lesson) is { } l)
+                        {
+                            <a class="small" href="lessons/@l.Id">📘 @T(l.Title)</a>
+                        }
+                    </div>
+                </div>
+            }
+            @if (events.Count == 0) { <p class="muted">@T("Nothing was recorded — did you move?")</p> }
+        </div>
+    </section>
+}
+
+@code {
+    private SharedDrive? _drive;
+    private ReplayPanel? _panel;
+    private string? _error;
+    private bool _loading;
+
+    private async Task Open(InputFileChangeEventArgs e)
+    {
+        _error = null;
+        _loading = true;
+        try
+        {
+            if (e.File.Size > DriveShare.MaxFileBytes) { _error = "This file is too big to be a drive file."; return; }
+            using var stream = e.File.OpenReadStream(DriveShare.MaxFileBytes);
+            using var buffer = new MemoryStream();
+            await stream.CopyToAsync(buffer);
+            _drive = DriveShare.Read(buffer.ToArray());
+        }
+        catch (FormatException ex) { _drive = null; _error = ex.Message; }
+        catch (IOException) { _drive = null; _error = "The file could not be read."; }
+        finally { _loading = false; }
+    }
+
+    private void Race(Drill drill, SharedDrive d)
+    {
+        Ghosts.OfferShared(drill.Id, new GhostRun(d.Seed, Math.Max(1, d.Stars), d.Seconds, d.Vehicle, d.Ghost!));
+        Nav.NavigateTo($"drive?drill={Uri.EscapeDataString(drill.Id)}");
+    }
+
+    private async Task Seek(double t)
+    {
+        if (_panel is not null) await _panel.Seek(t);
+    }
+
+    private static Severity SeverityOf(string sev) => Enum.TryParse<Severity>(sev, true, out var s) ? s : Severity.Info;
+
+    private static int Count(List<(SharedEvent Event, Severity Severity)> events, Severity s) =>
+        events.Count(e => e.Severity == s && e.Event.Code != "arrived");
+
+    private static IEnumerable<(double, string)> Marks(List<(SharedEvent Event, Severity Severity)> events) => events
+        .Where(e => e.Severity != Severity.Info && e.Event.Code is not ("arrived" or "stage"))
+        .Select(e => (e.Event.T, e.Severity.ToString().ToLowerInvariant()));
+
+    private static string Icon(Severity s) => s switch
+    {
+        Severity.Pass => "✅",
+        Severity.Minor => "⚠️",
+        Severity.Serious => "🟠",
+        Severity.Eliminatory => "⛔",
+        _ => "ℹ️"
+    };
+
+    private static string Clock(double s) => TimeSpan.FromSeconds(Math.Max(0, s)).ToString(@"m\:ss");
+    private string T(string source) => Localization.Translate(source);
+}
