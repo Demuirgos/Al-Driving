@@ -8,7 +8,12 @@ and progress is saved in `localStorage`.
 
 ```bash
 dotnet run --launch-profile http     # http://localhost:5146
+dotnet test tests/ElDriving.Tests     # the simulation and examiner tests
 ```
+
+The test project compiles the simulation sources directly (no browser). It checks that the examiner marks scripted
+bad drives with the right faults (no belt, no mirror check, slow reaction to a pedestrian, a repeated fault), that the
+verdict follows the scoring rules, that an emergency stop on command is judged, and that the replay recording parses.
 
 ## Deploy
 
@@ -133,7 +138,8 @@ later scenes is in `Simulation.Scenes.cs`.
 
 Each drill (`Drills.All`) teaches one concept from one lesson: priority to the right, STOP and give way, traffic lights,
 roundabouts, pedestrians, jaywalkers, following distance, obstacles, emergency vehicles, observation, night, rain, fog,
-the motorway, herds and tractors, narrow mountain roads, bay parking and parallel parking.
+the motorway, herds and tractors, narrow mountain roads, bay parking, parallel parking, breaking down, hill starts
+(a hillside town course, `Course.Slope`) and reversing round a corner (`Simulation/Simulation.Manoeuvres.cs`).
 
 * The drill fixes the conditions (hour, weather, disciplined traffic) and runs on a **small closed course** of its own
   (`Simulation/City.Course.cs`): two blocks of streets with the right kind of junctions, two roundabouts, a loop of
@@ -143,6 +149,9 @@ the motorway, herds and tractors, narrow mountain roads, bay parking and paralle
 * The drill ends after the last situation, at the destination or parking space (`Reps = 0`), or when time runs out.
 * The debrief looks only at the drill's event codes (`Focus`): ★★★ no fault on them, ★★ a minor one or an unfinished
   drill, ★ a serious or eliminatory one. The best stars for each drill are kept in `localStorage`.
+* **Ghost run** (`Simulation/Simulation.Ghost.cs`, `Services/GhostStore.cs`): each drill attempt is recorded at 5 Hz; the
+  best completed one (more stars, then less time) is kept with its seed. "Race your ghost" replays the same course with
+  that attempt as a see-through vehicle, and the dashboard shows how many seconds you are behind or ahead.
 
 ### Live drive architecture
 
@@ -212,8 +221,16 @@ the motorway, herds and tractors, narrow mountain roads, bay parking and paralle
   gamepad's stick and triggers are analog (`DriveAxes`). ABS, stability and traction control; air brakes with lag and pressure, brake heat and
   fade, and a retarder on trucks and buses. Motorcycles have a front and a rear brake, steer by leaning, and fall when the tyres let go.
   Keys: R / V change gear, X clutch, G retarder, Space handbrake (rear brake on a motorcycle). Lights: F dipped headlights,
-  T main beam (it lights the road much further and dazzles others), K hazard warning lights; the dashboard shows both, and
+  T main beam (it lights the road much further and dazzles others), K hazard warning lights, Y headlight flash (held),
+  U fog lamps, I warning triangle (set down behind a broken-down vehicle, picked up again); the dashboard shows them, and
   the touch controls have buttons for them.
+* **Breakdowns** (`Simulation/Simulation.Breakdown.cs`): the engine can cut out (once, late in a free drive; always in the
+  Breaking down drill). The learner coasts out of the traffic and is judged on the hazard lights, where the vehicle comes
+  to rest, the triangle, and rejoining once the breakdown service has it running again.
+* **Places on the road** (`Simulation/Simulation.Places.cs`): approach speed to blind crests and level crossings,
+  dangerous stopping places, groups of pedestrians, road works (works speed limit, sometimes a flagman with STOP / GO),
+  tunnels (lights, no overtaking, no stopping) and the courtesy owed by a wide vehicle on a narrow road.
+  Cyclists ride in the cycle lanes (`Simulation/Simulation.Cyclists.cs`), and turning right across one is a fault.
 * **Road surface** (`Simulation/Simulation.Surface.cs`, `wwwroot/js/drive/roadfx.js`): puddles that fill in the rain and dry slowly, sand drifts from
   the chergui and loose sand on country roads, and the greasy film of the first minutes of rain, each acting on the grip and drag under each
   axle. The renderers draw the patches; the 3D view adds spray, splashes, dust plumes, tyre smoke and skid marks.
@@ -313,8 +330,30 @@ the motorway, herds and tractors, narrow mountain roads, bay parking and paralle
   lanes, junctions and priorities, car control, pedestrians and two-wheelers, safety equipment, manoeuvres) and shows the
   **driving data** behind it (speeds, time over the limit, turns signalled, head checks, harsh stops, cornering, time gaps,
   lane keeping). With remarks on, the HUD shows the running score.
+* **The examiner, as on test day** (`Simulation.Observation.cs`, `Reaction.cs`, `Sight.cs`, `Examiner.cs`,
+  `Verdict.cs`, `Replay.cs`):
+  * **Mirrors.** In the driver's seat view the renderer sends where your head points; the examiner turns it into glances
+    at the interior mirror (key 2), the door mirrors (1, 3) and over the shoulders (J, L). It expects mirror → signal →
+    manoeuvre: a mirror check before signalling, before slowing down, before moving off, before changing lanes or pulling
+    out, and the door mirror on the side you turn to.
+  * **Reactions.** When the car ahead brakes hard or a pedestrian, child or animal steps into your path, the examiner
+    times how long you take to come off the throttle (slow over 1.5 s; quick under 1 s, and anticipating counts).
+  * **Seeing to stop.** At night outside town you must be able to stop within your headlights (about 75 m dipped,
+    150 m main beam); over the brow of a hill, within the road you can see over it.
+  * **Test manoeuvres.** In an ordinary drive the examiner asks, when the street is quiet: an **emergency stop** on
+    command (reaction, firm braking, straight line, no locked wheels, then mirrors and blind spot before moving off),
+    **pulling up on the right** then **turning the car round** (counting the moves, observation, kerb) or **reversing in a
+    straight line** (about 10 m, close to the kerb, slowly, looking back). Hill starts are graded (rolling back, stalling).
+  * **Independent driving.** For about 1.2 km the spoken directions stop and the HUD only names where to go; a wrong turn
+    is not a fault (the route is replanned), but a lane change at the last moment before the junction is.
+  * **Habits.** The same minor fault three times becomes a serious one (*Repeated fault*): an examiner fails a habit, not a slip.
+  * **Replay.** The report has a top-down replay of the drive (traffic and pedestrians around you, speed against the
+    limit, the faults marked on the time bar); click a remark in the timeline to see the moment it happened.
 
-Scoring (exam practice, not law — the decree sets rules, not a points scale): eliminatory −25, serious −10, minor −3. A pass needs the destination reached, no eliminatory fault
-and a score of at least 70.
+Scoring (exam practice, not law — the decree sets rules, not a points scale): eliminatory −25, serious −10, minor −3, and
+up to +5 for good decisions. One minor fault per 1.5 km driven is free (at most six). A pass needs the destination reached,
+no eliminatory fault, no line of the grid with two or more serious faults, and a score of at least 70. Each line of the grid
+is rated Dangerous (eliminatory), Insufficient (two serious), Needs work (one serious or three minor), Acceptable, Good or
+No remarks.
 
 > Learning aid only — not affiliated with NARSA. Check the official Highway Code (Law 52-05) for legal details.
