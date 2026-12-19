@@ -8,7 +8,7 @@ internal static partial class LocalizationDrive
     public static string? Translate(string language, string source)
     {
         if (language is not ("fr" or "ar")) return null;
-        if (Texts.TryGetValue(source, out var t) || MoreTexts.TryGetValue(source, out t)) return language == "fr" ? t.Fr : t.Ar;
+        if (Texts.TryGetValue(source, out var t) || MoreTexts.TryGetValue(source, out t) || RoadsideTexts.TryGetValue(source, out t)) return language == "fr" ? t.Fr : t.Ar;
         if (FromTemplate(language, source) is { } built) return built;
         if (source == "Test manoeuvre") return language == "fr" ? "Manœuvre d'examen" : "مناورة الامتحان";
         // Article references such as "Art. 12, 34 — test practice".

@@ -74,6 +74,15 @@ public sealed partial class Simulation
     }
 
     /// <summary>Straight runs of <paramref name="count"/> edges, all of the wanted kind, with nothing to give way to in between.</summary>
+    /// <summary>A toll plaza (or the block before one) within the next few blocks straight on from node n in direction d.</summary>
+    private bool TollAfter(int n, Vec2 d)
+    {
+        int a = n;
+        for (int k = 0; k < 4 && Exit(a, d) is >= 0 and var b; k++, a = b)
+            if (EdgeOf(a, b) is { Toll: true } or { NearToll: true }) return true;
+        return false;
+    }
+
     private IEnumerable<List<int>> Runs(int count, Func<Edge, bool> edge, bool noJunctions = true)
     {
         foreach (var s in WorldSpots())
@@ -1010,7 +1019,7 @@ public sealed partial class Simulation
     private Stage MotorwayJoin()
     {
         var s = Choose(WorldSpots().Where(s => EdgeOf(s.P, s.N).Slip && Exit(s.N, s.D) is >= 0 and var x && EdgeOf(s.N, x) is { Zone: Zone.Motorway, Slip: false }
-            && Source(s.P, -s.D) >= 0), s => s.N, "a slip road");
+            && Source(s.P, -s.D) >= 0 && !TollAfter(s.N, s.D)), s => s.N, "a slip road");
         var nodes = new List<int> { Source(s.P, -s.D), s.P, s.N };
         while (nodes.Count < 8 && Exit(nodes[^1], s.D) is >= 0 and var x) nodes.Add(x);
         var path = Path.Build(City, nodes);
@@ -1039,7 +1048,8 @@ public sealed partial class Simulation
 
     private Stage MotorwayLorry()
     {
-        var run = Choose(Runs(8, e => e is { Zone: Zone.Motorway, Slip: false }).Concat(Runs(7, e => e is { Zone: Zone.Motorway, Slip: false })), r => r[1], "a lorry on the motorway");
+        // (away from the toll plazas, where the lanes widen to the booths)
+        var run = Choose(Runs(8, e => e is { Zone: Zone.Motorway, Slip: false, Toll: false, NearToll: false }).Concat(Runs(7, e => e is { Zone: Zone.Motorway, Slip: false, Toll: false, NearToll: false })), r => r[1], "a lorry on the motorway");
         var path = PathAlong(run, 2);
         Plan.SpeedCap = 28;
         Plan.Headway = 1.2;

@@ -123,6 +123,7 @@ public sealed partial class Simulation
         "observation" or "moving-off" or "blind-spot" => "observation",
         "motorway-stop" or "emergency-lane" or "motorway-uturn" or "merge-speed" or "merge-yield" or "exit-lane"
             or "undertake" => "motorway",
+        _ when code.StartsWith("toll-", StringComparison.Ordinal) => "motorway",
         "bend-speed" or "animals" or "animal-near" or "narrow" or "crest-speed" or "pedestrian-group" or "wide-vehicle" or "wide-let-pass" => "country",
         "breakdown-lane" or "breakdown-place" or "breakdown-pulled-over" or "triangle" or "no-triangle" or "triangle-left" => "emergency",
         "fog-lamps" or "fog-lamps-on" or "flash" or "flash-held" or "tunnel-lights" => "weather",

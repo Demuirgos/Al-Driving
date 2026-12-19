@@ -27,7 +27,7 @@ public sealed partial class Simulation
     private readonly HashSet<string> _habits = new();
 
     /// <summary>A fault the examiner's own task makes unavoidable (crossing to the other side to turn round, braking hard when told to).</summary>
-    private bool ExemptNow(string code) => _taskExempt is { } ex && ex.Contains(code);
+    private bool ExemptNow(string code) => _taskExempt is { } ex && ex.Contains(code) || RoadsideExempt(code);
 
     /// <summary>After a minor fault: the third of a kind becomes a habit, marked as serious.</summary>
     private void NoteHabit(string code, string title, string lesson)

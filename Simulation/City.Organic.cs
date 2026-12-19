@@ -303,6 +303,7 @@ public sealed partial class City
             e.Horizontal = Math.Abs(e.Dir.X) >= Math.Abs(e.Dir.Y);
             bool town = ia >= OrgNodeBase && ib >= OrgNodeBase && Node(ia).Zone == Zone.City && Node(ib).Zone == Zone.City;
             Dress(e, town ? road : Road.Country, R(si, sj, 134, o.Edges.Count), (int)H(si, sj, 135, line++));
+            if (town && Course == null) DressGrownRoadside(e, R(si, sj, 136, o.Edges.Count));
             o.Edges.Add(e);
             foreach (int end in new[] { ia, ib })
                 if (end >= OrgNodeBase) Node(end).Edges.Add(e.Id);

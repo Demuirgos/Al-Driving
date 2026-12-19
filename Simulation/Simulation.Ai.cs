@@ -526,7 +526,8 @@ public sealed partial class Simulation
         double distBox = stop == null ? 999 : stop.BoxS - v.S;
         if ((v.Habits & Habit.Erratic) != 0) target = UpdateErratic(v, dt, target, distBox);
         // Headlights from dusk; some erratic drivers forget them.
-        v.Lights = (Darkness > 0.35 || Visibility < 600) && !((v.Habits & Habit.Erratic) != 0 && v.Id % 3 == 0);
+        // A cart has no headlights: at most a lamp or a reflector at the back.
+        v.Lights = (Darkness > 0.35 || Visibility < 600) && !((v.Habits & Habit.Erratic) != 0 && v.Id % 3 == 0) && v.Kind != VehicleKind.Cart;
         if (v.KnockYaw != 0) { v.KnockYaw *= Math.Max(0, 1 - dt * 0.6); if (Math.Abs(v.KnockYaw) < 0.005) v.KnockYaw = 0; }
         if (stop != null)
         {
@@ -701,8 +702,11 @@ public sealed partial class Simulation
 
         // Taxis pull over to the kerb to pick someone up.
         // ...and some drivers simply stop in the lane with their hazards on (double parking).
-        if (v.Kind == VehicleKind.Taxi || (v.Habits & Habit.DoubleParks) != 0) stopGap = Math.Min(stopGap, UpdatePullover(v, dt, distBox));
+        if (v.Kind == VehicleKind.Taxi || (v.Habits & Habit.DoubleParks) != 0)
+            stopGap = Math.Min(stopGap, v.Grand ? GrandPullover(v, dt, distBox) : UpdatePullover(v, dt, distBox));
         if ((v.Habits & Habit.NoSignal) != 0) v.Signal = 0;
+        // Speed bumps, toll plazas, carts turning off (Simulation.Roadside.cs).
+        RoadsideAi(v, dt, ref target, ref stopGap);
 
         // Intelligent Driver Model: free-road term towards the target speed, plus interaction terms
         // for the vehicle ahead and for a stop line we may not cross.
@@ -953,6 +957,7 @@ public sealed partial class Simulation
 
     private void ExtendPath(Vehicle v)
     {
+        if (ExtendGrandPath(v)) return;
         var seq = v.Path.NodeSeq;
         if (seq.Count < 2 || v.Path.Spans.Count == 0) return;
         var lastSpan = v.Path.Spans[^1];
@@ -1491,7 +1496,11 @@ public sealed partial class Simulation
             case VehicleKind.Truck: v.Length = 7.5; v.Width = 2.4; v.Cruise = Math.Min(cruise, 24); v.SpeedFactor = Math.Min(v.SpeedFactor, 0.8); v.Accel = 1.0; v.Headway = Math.Max(v.Headway, 1.4); break;
             case VehicleKind.Bus: v.Length = 10; v.Width = 2.5; v.Cruise = Math.Min(cruise, 25); v.SpeedFactor = Math.Min(v.SpeedFactor, 0.85); v.Accel = 1.0; v.Headway = Math.Max(v.Headway, 1.4); break;
             case VehicleKind.Tractor: v.Length = 4.6; v.Width = 2.1; v.Cruise = Math.Min(cruise, 7); v.Accel = 0.9; v.Headway = 1.6; break;
-            case VehicleKind.Cart: v.Length = 3.8; v.Width = 1.5; v.Cruise = Math.Min(cruise, 3.6); v.Accel = 0.7; v.Headway = 1.4; v.MinGap = 1.8; break;
+            case VehicleKind.Cart:
+                v.Length = 3.8; v.Width = 1.5; v.Cruise = Math.Min(cruise, 3.6); v.Accel = 0.7; v.Headway = 1.4; v.MinGap = 1.8;
+                // One cart in three is drawn by a horse: longer, and a trot faster (decided by the id, so no draw changes the rest of the drive).
+                if (v.Id % 3 == 0) { v.Color = 8 + v.Color % 2; v.Length = 4.6; v.Width = 1.6; if (cruise >= 3.6) v.Cruise = 4.4; }
+                break;
             case VehicleKind.Van: v.Length = 5.2; v.Width = 2.0; v.Accel = Math.Min(v.Accel, 1.8); break;
             case VehicleKind.Bicycle: v.Length = 1.75; v.Width = 0.6; v.Cruise = Math.Min(cruise, 4.5 + rng.NextDouble() * 1.5); v.Accel = 0.9; v.Decel = 2.2; v.MinGap = 1.4; v.Headway = 1.0; v.Reaction = 0.5; break;
             case VehicleKind.Scooter: v.Length = 1.9; v.Width = 0.8; v.Accel = 2.8; v.MinGap = 1.6; v.Headway = 0.9; v.Reaction = 0.3; break;

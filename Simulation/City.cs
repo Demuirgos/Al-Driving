@@ -102,7 +102,19 @@ public sealed class Edge
     public const double CycleLaneEdge = 2.0;
     /// <summary>Where general traffic drives, from the centreline.</summary>
     public double DriveOff => BusLane ? LaneOff - City.LaneWidth : LaneOffsetFor;
-    public double HalfAt(double s) => HasNarrow && s >= Narrow0 && s <= Narrow1 ? City.NarrowHalf : Half;
+    /// <summary>A speed bump (dos-d'âne) across the road, its middle this far from A; NaN if none (City.Roadside.cs).</summary>
+    public double BumpS = double.NaN;
+    /// <summary>A fixed speed camera beside the road this far from A, watching the traffic that comes from node CameraFrom; NaN if none.</summary>
+    public double CameraS = double.NaN;
+    public int CameraFrom = -1;
+    /// <summary>A motorway toll plaza (barrière de péage), its booth line this far from A; NaN if none.</summary>
+    public double TollS = double.NaN;
+    /// <summary>A motorway block next to a toll plaza, where the limit steps down to the booths.</summary>
+    public bool NearToll;
+    public bool HasBump => !double.IsNaN(BumpS);
+    public bool HasCamera => !double.IsNaN(CameraS);
+    public bool Toll => !double.IsNaN(TollS);
+    public double HalfAt(double s) => Toll ? City.TollHalfAt(this, s) : HasNarrow && s >= Narrow0 && s <= Narrow1 ? City.NarrowHalf : Half;
     /// <summary>The middle of the road at s: off-centre past road works.</summary>
     public double LatAt(double s) => HasNarrow && s >= Narrow0 && s <= Narrow1 ? NarrowLat : 0;
     /// <summary>A town boulevard with two lanes each way and a planted median.</summary>
@@ -123,6 +135,7 @@ public struct Location
     public double Lat;   // signed lateral distance from centerline (positive = right of A->B)
     public bool Median;  // on a central reservation
     public bool Works;   // in the lane shut for road works (cones, barriers)
+    public bool Toll;    // on an island of a toll plaza (a booth)
 }
 
 public sealed record SignPlacement(double X, double Y, string Code, double Rot, int Node = -1);
@@ -876,6 +889,7 @@ public sealed partial class City
             }
         }
         if (Course != null) ApplyCourse(e, i, j, dir);
+        else DressRoadside(e, i, j, dir, cat, na, nb);
         return e;
     }
 
@@ -1179,6 +1193,7 @@ public sealed partial class City
                 signs.Add(Place(At(b0 + 20), "danger-descent", rot));
             if (e.Zone == Zone.Rural && !e.Slip && R(e.Id, 0, 96, 0) < 0.3)
                 signs.Add(Place(At(b0 + 22), "danger-animals", rot));
+            RoadsideSigns(e, from, toNode, b0, At, rot, signs);
 
             if (e.HasNarrow)
             {
@@ -1231,7 +1246,7 @@ public sealed partial class City
         "speed-100", "speed-120", "danger-children", "pedestrian-crossing", "no-overtaking", "danger-descent", "danger-animals",
         "danger-narrow", "priority-oncoming", "yield-oncoming", "danger-bend-right", "danger-bend-left", "danger-roundabout", "yield",
         "roundabout-mandatory", "stop", "priority-road", "danger-priority-right", "danger-level-crossing-barrier",
-        "temp-works", "temp-narrow", "speed-50"
+        "temp-works", "temp-narrow", "speed-50", "danger-bumps", "toll", "speed-camera"
     };
 
     private static SignPlacement Place(Vec2 p, string code, double rot) => new(p.X, p.Y, code, rot);
@@ -1428,6 +1443,9 @@ public sealed partial class City
                 if (e.Median > 0 && Math.Abs(lat) < e.Median && s > Nodes[e.A].Box + 0.5 && s < e.Length - Nodes[e.B].Box - 0.5
                     && !(e.HasCrosswalk && Math.Abs(s - e.CrosswalkS) < 2.5))
                     return new Location { Surface = Surface.Building, EdgeId = eid, NodeId = -1, S = s, Lat = lat, Median = true };
+                // The islands between the booths of a toll plaza.
+                if (e.Toll && TollIsland(e, s, lat))
+                    return new Location { Surface = Surface.Building, EdgeId = eid, NodeId = -1, S = s, Lat = lat, Toll = true };
                 return new Location { Surface = Surface.Road, EdgeId = eid, NodeId = -1, S = s, Lat = lat };
             }
             // Road works: the shut lane is cones and barriers.

@@ -59,7 +59,9 @@ public sealed partial class Simulation
 
         if (prof.TwoWheeler) UpdateBalance(p, dt, slip);
         NoteMachine(p, dt);
+        RideBumps(dt);
         ResolveWorldCollisions(old);
+        BarrierCollisions();
     }
 
     // ------------------------------------------------------------------ controls

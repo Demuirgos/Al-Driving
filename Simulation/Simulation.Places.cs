@@ -23,6 +23,7 @@ public sealed partial class Simulation
     private void JudgePlaces(double dt)
     {
         DrillManoeuvres(dt);
+        if (!Finished) JudgeRoadside(dt);
         if (Finished || Nav.Edge < 0) return;
         var e = City.Edges[Nav.Edge];
         double speed = Player.Speed, kmh = MathUtil.Kmh(speed);

@@ -64,6 +64,14 @@ public sealed partial class Simulation
         if (code is "stop-danger" or "tunnel-stop" or "wide-vehicle" or "wide-let-pass") return Competence.Position;
         if (code is "crest-speed" or "rail-approach" or "works-speed") return Competence.Speed;
         if (code is "tunnel-overtake") return Competence.Manoeuvres;
+        // Speed bumps, cameras, toll plazas, grand taxis and carts (Simulation.Roadside.cs).
+        if (code is "bump-speed" or "camera-speed" or "speed-camera" or "radar" or "toll-speed") return Competence.Speed;
+        if (code is "toll-lane") return Competence.Position;
+        if (code is "toll-merge") return Competence.Observation;
+        if (code is "toll-merge-signal") return Competence.Signalling;
+        if (code is "toll-barrier" or "toll-paid") return Competence.Priorities;
+        if (code is "horn-cart" or "cart-turn") return Competence.Vulnerable;
+        if (code is "grand-taxi") return Competence.Manoeuvres;
         if (code is "flagman") return Competence.Priorities;
         if (code is "park-junction" or "park-left" or "stop-lane") return Competence.Position;
         if (code.StartsWith("park")) return Competence.Manoeuvres;
@@ -582,7 +590,7 @@ public sealed partial class Simulation
     /// (before overtaking, at a blind bend); at night, lights instead of the horn except in extreme danger.</summary>
     private void JudgeHorn()
     {
-        if (Nav.Edge < 0 || HornDanger()) return;
+        if (Nav.Edge < 0 || HornAtCart() || HornDanger()) return;
         bool night = Darkness > 0.5;
         if (CurrentZone == Zone.City)
         {

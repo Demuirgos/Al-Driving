@@ -6,7 +6,8 @@ public enum ScenarioType
     Pedestrian, ObstacleMine, ObstacleTheirs, Emergency, LeadBrake,
     Roundabout, SlowVehicle, Animals, NarrowUphill, NarrowDownhill,
     RedRunner, Jaywalker, CutIn,
-    Breakdown, Cyclist, PedestrianGroup
+    Breakdown, Cyclist, PedestrianGroup,
+    GrandTaxi
 }
 
 public sealed class ActiveScenario
@@ -54,6 +55,7 @@ public sealed partial class Simulation
         [ScenarioType.Breakdown] = new[] { "emergency" },
         [ScenarioType.Cyclist] = new[] { "vulnerable" },
         [ScenarioType.PedestrianGroup] = new[] { "vulnerable", "country" },
+        [ScenarioType.GrandTaxi] = new[] { "sharing", "speed" },
     };
 
     public ActiveScenario? Scenario => _scenario;
@@ -81,6 +83,7 @@ public sealed partial class Simulation
         AddRoadOptions(options);
         AddCountryOptions(options);
         AddMoreOptions(options);
+        AddRoadsideOptions(options);
         if (options.Count == 0) return;
 
         // Prefer the situation that has been tested least so far.

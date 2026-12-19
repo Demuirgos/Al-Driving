@@ -346,6 +346,8 @@ public sealed partial class Simulation
                 bool island = cl.NodeId >= 0 && City.Nodes[cl.NodeId].Roundabout;
                 var (title, detail) = island
                     ? ("Hit the roundabout's central island", "Drive round the ring at a moderate speed, keeping the island on your left.")
+                    : cl.Toll
+                        ? ("Hit a toll booth island", "Choose your booth early and come into it slowly, in the middle of its lane.")
                     : cl.Works
                         ? ("Drove into the road works", "Cones and barriers close that lane. Slow down when the yellow signs announce works, and pass them in the lane left open.")
                     : cl.Median

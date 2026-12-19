@@ -168,7 +168,8 @@ public class ExaminerTests(ITestOutputHelper output)
     /// <summary>Drives to about 36 km/h on the autopilot, then puts a pedestrian in the road 30 m ahead and hands over to the script.</summary>
     private Simulation HazardDrive(Func<double, InputKeys> afterHazard)
     {
-        var sim = new Simulation(Harness.Town(37)) { Autopilot = true };
+        // (a seed whose autopilot finds a long clear street early: traffic slowing for speed bumps made seed 37 too slow)
+        var sim = new Simulation(Harness.Town(61)) { Autopilot = true };
         Harness.Run(sim, 60, (s, _) => (InputKeys.None, default));
         int tries = 0;
         while (!(sim.Player.U > 8 && sim.Nav.Edge >= 0 && sim.Nav.InNode < 0 && sim.Nav.DistToBox > 45) && tries++ < 3000)

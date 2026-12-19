@@ -192,6 +192,8 @@ public sealed partial class Simulation
                 }
                 return false;
             }
+            case ScenarioType.GrandTaxi:
+                return UpdateGrandTaxiScenario(sc);
         }
         return true;
     }

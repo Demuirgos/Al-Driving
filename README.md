@@ -166,6 +166,14 @@ the motorway, herds and tractors, narrow mountain roads, bay parking, parallel p
   streets, the motorway with slip roads, country roads, crests, hairpins and single-lane passages. Roads have heights
   (towns follow the hills too) and the simulation applies gravity on slopes. The simulation keeps the regions near the
   car and forgets the rest.
+* **On and beside the road** (`City.Roadside.cs`, `Simulation.Roadside.cs`, `drive/roadside.js`): speed bumps by schools,
+  in quiet streets and villages and where a country road enters town, announced by their sign. They jolt the car on its
+  springs, and crossing one above 25 km/h is a fault. Fixed speed cameras stand on main roads, at town entrances and on
+  the motorway. They flash a car over the limit, and the gendarmerie sometimes runs a radar check before a country-road
+  checkpoint. Every 24 blocks or so the motorway has a toll plaza, one of them on the grand tour between the two cities.
+  The limit steps down to 40 km/h, the road widens to three booths each way (the Jawaz badge lane on the left), and the
+  barrier rises once you stop and pay. Then the lanes close in to two again, so signal and look before you merge.
+  Nothing of this exists on the drill courses.
 * **The shape of a city** (`City.Shape.cs`): towns are planned in quarters of 4 × 4 blocks, each with a street plan of its
   own (bricks, long blocks, squares, pinwheels, a big park), turned and mirrored at random, inside an uneven outline. Cities
   stand on hills. Rivers run north to south, with quays in town and an arched bridge every few streets. Medium and big
@@ -247,7 +255,9 @@ the motorway, herds and tractors, narrow mountain roads, bay parking, parallel p
   (Intelligent Driver Model, with a personality per driver: some keep long gaps, some tailgate),
   stop for pedestrians and go around parked obstacles when the opposite lane is clear. They do not enter a junction
   they cannot leave. Traffic mixes cars, petits taxis (which stop at the kerb with hazards to pick people up), scooters,
-  vans, trucks and buses; tractors and donkey carts in the country. Trucks crawl uphill; drivers overtake slow
+  vans, trucks and buses; tractors and donkey or horse carts in the country. Carts have no headlights, take fright at the
+  horn, and now and then turn off across the road into a field. Cream grand taxis run between the towns and pull up
+  wherever someone waves, late and often without a signal. Trucks crawl uphill; drivers overtake slow
   vehicles on the open road (and on the motorway, in the left lane) only with enough clear road ahead. Cars are parked along the kerbs, and they are solid.
   Drivers ease off before bends (looking ahead along their path for curvature), change lanes along a smooth S over a
   few seconds and drift a little about the lane centre (more if distracted). Their bodies dive under braking and lean in bends.

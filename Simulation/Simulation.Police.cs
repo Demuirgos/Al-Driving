@@ -316,6 +316,7 @@ public sealed partial class Simulation
             // On the edge of the pavement or the verge, behind the car: out of the way of whoever pulls in.
             PostOfficer(a.Pos + dir * (s - 6) + dir.Right * (e.Half + 0.7), -dir, OfficerAtRest);
             _checkpointWaves = _rng.NextDouble() < 0.35 && Time > _policeQuietUntil;
+            MaybeRadar(e, a, dir, s);
             return;
         }
     }

@@ -87,6 +87,10 @@ public static partial class SignSvg
         "cycle-lane" => BlueSquare(Bike(50, 50, 1.1, "#fff")),
         "tunnel" => BlueSquare("<path d='M14 84 V52 Q14 18 50 18 Q86 18 86 52 V84 H70 V56 Q70 34 50 34 Q30 34 30 56 V84 Z' fill='#fff'/><path d='M50 84 V40' stroke='#fff' stroke-width='3' stroke-dasharray='6 5'/>"),
         "fuel" => BlueSquare("<rect x='14' y='14' width='72' height='72' rx='4' fill='#fff'/><g fill='#111'><rect x='32' y='30' width='26' height='46' rx='3'/><rect x='28' y='74' width='34' height='6'/><path d='M58 40 H66 V64 Q66 70 70 70 Q74 70 74 64 V44 L68 36' fill='none' stroke='#111' stroke-width='4'/></g><rect x='36' y='36' width='18' height='12' fill='#fff'/>"),
+        "toll" => BlueSquare(Text("الأداء", 21, "#fff", 30) + Text("PÉAGE", 19, "#fff", 52) +
+                             "<g fill='#fff'><rect x='16' y='66' width='68' height='5'/><rect x='22' y='71' width='8' height='15'/><rect x='46' y='71' width='8' height='15'/><rect x='70' y='71' width='8' height='15'/></g>"),
+        "speed-camera" => BlueSquare("<rect x='14' y='14' width='72' height='72' rx='4' fill='#fff'/><g fill='#111'><rect x='24' y='34' width='38' height='26' rx='3'/><path d='M62 40 L76 33 V61 L62 54 Z'/><rect x='40' y='60' width='6' height='20'/><rect x='32' y='78' width='22' height='4'/></g>" +
+                                     "<circle cx='36' cy='47' r='7' fill='#fff'/><circle cx='36' cy='47' r='3.5' fill='#111'/><path d='M20 26 Q14 47 20 68' fill='none' stroke='#111' stroke-width='3'/>"),
         "residential-zone" => BlueSquare("<rect x='12' y='12' width='76' height='76' fill='#fff'/><g fill='#111'><path d='M58 36 L72 26 L86 36 V58 H58 Z' transform='translate(-6,0)'/></g>" + Person(34, 52, 0.8) + Person(48, 60, 0.55) + CarSide(66, 76, 0.42)),
         "end-residential" => BlueSquare("<rect x='12' y='12' width='76' height='76' fill='#fff'/><g fill='#111'><path d='M58 36 L72 26 L86 36 V58 H58 Z' transform='translate(-6,0)'/></g>" + Person(34, 52, 0.8) + Person(48, 60, 0.55)) +
                              $"<line x1='12' y1='88' x2='88' y2='12' stroke='{Red}' stroke-width='8'/>",

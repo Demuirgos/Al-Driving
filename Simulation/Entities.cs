@@ -266,6 +266,19 @@ public sealed class Vehicle : IRoadUser
     public double PulloverTimer;
     public double NextPulloverAt;
 
+    // grand taxis, toll plazas and carts (Simulation.Roadside.cs)
+    /// <summary>A grand taxi (shared long-distance taxi): it stops wherever someone waves, often without warning.</summary>
+    public bool Grand;
+    /// <summary>The person waving at the roadside that a grand taxi is pulling up for.</summary>
+    public Pedestrian? Fare;
+    public int TollEdge = -1, TollLane = -1;
+    public double TollWait;
+    public bool TollPaid, TollBadge;
+    /// <summary>Scenario: the path distance at which a grand taxi pulls up for its fare.</summary>
+    public double FareAt = double.NaN;
+    /// <summary>A cart turning off the road into a field track, across the oncoming lane.</summary>
+    public bool CartTurning;
+
     // bad habits
     public Habit Habits;
     public int DecidedNode = -1;          // the junction a habit decision was taken for

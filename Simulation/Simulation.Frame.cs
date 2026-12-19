@@ -100,6 +100,8 @@ public sealed class FrameDto
     public double[] Mk { get; set; } = [];
     /// <summary>Guided drive: a railway or tram line, see <see cref="Track.Frame"/>.</summary>
     public double[] Rw { get; set; } = [];
+    /// <summary>Speed cameras, the radar and the toll barriers, see Simulation.RoadsideFrame.</summary>
+    public double[] Rs { get; set; } = [];
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
@@ -154,7 +156,9 @@ public sealed partial class Simulation
             e.Id, e.A, e.B, a.X, a.Y, b.X, b.Y, e.OneWay, e.SpeedLimit, e.School ? 1 : 0, e.HasCrosswalk ? e.CrosswalkS : -1, e.Horizontal ? 1 : 0,
             (int)e.Zone, e.Half, e.LaneOffsetFor, e.Lanes, e.Shoulder, e.NoOvertake ? 1 : 0,
             e.HasNarrow ? e.Narrow0 : -1, e.HasNarrow ? e.Narrow1 : -1, e.PriorityFrom, e.Slip ? 1 : 0, e.Median, (int)e.Structure, City.RailKind(e), e.BusLane ? 1 : e.CycleLane ? 2 : 0,
-            e.Works ? 1 : 0, e.NarrowLat
+            e.Works ? 1 : 0, e.NarrowLat,
+            // 28.. a speed bump, a camera (and the node whose traffic it watches), a toll plaza: -1 when none
+            e.HasBump ? Math.Round(e.BumpS, 2) : -1, e.HasCamera ? Math.Round(e.CameraS, 2) : -1, e.CameraFrom, e.Toll ? Math.Round(e.TollS, 2) : -1
         };
     }
 
@@ -243,7 +247,7 @@ public sealed partial class Simulation
     public byte[] FrameBytes()
     {
         var f = BuildFrame();
-        double[]?[] lists = [f.P, f.V, f.Ped, f.Sp, f.L, f.R, f.D, f.Dm, f.Pd, f.Pk, f.W, f.Mk, f.Rw];
+        double[]?[] lists = [f.P, f.V, f.Ped, f.Sp, f.L, f.R, f.D, f.Dm, f.Pd, f.Pk, f.W, f.Mk, f.Rw, f.Rs];
         int n = 3;
         foreach (var l in lists) n += 1 + (l?.Length ?? 0);
         var bytes = new byte[n * sizeof(double)];
@@ -345,7 +349,9 @@ public sealed partial class Simulation
                         Player.Hazard ? 1 : 0,
                         // 30 fog lamps, 31.. the warning triangle (out?, x, y, facing), 35 broken down
                         Player.FogLamps ? 1 : 0, Triangle != null ? 1 : 0, Triangle?.Pos.X ?? 0, Triangle?.Pos.Y ?? 0, Triangle?.Angle ?? 0,
-                        Player.EngineFailed ? 1 : 0 }
+                        Player.EngineFailed ? 1 : 0,
+                        // 36 the body heave (m) and pitch (rad) over a speed bump
+                        Math.Round(BodyHeave, 4), Math.Round(BodyPitch, 4) }
         };
 
         _buf.Clear();
@@ -401,6 +407,7 @@ public sealed partial class Simulation
         f.D = OnCircuit ? [] : new[] { DestPoint.X, DestPoint.Y };   // a lap has no destination to mark
         if (Situation != null) { f.Fz = TimeStandsStill ? 1 : 0; f.Mk = MarkFrame(); }
         f.Rw = ShownRail?.Frame() ?? [];
+        f.Rs = RoadsideFrame();
         f.H = Math.Round(SolarHour, 4);
         f.W = new[] { (double)(int)Weather, Math.Round(Precip, 3), Math.Round(FogLevel, 3), Math.Round(Dust, 3), Math.Round(Wind, 3),
             Math.Round(Wetness, 3), Math.Round(Visibility), Math.Round(LightningAt, 2), Math.Round(WindAngle, 3), Math.Round(Time, 2),
