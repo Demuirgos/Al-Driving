@@ -43,8 +43,7 @@
     .deck-track.sign-grid > * { flex-basis: 72%; }
     .deck-track.steps > * { flex-basis: 78%; }
 
-    /* In a deck, a sideways swipe on a scene moves to the next card rather than turning the scene. */
-    .deck .scene3d-view { touch-action: pan-x pan-y; }
+    /* A sideways drag on a scene turns it (js/scenes/viewer.js); the deck still moves with a swipe elsewhere on the card or the arrows. */
 }
 
 @media (max-width: 720px) and (prefers-reduced-motion: reduce) { .deck-track.deck-track { scroll-behavior: auto; transition: none; } }

@@ -207,12 +207,33 @@ export function mount(el, id, learner = 'B') {
         }, on);
         M.seek.addEventListener('change', () => { M.seeking = false; }, on);
     }
-    // Drag sideways to walk round the diorama; vertical swipes still scroll the page.
+    // Drag to walk round the diorama. With a mouse, sideways turns and up and down tilts.
+    // With a finger (touch-action: pan-y), the gesture is read once it has moved a little: sideways turns the scene, even
+    // inside a swipe deck; up or down is left to the page, which scrolls (and the browser then cancels the pointer).
     let drag = null;
     const turn = (dx, dy) => { if (M.view !== 'orbit') { M.view = 'orbit'; el.dataset.view = 'orbit'; } M.az -= dx; M.tilt = clamp(M.tilt + dy, -0.6, 0.85); M.dragged = true; M.dirty = true; };
-    host.addEventListener('pointerdown', e => { if (e.button === 0) { drag = [e.clientX, e.clientY]; host.setPointerCapture(e.pointerId); } }, on);
-    host.addEventListener('pointermove', e => { if (drag) { turn((e.clientX - drag[0]) * 0.007, (e.clientY - drag[1]) * 0.005); drag = [e.clientX, e.clientY]; } }, on);
-    for (const type of ['pointerup', 'pointercancel']) host.addEventListener(type, () => { drag = null; }, on);
+    host.addEventListener('pointerdown', e => {
+        if (e.button !== 0 || drag) return;
+        const touch = e.pointerType !== 'mouse';
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, axis: touch ? null : 'free' };
+        if (!touch) host.setPointerCapture(e.pointerId);
+    }, on);
+    host.addEventListener('pointermove', e => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (!drag.axis) {
+            if (Math.hypot(dx, dy) < 8) return;
+            if (Math.abs(dy) > Math.abs(dx)) { drag = null; return; }   // a scroll: the page's
+            drag.axis = 'x'; drag.x = e.clientX;
+            try { host.setPointerCapture(e.pointerId); } catch { /* already gone */ }
+            return;
+        }
+        if (drag.axis === 'x') turn(dx / Math.max(240, host.clientWidth) * Math.PI, 0);   // a sweep across the scene: half a turn
+        else turn(dx * 0.007, dy * 0.005);
+        drag.x = e.clientX; drag.y = e.clientY;
+    }, on);
+    for (const type of ['pointerup', 'pointercancel'])
+        host.addEventListener(type, e => { if (drag?.id === e.pointerId) drag = null; }, on);
     host.addEventListener('dblclick', () => { M.az = M.tilt = 0; M.dragged = false; M.dirty = true; }, on);
     host.addEventListener('keydown', e => {
         const step = { ArrowLeft: [0.15, 0], ArrowRight: [-0.15, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }[e.key];
