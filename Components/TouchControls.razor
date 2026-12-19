@@ -39,13 +39,32 @@
         </button>
     </div>
 
-    <div class="touch-mid">
-        <button class="small-btn steer-mode" data-touch="mode" aria-label="@T("Change steering: wheel, tilt or buttons")">
-            <span class="m-wheel" aria-hidden="true">☸</span><span class="m-tilt" aria-hidden="true">📱</span><span class="m-buttons" aria-hidden="true">◀▶</span>
-        </button>
-        @Switches
-        <button class="small-btn touch-fs" data-touch="fullscreen" aria-label="@T("Full screen")">⛶</button>
-    </div>
+    @if (More is null)
+    {
+        <div class="touch-mid">
+            <button class="small-btn steer-mode" data-touch="mode" aria-label="@T("Change steering: wheel, tilt or buttons")">
+                <span class="m-wheel" aria-hidden="true">☸</span><span class="m-tilt" aria-hidden="true">📱</span><span class="m-buttons" aria-hidden="true">◀▶</span>
+            </button>
+            @Switches
+            <button class="small-btn touch-fs" data-touch="fullscreen" aria-label="@T("Full screen")">⛶</button>
+        </div>
+    }
+    else
+    {
+        @* Few buttons over the road: the switches that matter now, and the rest one tap away in a labelled drawer. *@
+        <div class="touch-mid">
+            @Switches
+            <button class="small-btn touch-more-btn" data-touch="more" aria-expanded="false" aria-controls="touch-more" aria-label="@T("More controls")">⋯</button>
+        </div>
+        <div class="touch-more" id="touch-more" role="group" aria-label="@T("More controls")">
+            @More
+            <button class="more-btn steer-mode" data-touch="mode">
+                <span class="m-wheel" aria-hidden="true">☸</span><span class="m-tilt" aria-hidden="true">📱</span><span class="m-buttons" aria-hidden="true">◀▶</span>
+                <b>@T("Steering")</b>
+            </button>
+            <button class="more-btn touch-fs" data-touch="fullscreen"><span aria-hidden="true">⛶</span><b>@T("Full screen")</b></button>
+        </div>
+    }
 
     @if (Gears is not null)
     {
@@ -70,6 +89,9 @@
     [Parameter] public RenderFragment? Switches { get; set; }
     /// <summary>Handbrake, gears and the like, stacked above the pedals.</summary>
     [Parameter] public RenderFragment? Gears { get; set; }
+    /// <summary>Every other switch, in a drawer opened from the row (buttons with the "more-btn" class, an icon and a label).
+    ///   With it, the steering mode and full screen move into the drawer too.</summary>
+    [Parameter] public RenderFragment? More { get; set; }
     [Parameter] public string? Style { get; set; }
 
     private string T(string source) => Localization.Translate(source);

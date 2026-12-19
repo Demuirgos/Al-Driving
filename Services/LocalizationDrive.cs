@@ -33,6 +33,8 @@ internal static partial class LocalizationDrive
 
     private static readonly Dictionary<string, (string Fr, string Ar)> Texts = new()
     {
+        ["More controls"] = ("Autres commandes", "أزرار أخرى"),
+        ["Steering"] = ("Direction", "التوجيه"),
         ["Heavy truck"] = ("Poids lourd", "شاحنة ثقيلة"),
         ["City bus"] = ("Autobus urbain", "حافلة حضرية"),
         ["Sport bike"] = ("Moto sportive", "دراجة نارية رياضية"),

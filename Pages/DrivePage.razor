@@ -284,20 +284,20 @@
                         <span class="speed-value">@SpeedKmh.ToString("0")</span><span class="speed-unit">km/h</span>
                     </div>
                     <div class="tells">
-                        <span class="tell @(_sim.Player.Signal == -1 ? "blink" : "")">◀</span>
-                        <span class="tell belt @(_sim.Player.Belt ? "ok" : "warn")" title="@T(_sim.Player.Profile.TwoWheeler ? "Helmet" : "Seat belt")">@BeltIcon</span>
-                        <span class="tell lights @(_sim.Player.Lights ? "on" : _sim.Darkness > 0.5 ? "warn" : "")" title="@T("Headlights")">💡</span>
-                        @if (_sim.Player.MainBeam) { <span class="tell beam on" title="@T("Main beam headlights")">≣D</span> }
-                        @if (_sim.Player.Hazard) { <span class="tell hazard blink" title="@T("Hazard warning lights")">⚠</span> }
-                        @if (_sim.Player.FogLamps) { <span class="tell fog on" title="@T("Fog lamps")">≋D</span> }
+                        <span class="tell sw @(_sim.Player.Signal == -1 ? "blink" : "")">◀</span>
+                        <span class="tell sw belt @(_sim.Player.Belt ? "ok" : "warn")" title="@T(_sim.Player.Profile.TwoWheeler ? "Helmet" : "Seat belt")">@BeltIcon</span>
+                        <span class="tell sw lights @(_sim.Player.Lights ? "on" : _sim.Darkness > 0.5 ? "warn" : "")" title="@T("Headlights")">💡</span>
+                        @if (_sim.Player.MainBeam) { <span class="tell sw beam on" title="@T("Main beam headlights")">≣D</span> }
+                        @if (_sim.Player.Hazard) { <span class="tell sw hazard blink" title="@T("Hazard warning lights")">⚠</span> }
+                        @if (_sim.Player.FogLamps) { <span class="tell sw fog on" title="@T("Fog lamps")">≋D</span> }
                         @if (_sim.Player.EngineFailed) { <span class="tell engine warn blink" title="@T("Breakdown: the engine has cut out")">⛭</span> }
-                        @if (_sim.Triangle != null) { <span class="tell triangle on" title="@T("Warning triangle")">▲</span> }
+                        @if (_sim.Triangle != null) { <span class="tell sw triangle on" title="@T("Warning triangle")">▲</span> }
                         @if (_sim.GhostDelta is double gd) { <span class="tell ghost @(gd > 0 ? "warn" : "ok")" title="@T("Ghost run")">👻 @($"{gd:+0.0;-0.0;0.0} s")</span> }
                         @if (_sim.Player.Damage.Total > 0.05)
                         {
                             <span class="tell damage @(_sim.Player.Disabled ? "warn" : "")" title="@T("Damage")">🔧 @($"{Math.Min(100, _sim.Player.Damage.Total * 100):0}%")</span>
                         }
-                        <span class="tell @(_sim.Player.Signal == 1 ? "blink" : "")">▶</span>
+                        <span class="tell sw @(_sim.Player.Signal == 1 ? "blink" : "")">▶</span>
                     </div>
                     @{ var pl = _sim.Player; var revs = Math.Clamp(pl.Rpm / pl.Profile.RedlineRpm, 0, 1); }
                     <div class="hud-engine">
@@ -338,21 +338,39 @@
                 <div class="hud-actions">
                     <button class="btn btn-small" @onclick="OpenFullMap" aria-label="@T("Open full map")"><span aria-hidden="true">🗺️</span><span class="hud-btn-label">@T("Map")</span></button>
                     <button class="btn btn-small" @onclick="TogglePauseClick" aria-label="@T("Pause")"><Icon Name="pause" Size="16" /><span class="hud-btn-label">@T("Pause")</span></button>
-                    <button class="btn btn-small btn-danger" @onclick="EndDrive" aria-label="@T("End drive")"><Icon Name="stop" Size="16" /><span class="hud-btn-label">@T("End drive")</span></button>
+                    <button class="btn btn-small btn-danger hud-end" @onclick="EndDrive" aria-label="@T("End drive")"><Icon Name="stop" Size="16" /><span class="hud-btn-label">@T("End drive")</span></button>
                 </div>
 
+                var sw = _sim.Player;
+                var dark = _sim.Darkness > 0.5;
+                var stranded = sw.EngineFailed || sw.Disabled;
+                // A switch joins the row while it is on or wanted; all of them stay in the drawer.
+                var showBelt = !sw.Belt;
+                var showLights = dark || sw.Lights;
+                var showBeam = dark || sw.MainBeam;
+                var showHazard = sw.Hazard || stranded;
+                var showFog = sw.FogLamps || _sim.Visibility < 200;
+                var showTriangle = stranded || _sim.Triangle != null;
                 <TouchControls>
                     <Switches>
-                        <button data-key="sigL" class="small-btn" aria-label="@T("Left indicator")">⇦</button>
-                        <button data-key="belt" class="small-btn" aria-label="@T(_sim.Player.Profile.TwoWheeler ? "Helmet" : "Seat belt")">@BeltIcon</button>
-                        <button data-key="lights" class="small-btn" aria-label="@T("Headlights")">💡</button>
-                        <button data-key="beam" class="small-btn" aria-label="@T("Main beam headlights")">≣D</button>
-                        <button data-key="hazard" class="small-btn" aria-label="@T("Hazard warning lights")">⚠</button>
-                        <button data-key="flash" class="small-btn" aria-label="@T("Headlight flash")">☀</button>
-                        <button data-key="fog" class="small-btn" aria-label="@T("Fog lamps")">≋</button>
-                        <button data-key="triangle" class="small-btn" aria-label="@T("Warning triangle")">▲</button>
-                        <button data-key="sigR" class="small-btn" aria-label="@T("Right indicator")">⇨</button>
+                        <button data-key="sigL" class="small-btn sig @(sw.Signal == -1 ? "on blink" : "")" aria-label="@T("Left indicator")">⇦</button>
+                        @if (showBelt) { <button data-key="belt" class="small-btn warn blink" aria-label="@T(sw.Profile.TwoWheeler ? "Helmet" : "Seat belt")">@BeltIcon</button> }
+                        @if (showLights) { <button data-key="lights" class="small-btn @(sw.Lights ? "on" : "warn")" aria-label="@T("Headlights")">💡</button> }
+                        @if (showBeam) { <button data-key="beam" class="small-btn beam @(sw.MainBeam ? "on" : "")" aria-label="@T("Main beam headlights")">≣D</button> }
+                        @if (showFog) { <button data-key="fog" class="small-btn @(sw.FogLamps ? "on" : "")" aria-label="@T("Fog lamps")">≋</button> }
+                        @if (showHazard) { <button data-key="hazard" class="small-btn hazard @(sw.Hazard ? "on blink" : "warn")" aria-label="@T("Hazard warning lights")">⚠</button> }
+                        @if (showTriangle) { <button data-key="triangle" class="small-btn @(_sim.Triangle != null ? "on" : "")" aria-label="@T("Warning triangle")">▲</button> }
+                        <button data-key="sigR" class="small-btn sig @(sw.Signal == 1 ? "on blink" : "")" aria-label="@T("Right indicator")">⇨</button>
                     </Switches>
+                    <More>
+                        <button data-key="belt" class="more-btn @(sw.Belt ? "on" : "warn")"><span aria-hidden="true">@BeltIcon</span><b>@T(sw.Profile.TwoWheeler ? "Helmet" : "Seat belt")</b></button>
+                        <button data-key="lights" class="more-btn @(sw.Lights ? "on" : "")"><span aria-hidden="true">💡</span><b>@T("Headlights")</b></button>
+                        <button data-key="beam" class="more-btn beam @(sw.MainBeam ? "on" : "")"><span aria-hidden="true">≣D</span><b>@T("Main beam headlights")</b></button>
+                        <button data-key="flash" class="more-btn"><span aria-hidden="true">☀</span><b>@T("Headlight flash")</b></button>
+                        <button data-key="fog" class="more-btn @(sw.FogLamps ? "on" : "")"><span aria-hidden="true">≋</span><b>@T("Fog lamps")</b></button>
+                        <button data-key="hazard" class="more-btn hazard @(sw.Hazard ? "on" : "")"><span aria-hidden="true">⚠</span><b>@T("Hazard warning lights")</b></button>
+                        <button data-key="triangle" class="more-btn @(_sim.Triangle != null ? "on" : "")"><span aria-hidden="true">▲</span><b>@T("Warning triangle")</b></button>
+                    </More>
                     <Gears>
                         <button data-key="brake" class="small-btn" aria-label="@T("Handbrake")">🅿</button>
                         @if (_sim.Player.Profile.Retarder) { <button data-key="retarder" class="small-btn" aria-label="@T("Retarder")">RET</button> }

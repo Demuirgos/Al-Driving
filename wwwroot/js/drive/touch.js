@@ -75,6 +75,8 @@ export function touchHold() {
 const inControls = e => e.target instanceof Element ? e.target.closest('.touch-controls') : null;
 
 function onDown(e) {
+    // A touch anywhere but in the drawer (or on its button) folds the drawer away.
+    if (T.root?.hasAttribute('data-more') && !(e.target instanceof Element && e.target.closest('.touch-more, [data-touch="more"]'))) setMore(false);
     const root = inControls(e);
     if (!root) return;
     if (root !== T.root) findRoot();
@@ -133,7 +135,16 @@ function onUp(e) {
     else if (p.kind === 'key') {
         // Another finger may still hold the same key.
         if (![...T.pointers.values()].some(o => o.bit === p.bit)) T.keys &= ~p.bit;
+        // A switch flicked from the drawer: the drawer has done its job.
+        if (p.el.closest('.touch-more')) setMore(false);
     }
+}
+
+function setMore(open) {
+    const root = T.root;
+    if (!root) return;
+    root.toggleAttribute('data-more', open);
+    root.querySelector('[data-touch="more"]')?.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 
 function wheelAngle(el, e) {
@@ -154,6 +165,7 @@ function onClick(e) {
     if (!inControls(e)) return;
     const b = e.target.closest('[data-touch]');
     switch (b?.dataset.touch) {
+        case 'more': setMore(!T.root?.hasAttribute('data-more')); break;
         case 'mode': setMode(MODES[(MODES.indexOf(T.mode) + 1) % MODES.length], true); break;
         case 'recentre': T.tilt.zero = T.tilt.roll; flash(); break;
         case 'landscape': goLandscape(); break;
