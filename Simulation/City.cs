@@ -183,10 +183,12 @@ public sealed partial class City
     public const double CrosswalkHalf = 1.6;
     public const double LightCycle = 27;
     public const double NarrowHalf = 1.9;
-    // A standard roundabout is 30 m across: a 7 m ring (wide enough for a lorry to follow) round a 16 m island.
-    public const double RingIn = 8.0, RingOut = 15.0, RingLane = 11.5;
-    /// <summary>Outer radius of a large roundabout (out in the country, and where a motorway's slip road comes off).</summary>
-    public const double BigRingOut = 26.0;
+    // A standard roundabout is 26 m across, like a real single-lane one: a broad 8.5 m ring (room for a lorry
+    // to swing round) about a 9 m island. Cars keep to the middle of the ring.
+    public const double RingIn = 4.5, RingOut = 13.0, RingLane = 9.0;
+    /// <summary>Outer radius of a large roundabout (out in the country, and where a motorway's slip road comes off):
+    /// 44 m across, the same broad ring about a bigger island.</summary>
+    public const double BigRingOut = 22.0;
     // A roundabout's size is its box: the ring is always one wide lane, its island fills the rest.
     public static double RingOutOf(Node n) => n.Box;
     public static double RingInOf(Node n) => n.Box - (RingOut - RingIn);
