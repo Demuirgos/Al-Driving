@@ -331,7 +331,6 @@ kbd {
     width: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: 18px;
     background: linear-gradient(140deg, #d6edf0, #9dc8b3); box-shadow: var(--shadow);
 }
-.lesson-header > .learning-illustration { width: min(34%, 300px); min-width: 220px; margin-left: auto; flex: none; }
 .learning-illustration-art { display: block; width: 100%; height: auto; }
 .learning-road-marks { animation: learning-road-flow 5s linear infinite; }
 .learning-car { transform-box: fill-box; transform-origin: center; animation: learning-car-bob 3.2s ease-in-out infinite; }
@@ -844,7 +843,6 @@ kbd {
 
     .lesson-header { gap: .9rem; align-items: flex-start; }
     .lesson-header { flex-wrap: wrap; }
-    .lesson-header > .learning-illustration { width: 100%; min-width: 0; max-width: 360px; margin: .2rem 0 0; }
     .exam-intro { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
     .exam-intro > .learning-illustration { max-width: 360px; }
     .lesson-emoji.big { width: 60px; height: 60px; font-size: 1.9rem; border-radius: 16px; }
@@ -1947,7 +1945,7 @@ html[data-theme="light"] .examday-picture img { background: #dfe8e4; }
     html, body { background: #fff !important; color: #000; }
     @page { margin: 14mm 14mm 16mm; }
     .topbar, .tabbar, .footer, .segmented, .back, .lesson-stage, .lesson-aside, .deck-nav, .scene3d-bar,
-    .content-feedback, #blazor-error-ui, .first-use, canvas, .lesson-header > .learning-illustration { display: none !important; }
+    .content-feedback, #blazor-error-ui, .first-use, canvas { display: none !important; }
     .print-only { display: block !important; }
     .content { padding: 0 !important; max-width: none; }
     .lesson-header { margin-bottom: .6rem; }
