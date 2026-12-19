@@ -21,7 +21,7 @@ export const G = {
     N: new Map(), E: new Map(), cells: new Map(), map: new Map(), org: new Map(), places: new Map(), placeCells: new Map(),
     block: 72, RS: 8, ringIn: 4.5, ringOut: 13, narrowHalf: 1.9, boxHalf: 3.5, roadHalf: 3.5, cwHalf: 1.6, sidewalk: 3,
     seed: 1, tod: 0, taxiColor: 0, signSvgs: {}, startX: 0, startY: 0,
-    playerLength: 4.55, playerWidth: 1.8, playerCarModel: 0
+    playerLength: 4.55, playerWidth: 1.8, playerCarModel: 0, playerGearbox: 0
 };
 
 export function initWorld(w) {
@@ -32,7 +32,7 @@ export function initWorld(w) {
     G.seed = ((w.seed ?? 1) % 1000 + 1000) % 1000; G.tod = w.tod ?? 0; G.hour = w.hour ?? [8, 13, 18, 9.5, 22.5][G.tod] ?? 13; G.taxiColor = w.taxiColor ?? 0;
     G.signSvgs = w.signSvgs ?? {}; G.startX = w.startX ?? 0; G.startY = w.startY ?? 0;
     G.warp = w.warp ?? null;
-    G.playerLength = w.playerLength ?? 4.55; G.playerWidth = w.playerWidth ?? 1.8; G.playerCarModel = w.playerCarModel ?? 0;
+    G.playerLength = w.playerLength ?? 4.55; G.playerWidth = w.playerWidth ?? 1.8; G.playerCarModel = w.playerCarModel ?? 0; G.playerGearbox = w.playerGearbox ?? 0;
     return G;
 }
 

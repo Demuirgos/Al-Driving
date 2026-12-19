@@ -24,6 +24,8 @@ public sealed class WorldDto
     public double PlayerLength { get; set; }
     public double PlayerWidth { get; set; }
     public int PlayerCarModel { get; set; }
+    /// <summary>Transmission: 0 automatic, 1 manual, 2 manual with a clutch pedal (the cockpit draws the lever and pedals to match).</summary>
+    public int PlayerGearbox { get; set; }
     /// <summary>Hour on the clock at the start, and whether it runs (day–night cycle, ClockRate times real time).</summary>
     public double Hour { get; set; }
     public bool Cycle { get; set; }
@@ -118,7 +120,7 @@ public sealed partial class Simulation
             RoadHalf = City.RoadHalf, BoxHalf = City.BoxHalf, Sidewalk = City.Sidewalk, CwHalf = City.CrosswalkHalf,
             Block = City.Block, RegionSize = City.RS, RingIn = City.RingIn, RingOut = City.RingOut, NarrowHalf = City.NarrowHalf,
             TaxiColor = TaxiColor, Seed = City.Seed, Tod = Config.TimeOfDay, StartX = Player.Pos.X, StartY = Player.Pos.Y,
-            PlayerLength = Player.Length, PlayerWidth = Player.Width, PlayerCarModel = (int)Player.Model,
+            PlayerLength = Player.Length, PlayerWidth = Player.Width, PlayerCarModel = (int)Player.Model, PlayerGearbox = (int)Player.Transmission,
             Hour = SolarHour, Cycle = Config.DayNight, ClockRate = ClockRate, Weather = Config.Weather,
             Warp = Warp.Parameters
         };

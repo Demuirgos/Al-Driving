@@ -4,7 +4,7 @@
 
 import { THREE, S, UNIT_BOX, hash, canvasTexture } from './core.js';
 import { VEH_STRIDE, PED_STRIDE } from './warp.js';
-import { materials, vehicleParts, wheelGeometry, WHEEL_STYLES, pedestrianBody, makeSheepPose, poseSheep, SHEEP_STRIDE, isOfficer, wearsVest, POSE, lampMaterial, PLAYER_VEHICLES, THIGH_GEO, SHIN_GEO, FOOT_GEO, UPPER_GEO, FORE_GEO, HAND_GEO } from './models.js';
+import { materials, vehicleParts, wheelGeometry, WHEEL_STYLES, pedestrianBody, makeSheepPose, poseSheep, SHEEP_STRIDE, isOfficer, wearsVest, POSE, lampMaterial, PLAYER_VEHICLES, cabinGeom, THIGH_GEO, SHIN_GEO, FOOT_GEO, UPPER_GEO, FORE_GEO, HAND_GEO } from './models.js';
 import { Walker, dressFigure, figureMaterial } from './gait.js';
 
 const MAX_WHEELS = [900, 360, 260, 40, 60], MAX_PEDS = 260;
@@ -96,7 +96,7 @@ export function makeVehicle(kind, color, L, W, id = 0, isPlayer = false, model =
         const plain = new THREE.MeshStandardMaterial({ color: '#1f5fbf' });
         const face = new THREE.MeshStandardMaterial({ map: signTex, emissive: '#ffffff', emissiveMap: signTex, emissiveIntensity: 0.25 });
         const sign = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.26, 1.0), [face, face, plain, plain, plain, plain]);
-        const [signX, signY] = special ? special.sign(L) : [-L * 0.07, [1.61, 1.64, 1.72, 1.87][model] ?? 1.61];
+        const [signX, signY] = special ? special.sign(L) : [-L * 0.07, [1.61, 1.64, 1.72, 1.87][model] ?? cabinGeom(model, L, W).roof + 0.16];
         sign.position.set(signX, signY, 0);
         sign.castShadow = true;
         body.add(sign);
@@ -106,12 +106,13 @@ export function makeVehicle(kind, color, L, W, id = 0, isPlayer = false, model =
         v.cabinMats = [M.paint, M.trim];
         // Car-local cabin box: everything of the body inside it is hidden from the driver's seat.
         // Normals point out of the box; a fragment is clipped only when it is inside all five.
+        const cg = cabinGeom(model, L, W), floor = cg.belt - 0.48;
         v.cabinLocal = [
-            new THREE.Plane(new THREE.Vector3(1, 0, 0), -1.0),            // x < 1.0 (windscreen base)
-            new THREE.Plane(new THREE.Vector3(-1, 0, 0), -1.5),           // x > -1.5
-            new THREE.Plane(new THREE.Vector3(0, 0, 1), -(W / 2 - 0.07)),  // z < W/2 - 0.07
-            new THREE.Plane(new THREE.Vector3(0, 0, -1), -(W / 2 - 0.07)), // z > -(W/2 - 0.07)
-            new THREE.Plane(new THREE.Vector3(0, -1, 0), 0.5)             // y > 0.5
+            new THREE.Plane(new THREE.Vector3(1, 0, 0), -(cg.x1 - 0.125)),    // ahead of the windscreen base
+            new THREE.Plane(new THREE.Vector3(-1, 0, 0), cg.back ?? -1.5),     // behind the back seats (or the bulkhead)
+            new THREE.Plane(new THREE.Vector3(0, 0, 1), -(W / 2 - 0.07)),      // z < W/2 - 0.07
+            new THREE.Plane(new THREE.Vector3(0, 0, -1), -(W / 2 - 0.07)),     // z > -(W/2 - 0.07)
+            new THREE.Plane(new THREE.Vector3(0, -1, 0), floor)                // above the floor
         ];
         v.cabinWorld = v.cabinLocal.map(p => p.clone());
     }

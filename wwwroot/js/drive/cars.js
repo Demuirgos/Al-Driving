@@ -177,6 +177,21 @@ const CARS = [
     { hatch: true, up: 0.09, R: 0.43, wheel: 0.375, tall: true }
 ];
 
+/**
+ * Where the cabin of each car the learner drives is (model numbers of CarModel): windscreen base x1 and roof front r1, roof
+ * rear r0 and rear-glass base x0, the waistline and the roof, and hw(x) the body's half-width. The interiors are built inside it.
+ */
+export function cabinGeom(model, L, W) {
+    const h = L / 2;
+    if (model === 3) {
+        const x1 = h - 1.42, rc = -h + 1.78;
+        return { x1, r1: x1 - 0.82, r0: rc + 0.16, x0: rc + 0.06, belt: 1.04, roof: 1.71, back: rc, hw: x => W / 2 * Math.sqrt(1 - 0.22 * Math.max(0, (x - h + 0.5) / 0.5) ** 3) };
+    }
+    if (model === 14) return SUPER(L, W);
+    const C = CARS[model] ?? CARS[0], G = carGeom(L, W, C.hatch);
+    return { ...G, belt: G.belt + C.up, roof: G.roof + C.up * 2.1 };
+}
+
 /** Saloon (0), hatchback (1) or a taller crossover (2). lite: fewer triangles, for rows of parked cars. */
 export function addCar(P, L, W, paint, variant, { taxiSign = false, police = false, lite = false, grand = false } = {}) {
     const C = CARS[taxiSign ? 1 : variant] ?? CARS[0], G = carGeom(L, W, C.hatch), { up, R } = C, cy = C.wheel;

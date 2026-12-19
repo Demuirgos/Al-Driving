@@ -8,7 +8,7 @@
 
 import { THREE, NIGHT, setState, KEY, hash, roundRect, canvasTexture, clearMaterials } from './drive/core.js';
 import { PLAYER_VEHICLES } from './drive/models.js';
-import { makeCockpit, makeHandlebars, renderMirror, updateCluster } from './drive/cockpit.js';
+import { makeCockpit, renderMirror, updateCluster } from './drive/cockpit.js';
 import { initActors, makeVehicle, setLamps, poseVehicle, clipCabin, updateVehicles, updatePeds, beginFrame, endFrame } from './drive/actors.js';
 import { buildEnvironment, buildClouds, updateParked, resetParked } from './drive/world.js';
 import { resetStaticCars } from './drive/models.js';
@@ -503,8 +503,7 @@ function buildWorld() {
 
     S.player = makeVehicle(0, 0, G.playerLength, G.playerWidth, 0, true, G.playerCarModel);
     S.special = PLAYER_VEHICLES[G.playerCarModel] ?? null;
-    S.cockpit = S.special?.bike ? makeHandlebars(S.special.bars)
-        : S.special ? makeCockpit(S.special.cab.L, S.special.cab.W, S.special.cab) : makeCockpit(G.playerLength, G.playerWidth);
+    S.cockpit = makeCockpit(G.playerCarModel, G.playerLength, G.playerWidth, G.playerGearbox);
     S.player.group.add(S.cockpit.group);
     initBeams();
     initRoadFx();

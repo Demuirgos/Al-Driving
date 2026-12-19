@@ -3,12 +3,11 @@
 
 import { THREE, Builder, UNIT_BOX, CAR_COLORS, TAXI_COLORS, NIGHT } from './core.js';
 import { I, Parts, at } from './hull.js';
-import { addCar, addPickup, addVan, addTruck, addBus } from './cars.js';
 import { addCar, addSupercar, addPickup, addVan, addTruck, addBus } from './cars.js';
 import { addScooter, addMotorcycle, addTractor, addCart, addBicycle } from './bikes.js';
 
 export { loft } from './hull.js';
-export { carGeom, addDistantCar } from './cars.js';
+export { carGeom, cabinGeom, addDistantCar } from './cars.js';
 export { pedestrianBody, makeSheepPose, poseSheep, SHEEP_STRIDE, isOfficer, wearsVest, POSE, THIGH_GEO, SHIN_GEO, FOOT_GEO, UPPER_GEO, FORE_GEO, HAND_GEO } from './people.js';
 
 // ---------------------------------------------------------------- materials
@@ -33,21 +32,20 @@ export function materials() {
 
 /**
  * The learner's vehicles beyond the cars, by model number (CarModel in Entities.cs). sign: the driving-school
- * sign on the roof (x, y). cab: the first-person cabin, a car interior of size L x W moved to (x, y), with the
- * driver at z = seat; wall: a bulkhead behind the seats, so there is no interior mirror. bars: the rider's view.
+ * sign on the roof (x, y). bars: the rider's view (interior-bikes.js); the cabins are in interior-cabs.js.
  * kind: the closest traffic vehicle, for the 2D map. pitch: firings per turn of the engine, against a car's two.
  */
 export const PLAYER_VEHICLES = {
-    4: { kind: 7, sign: L => [L / 2 - 1.9, 2.18], cab: { x: 0.45, y: 0.4, L: 4.55, W: 2.0, seat: -0.45, wall: true }, pitch: 1 },
-    5: { kind: 1, sign: L => [L / 2 - 1.2, 2.8], cab: { x: 2.5, y: 1.1, L: 4.55, W: 2.4, seat: -0.6, wall: true }, pitch: 1.25 },
-    6: { kind: 4, sign: L => [L / 2 - 1.2, 3.2], cab: { x: 2.75, y: 0.7, L: 4.55, W: 2.4, seat: -0.6 }, pitch: 1.2 },
+    4: { kind: 7, sign: L => [L / 2 - 1.9, 2.18], pitch: 1 },
+    5: { kind: 1, sign: L => [L / 2 - 1.2, 2.8], pitch: 1.25 },
+    6: { kind: 4, sign: L => [L / 2 - 1.2, 3.2], pitch: 1.2 },
     7: { kind: 10, sign: null, bike: true, pitch: 0.6, bars: {} },
     8: { kind: 6, sign: null, bike: true, pitch: 0.5, bars: { paint: '#1f8a7a', tank: false, width: 0.66, eye: [-0.28, 1.5, 0] } },
     9: { kind: 10, sign: null, bike: true, pitch: 0.9, bars: { paint: '#1746a2', width: 0.56, rise: -0.1, screen: 0.2, eye: [-0.16, 1.38, 0] } },
     10: { kind: 10, sign: null, bike: true, pitch: 0.55, bars: { paint: '#d8dade', width: 0.82, rise: 0.1, screen: 0.3, eye: [-0.32, 1.6, 0] } },
     11: { kind: 10, sign: null, bike: true, pitch: 0.45, bars: { paint: '#5a1220', width: 0.84, rise: 0.04, eye: [-0.36, 1.36, 0] } },
-    12: { kind: 1, sign: L => [L / 2 - 1.2, 2.8], cab: { x: 3.55, y: 1.1, L: 4.55, W: 2.5, seat: -0.65, wall: true }, pitch: 1.4 },
-    13: { kind: 4, sign: L => [L / 2 - 1.2, 3.2], cab: { x: 4.0, y: 0.7, L: 4.55, W: 2.5, seat: -0.65 }, pitch: 1.3 }
+    12: { kind: 1, sign: L => [L / 2 - 1.2, 2.8], pitch: 1.4 },
+    13: { kind: 4, sign: L => [L / 2 - 1.2, 3.2], pitch: 1.3 }
 };
 
 // ---------------------------------------------------------------- vehicle factory
