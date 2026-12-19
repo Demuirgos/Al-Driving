@@ -23,7 +23,7 @@ export function attach(el) {
 
     function paint() {
         frame = 0;
-        if (!active()) { track.style.height = ''; return; }
+        if (!active()) return;
         const items = cards(), i = items.length ? nearest(items) : 0;
         count.textContent = items.length ? `${i + 1} / ${items.length}` : '';
         if (dots.childElementCount !== (items.length > MANY ? 0 : items.length))
@@ -42,13 +42,9 @@ export function attach(el) {
         }
     }
 
-    // When a swipe comes to rest: fit the row to the card now in view, and bring the card's top back into view.
-    // Decks whose cards all share one height (align-items: stretch) leave the row as it is.
+    // When a swipe comes to rest, bring the top of the deck back into view (the cards all share one height, set by the CSS).
     function rest() {
-        if (!active()) return;
-        const items = cards(), card = items[nearest(items)];
-        if (!card) return;
-        track.style.height = getComputedStyle(track).alignItems === 'stretch' ? '' : card.offsetHeight + 'px';
+        if (!active() || !cards().length) return;
         const top = el.getBoundingClientRect().top, bar = parseFloat(getComputedStyle(el).scrollMarginTop) || 70;
         if (top < 0) window.scrollBy({ top: top - bar, behavior: calm() ? 'auto' : 'smooth' });
     }
