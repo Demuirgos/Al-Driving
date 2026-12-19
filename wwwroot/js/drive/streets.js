@@ -2,7 +2,7 @@
 // road signs and traffic lights. Everything is laid on the street's own slope.
 
 import { THREE, S, NIGHT, Builder, UNIT_BOX, UP, LAMP_COLORS, hash, addMesh, material, nightMaterial, cachedTexture, LAYER, PALETTE, LEAF_COLORS } from './core.js';
-import { G, ZONE, ST, PORTAL_S, incident, edgeAt, edgeZ, isTunnel, runsThrough, approachControl, inPoly } from './worlddata.js';
+import { G, ZONE, ST, PORTAL_S, incident, edgeAt, edgeZ, isTunnel, runsThrough, approachControl, inPoly, gridOutline } from './worlddata.js';
 import { groundAt, landAt, meshZ } from './terrain.js';
 import { toWorld } from './warp.js';
 import { nearParked } from './world.js';
@@ -239,11 +239,20 @@ export function buildKerbs(R) {
                 piece(ax + ox, ay + oy, bx + ox, by + oy, plain);
             }
         } else {
-            const bh = n.box, o = bh + KW / 2;
-            for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-                if (dirs.some(([ex, ey]) => Math.round(ex) === dx && Math.round(ey) === dy)) continue;
-                const cx = n.x + dx * o, cy = n.y + dy * o;
-                piece(cx - dy * (bh + KW), cy - dx * (bh + KW), cx + dy * (bh + KW), cy + dx * (bh + KW), plain);
+            // Kerbs along the outline (narrowed where a road comes in narrower than the box), open where the roads come in.
+            const h = gridOutline(n);
+            for (let q = 0; q < h.length; q++) {
+                const p = h[q], r = h[(q + 1) % h.length];
+                if (p.mouth && r.mouth && p.mouth[0] === r.mouth[0] && p.mouth[1] === r.mouth[1]) continue;
+                const L = Math.hypot(r[0] - p[0], r[1] - p[1]);
+                if (L < 0.3) continue;
+                const ux = (r[0] - p[0]) / L, uy = (r[1] - p[1]) / L;
+                // Lengthened by a kerb's width where it carries on a street's kerb or meets another at a corner,
+                // so that the corners close; not along a slant, which would reach into the road.
+                const ext = m => !m || Math.abs(ux * m[0] + uy * m[1]) > 0.99 ? KW : 0;
+                const a = ext(p.mouth), b = ext(r.mouth);
+                const ox = uy * KW / 2, oy = -ux * KW / 2;   // outwards: the outline runs counter-clockwise
+                piece(p[0] - ux * a + ox, p[1] - uy * a + oy, r[0] + ux * b + ox, r[1] + uy * b + oy, plain);
             }
         }
         k.lift(from, n.z);

@@ -12,7 +12,7 @@ import { toPlan } from './warp.js';
 import { palmTree, oliveTree, pineTree, eucalyptusTree, cypressTree, plantFar, bush, pricklyPear, tuft, treeMaterial } from './plants.js';
 import { house, houseKit, addHouses, ruralStyle, turnOf, turned } from './buildings.js';
 import {
-    G, ZONE, ST, FEATURE, PORTAL_S, cellInfo, cellZone, urbanAt, placeAt, WARD, incident, edgeAt, edgeZ, halfAt, hasNarrow, baseZ, roadInfo, surfaceInfo, runsThrough, isTunnel, approachControl,
+    G, ZONE, ST, FEATURE, PORTAL_S, cellInfo, cellZone, urbanAt, placeAt, WARD, incident, edgeAt, edgeZ, halfAt, hasNarrow, baseZ, roadInfo, surfaceInfo, runsThrough, isTunnel, approachControl, gridOutline,
     TOLL, tollHalfAt
 } from './worlddata.js';
 
@@ -408,9 +408,12 @@ export function buildRoadsLod(R) {
     if (asphalt.count) addMesh(asphalt.build(), asphaltMat(), { receive: true, layer: LAYER.road });
 }
 
-/** The paved area of a junction, grown by `out`: a square box on the grid, the outline round the road ends in a grown town. */
+/** The paved area of a junction, grown by `out`: a box on the grid narrowed to the roads that come in, the outline round the road ends in a grown town. */
 function junctionOutline(n, out) {
-    if (!n.hull) { const b = n.box + out; return [[n.x - b, n.y - b], [n.x + b, n.y - b], [n.x + b, n.y + b], [n.x - b, n.y + b]]; }
+    if (!n.hull) {
+        if (!out) return gridOutline(n);
+        const b = n.box + out; return [[n.x - b, n.y - b], [n.x + b, n.y - b], [n.x + b, n.y + b], [n.x - b, n.y + b]];
+    }
     const pts = [];
     for (let k = 0; k < n.hull.length; k += 2) {
         const x = n.hull[k], y = n.hull[k + 1], d = Math.hypot(x - n.x, y - n.y) || 1;
@@ -470,7 +473,7 @@ export function* buildRoads(R) {
             continue;
         }
         const b = n.box;
-        polygon(asphalt, [[n.x - b, n.y - b], [n.x + b, n.y - b], [n.x + b, n.y + b], [n.x - b, n.y + b]], n.z + Y, AS);
+        polygon(asphalt, gridOutline(n), n.z + Y, AS);
         if (country) {
             const B = b + (n.deg >= 3 ? CORNER_CUT : sh), c = n.deg >= 3 ? b : B;
             polygon(verge, [[n.x + B, n.y - c], [n.x + B, n.y + c], [n.x + c, n.y + B], [n.x - c, n.y + B],

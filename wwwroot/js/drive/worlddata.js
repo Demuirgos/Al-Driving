@@ -126,6 +126,37 @@ export function junctionOff(n, x, y) {
 }
 
 /** Edges meeting at a node. */
+/**
+ * The paved outline of a junction on the grid, counter-clockwise: the square box, narrowed where a road comes
+ * in narrower than the box. Beside a narrow road the corner is cut back to its edge (at 45° to a wide road
+ * coming in next to it), and a side without a road runs straight from one road's edge to the next, so that a
+ * boulevard that ends as a narrow street or a country road tapers instead of stopping square.
+ * Each point carries `mouth`: the direction of the road whose end it is, if it is one.
+ */
+export function gridOutline(n) {
+    const b = n.box, arms = incident(n);
+    const half = (ux, uy) => {
+        const e = arms.find(e => { const s = e.A === n.id ? 1 : -1; return Math.round(e.dx * s) === ux && Math.round(e.dy * s) === uy; });
+        return e ? Math.min(b, e.half) : null;
+    };
+    const P = (x, y, mouth) => Object.assign([n.x + x, n.y + y], { mouth });
+    // A road not drawn yet (in a region still loading) would look like a closed side: keep the plain square then.
+    if (arms.length < (n.deg ?? 0)) return [P(b, -b), P(b, b), P(-b, b), P(-b, -b)];
+    const hE = half(1, 0), hN = half(0, 1), hW = half(-1, 0), hS = half(0, -1);
+    const pts = [];
+    // Each corner between two sides: the ends of the roads on either side, or the box's own corner where there are none.
+    const corner = (h1, p1, h2, p2, cx, cy) => {
+        if (h1 === null && h2 === null) pts.push(P(cx, cy));
+        if (h1 !== null) pts.push(p1(h1));
+        if (h2 !== null) pts.push(p2(h2));
+    };
+    corner(hS, h => P(h, -b, [0, -1]), hE, h => P(b, -h, [1, 0]), b, -b);
+    corner(hE, h => P(b, h, [1, 0]), hN, h => P(h, b, [0, 1]), b, b);
+    corner(hN, h => P(-h, b, [0, 1]), hW, h => P(-b, h, [-1, 0]), -b, b);
+    corner(hW, h => P(-b, -h, [-1, 0]), hS, h => P(-h, -b, [0, -1]), -b, -b);
+    return pts.filter((p, k) => { const q = pts[(k + 1) % pts.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.01; });
+}
+
 export function incident(n) {
     if (n.edges) { const out = []; for (const id of n.edges) { const e = G.E.get(id); if (e) out.push(e); } return out; }
     const out = [];
