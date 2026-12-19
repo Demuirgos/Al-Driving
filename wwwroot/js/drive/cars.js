@@ -278,6 +278,76 @@ export function addCar(P, L, W, paint, variant, { taxiSign = false, police = fal
     if (C.tall) archLips(P, body, axles, R, cy, 0.05, DARK);
 }
 
+// ---------------------------------------------------------------- the supercar
+
+/**
+ * The mid-engined supercar's lines: a low nose, a teardrop canopy set well forward, broad haunches over the rear wheels and the
+ * engine under glass behind the cabin. back: the bulkhead behind the seats.
+ */
+function SUPER(L, W) {
+    const h = L / 2;
+    return {
+        h, xf: h - 1.02, xr: h - 3.69, x1: 0.95, r1: 0.0, r0: -0.62, x0: -1.62, belt: 0.8, roof: 1.2, back: -0.98,
+        top: [[-h, 0.84], [-h + 0.22, 0.93], [-1.35, 0.92], [-0.7, 0.82], [0.2, 0.79], [0.95, 0.775], [1.55, 0.745], [h - 0.22, 0.6], [h, 0.47]],
+        hw: x => W / 2 * (1 - 0.13 * smooth((x - 0.6) / (h - 0.6)) ** 1.5 - 0.035 * smooth(1 - Math.abs(x + 0.15) / 0.9))
+    };
+}
+
+/** The supercar: dihedral doors with deep intakes in them, headlamps in sockets on the nose, an open mesh tail and an air brake. */
+export function addSupercar(P, L, W, paint) {
+    const G = SUPER(L, W), h = G.h, axles = [G.xf, G.xr], R = 0.385, cy = 0.35, top = x => curve(G.top, x), CARBON = '#17181a';
+    const body = lowerBody({
+        a: -h, b: h, W, top, sill: 0.12, hw: G.hw, axles, R, cy,
+        sec: [[0, 0.88], [0.2, 0.96], [0.55, 1], [0.8, 0.975], [1, 0.9]],
+        front: [[0, 0.03], [0.35, 0], [0.7, 0.07], [1, 0.26]],
+        back: [[0, 0.1], [0.3, 0], [0.75, 0.02], [1, 0.08]], bow: 0.3, bowBack: 0.08, flare: 0.04
+    });
+    P.add('paint', body.shell(), I, paint);
+    P.add('trim', body.shell(['under']), I, UNDER);
+    const cab = cabin({ x0: G.x0, x1: G.x1 + 0.04, r0: G.r0, r1: G.r1, base: top, roof: G.roof, hb: x => G.hw(x) * 0.86 - 0.04, ht: W * 0.27, bow: 0.16, bowBack: 0.1, belly: 0.07, crown: 0.035 });
+    P.add('roof', cab.shell(), I, paint);
+    // A windscreen raked far back, and the engine cover glass running down to the tail.
+    pane(P, cab, 'front', [[-0.9, 0.1], [0.9, 0.1], [0.88, 0.9], [-0.88, 0.9]], [0.025, 0.035], { n: 8, m: 3, round: 0.1 });
+    pane(P, cab, 'back', [[-0.8, 0.12], [0.8, 0.12], [0.7, 0.85], [-0.7, 0.85]], 0.03, { n: 8, m: 3, round: 0.15 });
+    const yb = 0.85, yt = G.roof - 0.09;
+    for (const [s, side] of SIDES) {
+        // Door glass in a teardrop, a small quarter light behind it.
+        pane(P, cab, side, [[-0.42, yb], [cab.F(yb) - 0.1, yb], [cab.F(yt) - 0.1, yt], [-0.3, yt]], 0.016, { n: 6, m: 2, round: 0.2 });
+        pane(P, cab, side, [[-1.12, 0.98], [-0.55, 0.9], [-0.45, yt - 0.04], [-0.82, yt - 0.07]], 0.016, { n: 5, m: 2, round: 0.3 });
+        // The door's shut lines; inside them the intake that feeds the radiators; a carbon skirt under it.
+        P.strip('trim', body, side, [[0.86, 0.79], [0.79, 0.5], [0.77, 0.2]], 0.011, SEAL);
+        P.strip('trim', body, side, [[-0.99, 0.83], [-0.98, 0.5], [-0.97, 0.2]], 0.011, SEAL);
+        P.strip('trim', body, side, [[0.77, 0.2], [-0.97, 0.2]], 0.009, SEAL, 0.0035, 8);
+        P.patch('trim', body, side, [[-0.95, 0.36], [-0.12, 0.52], [-0.32, 0.73], [-0.97, 0.78]], GRILLE, { round: 0.4, n: 10, m: 3 });
+        P.patch('paint', body, side, [[-0.9, 0.53], [-0.3, 0.6], [-0.33, 0.64], [-0.92, 0.6]], paint, { round: 0.3, n: 8, m: 1, lift: 0.01 });   // the fin across it
+        P.patch('trim', body, side, [[G.xr + R + 0.04, 0.135], [G.xf - R - 0.04, 0.135], [G.xf - R - 0.04, 0.2], [G.xr + R + 0.04, 0.2]], CARBON, { lift: 0.007, n: 8, m: 1 });
+        doorMirror(P, 'roof', 0.72, 0.86, s * (G.hw(0.72) + 0.06), s, paint, 0.95);
+        const bz = (z, y) => [s * z, y];
+        // Headlamps in deep sockets on the corners of the nose: the recess, the lamp, an LED blade along its inner edge.
+        P.patch('trim', body, 'top', [[h - 0.24, s * 0.4], [h - 0.3, s * 0.74], [h - 0.8, s * 0.77], [h - 0.7, s * 0.47]], SEAL, { round: 0.5, n: 10 });
+        P.lens(0, body, 'top', [[h - 0.36, s * 0.55], [h - 0.4, s * 0.68], [h - 0.68, s * 0.71], [h - 0.6, s * 0.56]], LAMP, { n: 7, lift: 0.016 });
+        P.lens(0, body, 'top', [[h - 0.28, s * 0.43], [h - 0.3, s * 0.47], [h - 0.69, s * 0.53], [h - 0.69, s * 0.495]], '#f4f6ff', { n: 6, round: 0, lift: 0.018 });   // the light blade
+        P.lens(s < 0 ? 2 : 3, body, 'top', [[h - 0.31, s * 0.66], [h - 0.33, s * 0.715], [h - 0.42, s * 0.725], [h - 0.41, s * 0.67]], AMBER, { n: 3, round: 0, lift: 0.017 });
+        // Intakes either side of the nose.
+        P.patch('trim', body, 'front', [bz(0.3, 0.16), bz(0.86, 0.18), bz(0.84, 0.32), bz(0.38, 0.3)], GRILLE, { round: 0.3, n: 8 });
+        // Tail lamps as thin blades along the top corners of the tail.
+        P.lens(1, body, 'back', [bz(0.42, 0.8), bz(0.9, 0.755), bz(0.9, 0.785), bz(0.42, 0.835)], RED, { n: 6, round: 0 });
+        P.lens(s < 0 ? 2 : 3, body, 'back', [bz(0.74, 0.705), bz(0.88, 0.695), bz(0.88, 0.72), bz(0.74, 0.73)], AMBER, { n: 3, round: 0 });
+    }
+    P.patch('trim', body, 'front', [[-0.24, 0.15], [0.24, 0.15], [0.2, 0.27], [-0.2, 0.27]], GRILLE, { round: 0.3, n: 6 });
+    P.block('trim', h - 0.2, 0.125, 0, 0.24, 0.025, W - 0.75, CARBON, 0.01);                     // splitter
+    P.patch('trim', body, 'back', [[-0.82, 0.36], [0.82, 0.36], [0.8, 0.7], [-0.8, 0.7]], GRILLE, { round: 0.15, n: 10, m: 3 });
+    for (const z of [-0.13, 0.13]) {
+        P.add('trim', new THREE.CylinderGeometry(0.06, 0.06, 0.1, 14).rotateZ(Math.PI / 2), at(-h + 0.02, 0.62, z), '#5b5f66');
+        P.add('trim', new THREE.CylinderGeometry(0.045, 0.045, 0.1, 14).rotateZ(Math.PI / 2), at(-h + 0.015, 0.62, z), '#0b0b0c');
+    }
+    P.block('trim', -h + 0.32, 0.17, 0, 0.5, 0.1, W - 0.75, CARBON, 0.02);                         // diffuser and its strakes
+    for (const z of [-0.36, -0.12, 0.12, 0.36]) P.box('trim', -h + 0.26, 0.22, z, 0.4, 0.12, 0.015, CARBON);
+    P.block('paint', -h + 0.34, top(-h + 0.34) + 0.018, 0, 0.26, 0.025, W - 0.5, paint, 0.01, 0.03);  // air brake, folded flat
+    plate(P, h + 0.006, 0.24, 1); plate(P, -h - 0.02, 0.45, -1);
+    for (const s of [-1, 1]) { P.wheel(G.xf, s * (W / 2 - 0.17), 0.335, 0.245, true); P.wheel(G.xr, s * (W / 2 - 0.195), 0.35, 0.3); }
+}
+
 /** A parked car seen from afar: the outline only, in two parts (paint, then glass and tyres). */
 export function addDistantCar(paint, dark, L, W) {
     const G = carGeom(L, W, false), h = L / 2, m = I;

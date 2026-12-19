@@ -4,6 +4,7 @@
 import { THREE, Builder, UNIT_BOX, CAR_COLORS, TAXI_COLORS, NIGHT } from './core.js';
 import { I, Parts, at } from './hull.js';
 import { addCar, addPickup, addVan, addTruck, addBus } from './cars.js';
+import { addCar, addSupercar, addPickup, addVan, addTruck, addBus } from './cars.js';
 import { addScooter, addMotorcycle, addTractor, addCart, addBicycle } from './bikes.js';
 
 export { loft } from './hull.js';
@@ -71,6 +72,7 @@ export function vehicleParts(kind, color, L, W, id = 0, model = 0) {
             else if (model === 11) addMotorcycle(P, '#5a1220', 11);
             else if (model === 12) addTruck(P, L, W, '#f4f4f1', '#c9d3da');
             else if (model === 13) addBus(P, L, W, '#1f7a4d');
+            else if (model === 14) addSupercar(P, L, W, '#f57a1f');
             else addCar(P, L, W, '#f4f4f1', model);
             break;
         case 0:

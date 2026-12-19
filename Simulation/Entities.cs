@@ -2,7 +2,7 @@ namespace ElDriving.Sim;
 
 public enum VehicleKind { Car = 0, Truck = 1, Ambulance = 2, Parked = 3, Bus = 4, Taxi = 5, Scooter = 6, Van = 7, Tractor = 8, Cart = 9, Motorcycle = 10, Police = 11, Bicycle = 12 }
 /// <summary>What the learner can drive. Traffic cars use the first four, traffic motorcycles the two-wheelers; the renderers rely on the numbers.</summary>
-public enum CarModel { Sedan, Hatchback, Suv, Pickup, Van, Truck, Minibus, Motorcycle, Scooter, SportBike, AdventureBike, Cruiser, HeavyTruck, CityBus }
+public enum CarModel { Sedan, Hatchback, Suv, Pickup, Van, Truck, Minibus, Motorcycle, Scooter, SportBike, AdventureBike, Cruiser, HeavyTruck, CityBus, SportsCar }
 
 /// <summary>How the gears are changed: by the vehicle, by the driver, or by the driver with a clutch that can stall the engine.</summary>
 public enum Transmission { Automatic, Manual, Clutch }
@@ -117,6 +117,11 @@ public static class CarModels
             { TyreGrip = 0.82, Licence = "D", BrakeFactor = 0.7, FrontBrake = 0.5, BrakeLag = 0.24, BrakeHeat = 4.5, AirBrakes = true, Retarder = true, Torque = 850, TorqueAt = 0.5, IdleRpm = 600, RedlineRpm = 2500,
               Gears = [5, 8.5, 13, 18.5, 25, 30], ShiftTime = 0.45, DriveFront = 0, Drag = 3.2, WindFactor = 1.8, AquaKmh = 115, MaxSteer = 0.82, SteerRate = 0.85, MaxLat = 3.4, ReverseTop = 2.5,
               OpenRoadLimit = 90, MotorwayLimit = 100, Heavy = true, Passengers = true },
+        // A rear-driven coupé: a strong engine, wide soft tyres, low and stiff. The tail slides if provoked.
+        // A mid-engined supercar: the engine behind the seats puts most of the weight on the driven rear wheels; twin turbos, seven gears.
+        CarModel.SportsCar => new("Sports car", 4.54, 1.93, 2.67, 1500, 2050, 1.55, 1.12, 0.42, 2.4, 1.0)
+            { TyreGrip = 1.15, BrakeFactor = 1.2, FrontBrake = 0.6, BrakeHeat = 13, Torque = 720, TorqueAt = 0.7, IdleRpm = 1000, RedlineRpm = 8200, Gears = [17, 27, 37, 48, 59, 72, 88], ShiftTime = 0.12,
+              DriveFront = 0, Drag = 0.36, WindFactor = 0.85, AquaKmh = 72, SandGrip = 0.65, MaxLat = 9, SteerRate = 2.4, MaxSteer = 0.55 },
         // Mass and inertia include the rider.
         CarModel.Motorcycle => new("Motorcycle", 2.10, 0.80, 1.40, 260, 60, 0.67, 0.73, 0.60, 1.8, 0.3)
             { Licence = "A", FrontBrake = 0.7, Torque = 40, TorqueAt = 0.7, IdleRpm = 1200, RedlineRpm = 9500, Gears = [17, 25, 33, 40, 47, 54], ShiftTime = 0.16, DriveFront = 0, Drag = 0.30,
