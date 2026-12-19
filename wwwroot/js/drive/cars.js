@@ -178,7 +178,7 @@ const CARS = [
 ];
 
 /** Saloon (0), hatchback (1) or a taller crossover (2). lite: fewer triangles, for rows of parked cars. */
-export function addCar(P, L, W, paint, variant, { taxiSign = false, police = false, lite = false } = {}) {
+export function addCar(P, L, W, paint, variant, { taxiSign = false, police = false, lite = false, grand = false } = {}) {
     const C = CARS[taxiSign ? 1 : variant] ?? CARS[0], G = carGeom(L, W, C.hatch), { up, R } = C, cy = C.wheel;
     const h = L / 2, axles = [G.xf, G.xr], belt = G.belt + up, roof = G.roof + up * 2.1;
     const top = C.hatch
@@ -255,6 +255,14 @@ export function addCar(P, L, W, paint, variant, { taxiSign = false, police = fal
         const x = (G.r0 + G.r1) / 2;
         P.block('roof', x, roof + 0.02, 0, 1.1, 0.03, 0.9, '#2a2c30', 0.012);   // luggage rack
         P.lamp(0, x + 0.1, roof + 0.12, 0, 0.22, 0.16, 0.5, '#ffd34a');
+    }
+    if (grand) {
+        // A grand taxi: a long roof rack, loaded with bags and a bundle under a tarpaulin.
+        const x = (G.r0 + G.r1) / 2;
+        P.block('roof', x, roof + 0.03, 0, 1.5, 0.03, W * 0.7, '#2a2c30', 0.012);
+        for (const s of [-1, 1]) P.block('roof', x, roof + 0.08, s * W * 0.34, 1.5, 0.06, 0.04, '#2a2c30', 0.012);
+        P.block('roof', x - 0.25, roof + 0.17, -0.12, 0.6, 0.24, 0.5, '#5b4a3a', 0.06);
+        P.block('roof', x + 0.35, roof + 0.13, 0.15, 0.45, 0.16, 0.38, '#3d5f8f', 0.05);
     }
     if (police) {
         // White with a blue band edged in red and green along the doors, dark blue bonnet flash, and a light bar.

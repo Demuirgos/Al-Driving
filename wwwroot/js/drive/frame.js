@@ -1,6 +1,6 @@
 // A frame of the simulation as .NET sends it: raw numbers instead of text (Simulation.FrameBytes must match).
 
-const LISTS = ['p', 'v', 'ped', 'sp', 'l', 'r', 'd', 'dm', 'pd', 'pk', 'w', 'mk', 'rw'];
+const LISTS = ['p', 'v', 'ped', 'sp', 'l', 'r', 'd', 'dm', 'pd', 'pk', 'w', 'mk', 'rw', 'rs'];
 
 /** Unpacks a frame: t time, h hour, fz 1 while time stands still, then the lists (null when there is nothing new to say). */
 export function readFrame(bytes) {

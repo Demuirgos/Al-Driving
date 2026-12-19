@@ -168,6 +168,8 @@ export function ingestRegion(d) {
             cw: r[10], horiz: r[11] === 1, zone: r[12], half: r[13], laneOff: r[14], lanes: r[15], shoulder: r[16],
             noOv: r[17] === 1, n0: r[18], n1: r[19], prio: r[20], slip: r[21] === 1, median: r[22] ?? 0, st: r[23] ?? 0, rail: r[24] ?? 0, reserved: r[25] ?? 0,
             works: r[26] === 1, nlat: r[27] ?? 0,
+            // a speed bump, a camera and the node whose traffic it watches, a toll plaza (-1 when none)
+            bump: r[28] ?? -1, cam: r[29] ?? -1, camFrom: r[30] ?? -1, toll: r[31] ?? -1,
             len, dx, dy, rx: -dy, ry: dx
         });
         if (r[1] >= ORG_BASE || r[2] >= ORG_BASE) {
@@ -221,8 +223,20 @@ export function pruneWorld(ri, rj, keep) {
 // ---------------------------------------------------------------- road geometry shared by both renderers
 
 export const hasNarrow = e => e.n0 >= 0;
+// Toll plazas across the motorway (City.Roadside.cs): the road widens to three booth lanes each way and narrows again.
+export const TOLL = { half: 15.4, full: 12, taper: 28, islandHalf: 7, barrier: 2.5, lanes: 3, laneW: 3.2, islandW: 1.6 };
+/** The middle of booth lane k, from the centreline (City.TollLaneLat). */
+export const tollLaneLat = k => 0.55 + TOLL.islandW + TOLL.laneW / 2 + k * (TOLL.laneW + TOLL.islandW);
+/** Half width of a toll edge at s: smoothly out to the plaza and back (City.TollHalfAt). */
+export function tollHalfAt(e, s) {
+    const d = Math.abs(s - e.toll);
+    if (d <= TOLL.full) return TOLL.half;
+    if (d >= TOLL.taper) return e.half;
+    const t = (TOLL.taper - d) / (TOLL.taper - TOLL.full);
+    return e.half + (TOLL.half - e.half) * t * t * (3 - 2 * t);
+}
 // Past road works the road keeps its width: cones shut one lane (see roadWorks in terrain.js).
-export const halfAt = (e, s) => hasNarrow(e) && !e.works && s >= e.n0 && s <= e.n1 ? G.narrowHalf : e.half;
+export const halfAt = (e, s) => e.toll >= 0 ? tollHalfAt(e, s) : hasNarrow(e) && !e.works && s >= e.n0 && s <= e.n1 ? G.narrowHalf : e.half;
 
 /** Height of the road at a node that runs along x, or of the one along y: they differ where one passes over the other. */
 export const zOn = (n, horiz) => horiz ? n.zh : n.zv;

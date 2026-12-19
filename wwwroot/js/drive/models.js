@@ -77,7 +77,8 @@ export function vehicleParts(kind, color, L, W, id = 0, model = 0) {
             if (model === 3) addPickup(P, L, W, carColor);
             else addCar(P, L, W, carColor, model);
             break;
-        case 5: addCar(P, L, W, TAXI_COLORS[color % TAXI_COLORS.length], 1, { taxiSign: true }); break;
+        // A grand taxi (colour 4): the cream saloon of the long-distance routes, its luggage on the roof.
+        case 5: if (color >= 4) addCar(P, L, W, '#e6dbc0', 0, { grand: true }); else addCar(P, L, W, TAXI_COLORS[color % TAXI_COLORS.length], 1, { taxiSign: true }); break;
         case 11: addCar(P, L, W, '#f4f5f6', 0, { police: true }); break;
         case 7: addVan(P, L, W, ['#f2f2f0', '#d9dadc', '#3d5f8f', '#e9e4d6'][id % 4]); break;
         case 2: addVan(P, L, W, '#fbfbfb', { ambulance: true }); break;
@@ -90,7 +91,7 @@ export function vehicleParts(kind, color, L, W, id = 0, model = 0) {
             addMotorcycle(P, carColor, model, ['#23262b', '#2b4a73', '#5a2a2a', '#3d4a35'][id % 4], ['#202020', '#e8e8e8', '#c0392b'][(id >> 2) % 3]);
             break;
         case 8: addTractor(P, L, W, id); break;
-        case 9: addCart(P, L, W, id); break;
+        case 9: addCart(P, L, W, id, color >= 8); break;
         default: addCar(P, L, W, carColor, 0);
     }
     // Lamp anchor points (vans, trucks, buses, two-wheelers...) become lenses of the shared lamp mesh.

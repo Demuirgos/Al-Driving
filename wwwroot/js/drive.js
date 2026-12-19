@@ -19,6 +19,7 @@ import { skyAt, applyDaylight, buildNightSky } from './drive/daylight.js';
 import { updateDamage, resetDamage, updateBeams, initBeams, resetBeams } from './drive/damage.js';
 import { initParkingTarget, updateParkingTarget, resetParkingTarget } from './drive/parking.js';
 import { initRail, updateRail } from './drive/rail.js';
+import { updateRoadside } from './drive/roadside.js';
 import { G, ZONE, ST, FEATURE, initWorld, cellInfo, isTunnel } from './drive/worlddata.js';
 import { initStreamer, streamTick, allLights, placeName, disposeRegions } from './drive/stream.js';
 import { setLight, resetLamps, updateLampLights } from './drive/streets.js';
@@ -536,7 +537,11 @@ function render(plan, t, dt) {
     updatePeds(f.ped, dt, frameNo);
 
     // Player: front wheels follow the steering; the body sits on the slope.
-    const pz = f.p[8] ?? 0, ppitch = f.p[9] ?? 0;
+    // Over a speed bump the body rises and pitches on its springs (Simulation.RideBumps): not smoothed like the slope.
+    const heave = f.p[36] ?? 0, jolt = f.p[37] ?? 0;
+    const pz = (f.p[8] ?? 0) + heave, ppitch = (f.p[9] ?? 0) + jolt;
+    if (S.player.pitch !== undefined) S.player.pitch += jolt - (S.player.jolt ?? 0);
+    S.player.jolt = jolt;
     // The body pitches and rolls on its springs (seen from outside; from the seat the horizon does the moving).
     const inSeat = CAMERA_MODES[S.camMode] === 'cockpit';
     S.pAcc = [f.p[11], f.p[12]];
@@ -631,6 +636,7 @@ function updateRoute(r) {
             const [ax, az] = pts[k - 1], [bx, bz] = pts[k];
             const L = Math.hypot(bx - ax, bz - az), m = Math.floor(L / 6);
             for (let q = 1; q < m; q++) fine.push([ax + (bx - ax) * q / m, az + (bz - az) * q / m]);
+    updateRoadside(plan.rs, t);
         }
         fine.push(pts[k]);
     }

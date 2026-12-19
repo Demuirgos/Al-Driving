@@ -12,6 +12,7 @@ import { registerParked, unregisterParked, buildStreetTrees, buildMinaret } from
 import { buildMarkings, buildKerbs, buildParks, buildParksLod, buildStreetFurniture, buildSigns } from './streets.js';
 import { buildLots, buildLotsLod } from './parking.js';
 import { buildStructures } from './structures.js';
+import { buildRoadside } from './roadside.js';
 import { bendGroup } from './warp.js';
 
 const FULL_EDGE = 16, LOD_EDGE = 36;   // longest straight edge left when the world is bent, metres
@@ -57,6 +58,7 @@ function* fullJob(job) {
     buildKerbs(R);
     yield;
     buildParks(R); buildStreetFurniture(R);
+    buildRoadside(R);
     buildLots(R);
     job.lights = buildSigns(R);
     yield;

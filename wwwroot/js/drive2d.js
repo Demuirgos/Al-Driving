@@ -4,7 +4,7 @@
 
 import { readFrame } from './drive/frame.js';
 import { initTouch, disposeTouch, touchAxes, touchHold, minimapSlot } from './drive/touch.js';
-import { G, ST, FEATURE, initWorld, RegionFetcher, regionOf, cellInfo, approachControl, isTunnel, runsThrough } from './drive/worlddata.js';
+import { G, ST, FEATURE, initWorld, RegionFetcher, regionOf, cellInfo, approachControl, isTunnel, runsThrough, TOLL, tollLaneLat, tollHalfAt } from './drive/worlddata.js';
 import { actionForCode } from './drive/keybindings.js';
 import { drawRouteOverview, overviewKey } from './drive/overview.js';
 
@@ -212,6 +212,7 @@ function draw(f, t) {
     if (f.pk?.length >= 6 && f.pk[0] > 0) drawParkTarget(ctx, f.pk, t); else if (f.d.length) drawDestination(ctx, f.d, t);
     drawSigns(ctx, regions, f, near, cam.a);
     if (f.rw?.length >= 9) drawRail(ctx, f.rw, t);
+    drawRoadside(ctx, near, f.rs);
 
     // Pedestrians
     for (let i = 0; i < f.ped.length; i += 10) {
@@ -474,6 +475,58 @@ function drawRoads(ctx, near) {
                 ctx.restore();
             }
         }
+    }
+}
+
+/** Speed bumps, speed cameras (and a camera's flash), toll plazas with their islands and barriers (see drive/roadside.js for rs). */
+function drawRoadside(ctx, near, rs) {
+    for (const e of G.E.values()) {
+        if (e.bump < 0 && e.cam < 0 && e.toll < 0 || !near((e.ax + e.bx) / 2, (e.ay + e.by) / 2, 50)) continue;
+        const P = (s, l) => [e.ax + e.dx * s + e.rx * l, e.ay + e.dy * s + e.ry * l];
+        const quad = (s0, s1, l0, l1, color) => {
+            ctx.fillStyle = color; ctx.beginPath();
+            [[s0, l0], [s1, l0], [s1, l1], [s0, l1]].forEach(([s, l], k) => ctx[k ? 'lineTo' : 'moveTo'](...P(s, l)));
+            ctx.closePath(); ctx.fill();
+        };
+        if (e.toll >= 0) {
+            // The carriageway widens to the booths...
+            ctx.fillStyle = '#41454c'; ctx.beginPath();
+            const ss = []; for (let s = e.toll - TOLL.taper; s <= e.toll + TOLL.taper + 0.01; s += 2) ss.push(s);
+            ss.forEach((s, k) => ctx[k ? 'lineTo' : 'moveTo'](...P(s, tollHalfAt(e, s))));
+            for (let k = ss.length - 1; k >= 0; k--) ctx.lineTo(...P(ss[k], -tollHalfAt(e, ss[k])));
+            ctx.closePath(); ctx.fill();
+            // ...where islands carry the booths, and a canopy spans the lot.
+            for (const dir of [1, -1])
+                for (let k = 0; k < TOLL.lanes; k++) {
+                    const inner = tollLaneLat(k) - TOLL.laneW / 2;
+                    quad(e.toll - TOLL.islandHalf, e.toll + TOLL.islandHalf, dir * (inner - TOLL.islandW), dir * inner, '#cfcac0');
+                    quad(e.toll - dir * 2.8, e.toll + dir * 0.4, dir * (inner - TOLL.islandW + 0.2), dir * (inner - 0.2), '#f4f4f4');
+                    quad(e.toll - dir * (TOLL.islandHalf + 0.6), e.toll - dir * TOLL.islandHalf, dir * (inner - TOLL.islandW), dir * inner, k === 0 ? '#f08a00' : '#1faa3a');
+                }
+            ctx.globalAlpha = 0.18; quad(e.toll - 5.5, e.toll + 5.5, -TOLL.half - 0.5, TOLL.half + 0.5, '#e8edf2'); ctx.globalAlpha = 1;
+        }
+        if (e.bump >= 0)
+            for (let l = -e.half, k = 0; l < e.half - 0.01; l += 0.6, k++) quad(e.bump - 1.4, e.bump + 1.4, l, Math.min(e.half, l + 0.6), k % 2 ? '#26282b' : '#e9b80c');
+        if (e.cam >= 0) {
+            const sgn = e.camFrom === e.A ? 1 : -1, [x, y] = P(e.cam, sgn * (e.half + (e.zone === 3 ? 2.6 : 1.6)));
+            ctx.fillStyle = '#d9dcdf'; ctx.fillRect(x - 0.45, y - 0.45, 0.9, 0.9);
+            ctx.fillStyle = '#1b1f24'; ctx.beginPath(); ctx.arc(x, y, 0.22, 0, Math.PI * 2); ctx.fill();
+        }
+    }
+    if (!rs || rs.length < 8) return;
+    if (rs[0] >= 0 && rs[0] < 0.3) {
+        ctx.fillStyle = `rgba(255,255,255,${0.9 * (1 - rs[0] / 0.3)})`;
+        ctx.beginPath(); ctx.arc(rs[1], rs[2], 1 + rs[0] * 20, 0, Math.PI * 2); ctx.fill();
+    }
+    if (rs[3] === 1) { ctx.fillStyle = '#2a2e33'; ctx.beginPath(); ctx.arc(rs[4], rs[5], 0.35, 0, Math.PI * 2); ctx.fill(); }
+    // The barrier arms: across the lane while down, swung back along the island while up.
+    for (let k = 0; k < rs[7]; k++) {
+        const i = 8 + k * 5, x = rs[i], y = rs[i + 1], a = rs[i + 2], w = rs[i + 3], open = rs[i + 4];
+        if (open < 0) continue;
+        const hx = x + Math.sin(a) * w / 2, hy = y - Math.cos(a) * w / 2, reach = w * (1 - open * 0.85);
+        ctx.strokeStyle = '#d0322b'; ctx.lineWidth = 0.18; ctx.setLineDash([0.4, 0.3]);
+        ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx - Math.sin(a) * reach, hy + Math.cos(a) * reach); ctx.stroke();
+        ctx.setLineDash([]);
     }
 }
 
@@ -784,7 +837,7 @@ function drawVehicle(ctx, x, y, ang, kind, color, len, wid, flags, t, isPlayer, 
     if (kind === 2) body = '#fbfbfb';
     if (kind === 3) body = '#d97b29';
     if (kind === 4) body = '#e8b923';
-    if (kind === 5) body = TAXI_COLORS[(G.taxiColor ?? 0) % TAXI_COLORS.length];
+    if (kind === 5) body = color >= 4 ? '#e6dbc0' : TAXI_COLORS[(G.taxiColor ?? 0) % TAXI_COLORS.length];   // colour 4: a grand taxi
     if (kind === 7) body = '#eeeeec';
     if (kind === 11) body = '#f4f5f6';
     if (isPlayer) body = '#ffffff';

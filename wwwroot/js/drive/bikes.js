@@ -298,10 +298,11 @@ function fenderWide(P, x, r, gap, z, w, angles, color) {
     P.raw('paint', { pos, nor, idx }, color);
 }
 
-/** A donkey pulling a two-wheeled wooden cart, the driver sitting at the front of it. */
-export function addCart(P, L, W, id) {
-    const coat = ['#7d7468', '#8a7a64', '#5f5a55'][id % 3], pale = '#d5c9b5', wood = '#8a6440', hoof = '#2b2522', dx = L / 2 - 0.85;
+/** A donkey (or a horse) pulling a two-wheeled wooden cart, the driver sitting at the front of it. */
+export function addCart(P, L, W, id, horse = false) {
+    const coat = horse ? ['#5b3a22', '#2f2520', '#9a958c'][id % 3] : ['#7d7468', '#8a7a64', '#5f5a55'][id % 3], pale = horse ? shade(coat, 0.12) : '#d5c9b5', wood = '#8a6440', hoof = '#2b2522', dx = L / 2 - 0.85;
     // Donkey: barrel, rump and shoulder in one; jointed legs; a pale muzzle and belly.
+    const animal = P.groups.cloth.count;
     P.add('cloth', pod([[dx - 0.56, 0.92, 1.08, 0.06], [dx - 0.46, 0.74, 1.17, 0.2], [dx - 0.1, 0.68, 1.13, 0.235], [dx + 0.28, 0.7, 1.15, 0.2], [dx + 0.46, 0.84, 1.14, 0.11]], { n: 2.3, M: 16 }), I, coat);
     P.add('cloth', pod([[dx - 0.3, 0.655, 0.8, 0.1], [dx, 0.645, 0.8, 0.14], [dx + 0.25, 0.675, 0.8, 0.1]], { n: 2.2, N: 6, M: 10 }), I, pale);
     for (const [ox, oz, f, st] of [[0.32, 0.12, 1, 0.07], [0.3, -0.12, 1, -0.06], [-0.38, 0.13, -1, 0.04], [-0.4, -0.13, -1, -0.08]]) {
@@ -324,6 +325,11 @@ export function addCart(P, L, W, id) {
     P.tube('cloth', [[dx - 0.54, 1.04, 0], [dx - 0.62, 0.9, 0], [dx - 0.63, 0.62, 0]], 0.018, shade(coat, -0.12), 8, 5); P.ball('cloth', [dx - 0.63, 0.56, 0], 0.035, '#2e2620', 0.8, 2, 0.8);
     P.add('cloth', pod([[dx - 0.2, 0.9, 1.165, 0.244], [dx + 0.02, 0.9, 1.175, 0.25], [dx + 0.2, 0.9, 1.175, 0.232]], { n: 2.3, M: 16, N: 6 }), I, '#b03a2e');   // saddle cloth
     P.add('cloth', pod([[dx - 0.04, 0.88, 1.2, 0.252], [dx + 0.03, 0.88, 1.2, 0.254]], { n: 2.3, M: 16, N: 2 }), I, '#e0b040');
+    if (horse) {
+        // A horse is the same animal, a size up: longer, taller and a little broader, standing on the same hooves.
+        const p = P.groups.cloth.p;
+        for (let k = animal * 3; k < p.length; k += 3) { p[k] = dx + (p[k] - dx) * 1.22; p[k + 1] *= 1.3; p[k + 2] *= 1.12; }
+    }
     // Shafts and the planked box.
     const cx = -L / 2 + 1.05, bz = W / 2 - 0.16;
     for (const s of [-1, 1]) {

@@ -12,7 +12,8 @@ import { toPlan } from './warp.js';
 import { palmTree, oliveTree, pineTree, eucalyptusTree, cypressTree, plantFar, bush, pricklyPear, tuft, treeMaterial } from './plants.js';
 import { house, houseKit, addHouses, ruralStyle, turnOf, turned } from './buildings.js';
 import {
-    G, ZONE, ST, FEATURE, PORTAL_S, cellInfo, cellZone, urbanAt, placeAt, WARD, incident, edgeAt, edgeZ, halfAt, hasNarrow, baseZ, roadInfo, surfaceInfo, runsThrough, isTunnel, approachControl
+    G, ZONE, ST, FEATURE, PORTAL_S, cellInfo, cellZone, urbanAt, placeAt, WARD, incident, edgeAt, edgeZ, halfAt, hasNarrow, baseZ, roadInfo, surfaceInfo, runsThrough, isTunnel, approachControl,
+    TOLL, tollHalfAt
 } from './worlddata.js';
 
 export { ZONE, roadInfo, edgeZ, halfAt };
@@ -23,6 +24,7 @@ const bendR = n => n.br || BEND_R;   // a bend of a grown town has its own
 
 /** The drawn carriageway narrows over two metres into a single-lane section. */
 function visHalf(e, s) {
+    if (e.toll >= 0) return tollHalfAt(e, s);
     if (!hasNarrow(e) || e.works) return e.half;
     if (s >= e.n0 && s <= e.n1) return G.narrowHalf;
     const d = s < e.n0 ? e.n0 - s : s - e.n1;
@@ -502,10 +504,15 @@ function countryMarkings(b, e, s0, s1) {
     const white = PALETTE.paint;
     const a = s0 + 0.8, z = s1 - 0.8;
     if (e.zone === ZONE.motorway) {
-        for (const sgn of [-1, 1]) {
-            dashes(b, e, a, z, sgn * 4.1, 0.15, 4, 10, white);                     // lane divider
-            strip(b, e, a, z, sgn * 0.75 - 0.1, sgn * 0.75 + 0.1, 0.035, white, { step: 8 });   // next to the barrier
-            strip(b, e, a, z, sgn * 7.6 - 0.12, sgn * 7.6 + 0.12, 0.035, white, { step: 8 });   // hard shoulder line
+        // A toll plaza paints its own lines between the tapers (roadside.js).
+        const runs = e.toll >= 0 ? [[a, Math.min(z, e.toll - TOLL.taper)], [Math.max(a, e.toll + TOLL.taper), z]] : [[a, z]];
+        for (const [p, q] of runs) {
+            if (q - p < 1) continue;
+            for (const sgn of [-1, 1]) {
+                dashes(b, e, p, q, sgn * 4.1, 0.15, 4, 10, white);                     // lane divider
+                strip(b, e, p, q, sgn * 0.75 - 0.1, sgn * 0.75 + 0.1, 0.035, white, { step: 8 });   // next to the barrier
+                strip(b, e, p, q, sgn * 7.6 - 0.12, sgn * 7.6 + 0.12, 0.035, white, { step: 8 });   // hard shoulder line
+            }
         }
         return;
     }
@@ -574,16 +581,18 @@ function roadWorks(e, stone, metal) {
 /** Barrier, guardrails and the parapets of single-lane passages. */
 function barriers(e, s0, s1, stone, metal) {
     const post = (x, y, z, h) => metal.box(x, z + h / 2, y, 0.12, h, 0.12, '#8c9197');
+    // l: the rail's offset from the centreline, or a function of s (round a toll plaza).
     const railAt = (sa, sb, l) => {
-        const P = (s, yy) => [e.ax + e.dx * s + e.rx * l, edgeZ(e, s) + yy, e.ay + e.dy * s + e.ry * l];
-        const nrm = [e.rx * Math.sign(l), 0, e.ry * Math.sign(l)];
-        const ss = stations(e, sa, sb, 8);
+        const L = typeof l === 'function' ? l : () => l;
+        const P = (s, yy) => [e.ax + e.dx * s + e.rx * L(s), edgeZ(e, s) + yy, e.ay + e.dy * s + e.ry * L(s)];
+        const nrm = [e.rx * Math.sign(L(sa)), 0, e.ry * Math.sign(L(sa))];
+        const ss = stations(e, sa, sb, typeof l === 'function' ? 3 : 8);
         for (let k = 0; k + 1 < ss.length; k++) {
             const a = ss[k], b = ss[k + 1];
             metal.quad(P(a, 0.55), P(b, 0.55), P(b, 0.87), P(a, 0.87), nrm, '#c3c8cd');
             metal.quad(P(a, 0.55), P(b, 0.55), P(b, 0.87), P(a, 0.87), nrm.map(v => -v), '#9aa0a6');
         }
-        for (let s = sa; s <= sb + 0.01; s += 4) post(e.ax + e.dx * s + e.rx * l, e.ay + e.dy * s + e.ry * l, edgeZ(e, s), 0.85);
+        for (let s = sa; s <= sb + 0.01; s += 4) post(e.ax + e.dx * s + e.rx * L(s), e.ay + e.dy * s + e.ry * L(s), edgeZ(e, s), 0.85);
     };
     if (e.zone === ZONE.motorway) {
         // Concrete median and guardrails on both sides.
@@ -593,7 +602,7 @@ function barriers(e, s0, s1, stone, metal) {
             stone.box(x, z + 0.42, y, sb - s, 0.84, 0.5, '#c9c6bf', -Math.atan2(e.dy, e.dx));
             stone.box(x, z + 0.12, y, sb - s, 0.24, 0.8, '#bdb9b1', -Math.atan2(e.dy, e.dx));
         }
-        for (const sgn of [-1, 1]) railAt(s0 + 1, s1 - 1, sgn * (e.half + 0.5));
+        for (const sgn of [-1, 1]) railAt(s0 + 1, s1 - 1, e.toll >= 0 ? s => sgn * (visHalf(e, s) + 0.5) : sgn * (e.half + 0.5));
         return;
     }
     if (hasNarrow(e) && !e.works) {
