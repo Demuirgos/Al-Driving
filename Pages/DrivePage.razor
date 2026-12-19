@@ -442,34 +442,39 @@
                 var finished = _sim.Finished;
                 var verdict = _sim.Verdict;
                 var passed = verdict.Passed;
-                <div class="report-head @(passed ? "pass" : "fail")">
-                    <div class="score-ring" style="--p:@verdict.Score">
+                <header class="report-head @(passed ? "pass" : "fail")">
+                    <div class="score-ring" style="--p:@verdict.Score" role="img" aria-label="@Localization.Format("Score {0} out of 100", verdict.Score)">
                         <span>@verdict.Score</span>
                     </div>
-                    <div>
+                    <div class="report-head-text">
                         <h1>@(passed ? T("Passed") : finished ? T("Not passed") : T("Drive ended early"))</h1>
                         <p class="lead">
                             @if (!finished) { @(T("You didn't reach the destination.") + " ") }
-                            @Localization.Format("{0} eliminatory · {1} serious · {2} minor faults · {3} good decisions — {4} m in {5}.",
-                                Count(Severity.Eliminatory), Count(Severity.Serious), Count(Severity.Minor),
-                                Count(Severity.Pass), _sim.DistanceDriven.ToString("0"), FormatTime(_sim.Time))
-                        </p>
-                        <p class="muted small">
-                            @T("To pass: reach the destination with no eliminatory fault, no line of the grid with two serious faults, and a score of at least 70.")
-                            @Localization.Format("Minor faults cost nothing up to one per 1.5 km driven: {0} here.", verdict.MinorAllowance)
-                            @Localization.Format("City seed {0} · {1}, {2}, from {3} · weather: {4}.",
-                                _sim.Config.Seed, T(Simulation.DayNames[_sim.StartDay]),
-                                T(_sim.Season.ToString().ToLowerInvariant()), ClockText(_sim.StartHour),
-                                T(Simulation.WeatherLabel((WeatherKind)_sim.Config.Weather)))
+                            @Localization.Format("{0} m in {1}.", _sim.DistanceDriven.ToString("0"), FormatTime(_sim.Time))
                         </p>
                         @if (finished && !passed)
                         {
-                            <ul class="verdict-reasons small">
+                            <ul class="verdict-reasons">
                                 @foreach (var why in VerdictReasons(verdict)) { <li>@why</li> }
                             </ul>
                         }
+                        <details class="report-rules small">
+                            <summary>@T("How this drive was judged")</summary>
+                            <p>
+                                @T("To pass: reach the destination with no eliminatory fault, no line of the grid with two serious faults, and a score of at least 70.")
+                                @Localization.Format("Minor faults cost nothing up to one per 1.5 km driven: {0} here.", verdict.MinorAllowance)
+                            </p>
+                            <p class="muted">
+                                @Localization.Format("City seed {0} · {1}, {2}, from {3} · weather: {4}.",
+                                    _sim.Config.Seed, T(Simulation.DayNames[_sim.StartDay]),
+                                    T(_sim.Season.ToString().ToLowerInvariant()), ClockText(_sim.StartHour),
+                                    T(Simulation.WeatherLabel((WeatherKind)_sim.Config.Weather)))
+                            </p>
+                        </details>
                     </div>
-                </div>
+                </header>
+
+                @Tally
 
                 <section class="debrief-next-step" aria-label="@T("Recommended next step")">
                     <div class="eyebrow">@T("Next best step")</div>
@@ -499,6 +504,32 @@
                     }
                 </section>
 
+                <section class="report-review @(_replayBytes is null ? "no-replay" : "")" id="report-remarks" tabindex="-1">
+                    @if (_replayBytes is not null)
+                    {
+                        <div class="report-replay" id="report-replay">
+                            <ReplayPanel @ref="_replayPanel" Bytes="_replayBytes" Marks="ReplayMarks" Hint="Pick a remark to watch the moment it happened." />
+                        </div>
+                    }
+                    <div class="report-remarks">
+                        <div class="remarks-head">
+                            <h2>@T("Remarks")</h2>
+                            @RemarkChips
+                        </div>
+                        <div class="timeline">
+                            @foreach (var e in _sim.Events.Where(ShowsRemark)) { @TimelineItem(e) }
+                            @if (_sim.Events.Count == 0)
+                            {
+                                <p class="muted">@T("Nothing was recorded — did you move?")</p>
+                            }
+                            else if (!_sim.Events.Any(ShowsRemark))
+                            {
+                                <p class="muted">@T(_remarkFilter == RemarkFilter.Good ? "No good decisions were noted on this drive." : "No faults: nothing to correct on this drive.")</p>
+                            }
+                        </div>
+                    </div>
+                </section>
+
                 <h2>@T("Examiner's grid")</h2>
                 <div class="grid-competence">
                     @foreach (var c in verdict.Grid)
@@ -514,7 +545,7 @@
                                     @if (c.Passes > 0) { <span class="pill pill-ok">✓ @c.Passes</span> }
                                     @foreach (var t in c.Faults.GroupBy(e => e.Title.Split('(')[0].Trim()).Take(4))
                                     {
-                                        <span class="pill @(t.Max(e => e.Severity) >= Severity.Serious ? "pill-danger" : "pill-warn")">@t.Key@(t.Count() > 1 ? $" ×{t.Count()}" : "")</span>
+                                        <span class="pill @(t.Max(e => e.Severity) >= Severity.Serious ? "pill-danger" : "pill-warn")">@T(t.Key)@(t.Count() > 1 ? $" ×{t.Count()}" : "")</span>
                                     }
                                 }
                             </div>
@@ -522,53 +553,12 @@
                     }
                 </div>
 
-                <h2>@T("Driving data")</h2>
-                <div class="stats-grid">
-                    @{ var st = _sim.Stats; }
-                    <div class="stat"><div class="stat-v">@(st.MovingTime > 0 ? (_sim.DistanceDriven / st.MovingTime * 3.6).ToString("0") : "0") km/h</div><div class="stat-k">@Localization.Format("average speed (moving) · top {0}", st.MaxKmh.ToString("0"))</div></div>
-                    <div class="stat @(st.OverLimitShare > 0.05 ? "bad" : "")"><div class="stat-v">@((st.OverLimitShare * 100).ToString("0"))%</div><div class="stat-k">@T("of driving time above the limit")</div></div>
-                    <div class="stat @(st.Turns > 0 && st.TurnsSignalled < st.Turns ? "bad" : "")"><div class="stat-v">@st.TurnsSignalled / @st.Turns</div><div class="stat-k">@Localization.Format("turns signalled · {0} late · {1} misleading", st.SignalsLate, st.SignalsWrong)</div></div>
-                    <div class="stat @(st.ObservationJudged && st.JunctionsObserved < st.Junctions ? "bad" : "")"><div class="stat-v">@(st.ObservationJudged ? $"{st.JunctionsObserved} / {st.Junctions}" : "—")</div><div class="stat-k">@T("give-way junctions with a head check")@(st.ObservationJudged ? "" : T(" (driver's seat view only)"))</div></div>
-                    <div class="stat"><div class="stat-v">@(st.ObservationJudged ? $"{st.LaneChangesChecked} / {st.LaneChanges}" : $"{st.LaneChanges}")</div><div class="stat-k">@T("lane changes")@(st.ObservationJudged ? T(" with a blind-spot check") : "")</div></div>
-                    <div class="stat @(st.HarshBrakes > 2 ? "bad" : "")"><div class="stat-v">@st.HarshBrakes</div><div class="stat-k">@Localization.Format("harsh stops · hardest {0} m/s²", st.MaxBrake.ToString("0.0"))</div></div>
-                    <div class="stat @(st.MaxLatAcc > 5 ? "bad" : "")"><div class="stat-v">@((st.MaxLatAcc / 9.81).ToString("0.00")) g</div><div class="stat-k">@Localization.Format("hardest cornering · {0} turns too fast", st.HardCorners)</div></div>
-                    <div class="stat @(st.MinTimeGap < 1 ? "bad" : "")"><div class="stat-v">@(st.MinTimeGap < 99 ? st.MinTimeGap.ToString("0.0") + " s" : "—")</div><div class="stat-k">@T("shortest time gap to the car in front")</div></div>
-                    <div class="stat @(st.LaneRms > 0.5 ? "bad" : "")"><div class="stat-v">@(st.LatSamples > 0 ? (st.LaneRms * 100).ToString("0") + " cm" : "—")</div><div class="stat-k">@T("average drift from the lane centre")</div></div>
-                    <div class="stat"><div class="stat-v">@st.Overtakes</div><div class="stat-k">@T("vehicles overtaken")</div></div>
-                    @{ var ex = _sim.Exam; }
-                    <div class="stat @(st.ObservationJudged && ex.MirrorChecksDone < ex.MirrorChecksDue ? "bad" : "")"><div class="stat-v">@(st.ObservationJudged ? $"{ex.MirrorChecksDone} / {ex.MirrorChecksDue}" : "—")</div><div class="stat-k">@Localization.Format("mirror checks when they were needed · {0} glances", ex.GlancesInterior + ex.GlancesLeft + ex.GlancesRight)</div></div>
-                    <div class="stat @(ex.SlowReactions > 0 ? "bad" : "")"><div class="stat-v">@(ex.Hazards - ex.Anticipated > 0 ? ex.ReactionMean.ToString("0.0") + " s" : "—")</div><div class="stat-k">@Localization.Format("average reaction to hazards · {0} hazards, {1} anticipated, slowest {2} s", ex.Hazards, ex.Anticipated, ex.ReactionWorst.ToString("0.0"))</div></div>
-                    @if (ex.HillStarts > 0)
-                    {
-                        <div class="stat @(ex.CleanHillStarts < ex.HillStarts ? "bad" : "")"><div class="stat-v">@ex.CleanHillStarts / @ex.HillStarts</div><div class="stat-k">@T("hill starts without rolling back or stalling")</div></div>
-                    }
-                    @if (ex.TasksGiven > 0)
-                    {
-                        <div class="stat @(ex.TasksDone < ex.TasksGiven ? "bad" : "")"><div class="stat-v">@ex.TasksDone / @ex.TasksGiven</div><div class="stat-k">@T("examiner's manoeuvres done well")</div></div>
-                    }
-                    @if (ex.EmergencyReaction >= 0)
-                    {
-                        <div class="stat"><div class="stat-v">@ex.EmergencyReaction.ToString("0.00") s</div><div class="stat-k">@Localization.Format("emergency stop: reaction · stopped in {0} m", ex.EmergencyDistance.ToString("0.0"))</div></div>
-                    }
-                    @if (ex.IndependentDistance > 0)
-                    {
-                        <div class="stat"><div class="stat-v">@ex.IndependentDistance.ToString("0") m</div><div class="stat-k">@Localization.Format("independent driving · {0} turns off the route", ex.WrongTurns)</div></div>
-                    }
-                </div>
-
-                @if (_replayBytes is not null)
-                {
-                    <h2>@T("Replay")</h2>
-                    <ReplayPanel @ref="_replayPanel" Bytes="_replayBytes" Marks="ReplayMarks" />
-                }
-                @ShareBar
-
                 <h2>@T("By lesson")</h2>
                 <div class="lesson-breakdown">
                     @foreach (var g in ByLesson())
                     {
                         var lesson = Lessons.Get(g.Lesson);
-                        <a class="breakdown-card" href="lessons/@g.Lesson">
+                        <a class="breakdown-card @(g.Faults > 0 ? "has-faults" : "")" href="lessons/@g.Lesson">
                             <div class="row gap"><span class="lesson-emoji">@lesson?.Emoji</span><strong>@T(lesson?.Title ?? "")</strong></div>
                             <div class="row gap small">
                                 <span class="pill pill-ok">✓ @g.Passes</span>
@@ -579,33 +569,31 @@
                     }
                 </div>
 
-                <h2>@T("Timeline")</h2>
-                <div class="timeline">
-                    @foreach (var e in _sim.Events)
+                var stats = DriveStats();
+                var flagged = stats.Where(s => s.Bad).ToList();
+                <section class="report-data">
+                    <h2>@T("Driving data")</h2>
+                    @if (flagged.Count > 0)
                     {
-                        <div class="tl-item sev-@e.Severity.ToString().ToLowerInvariant() tl-seek" @onclick="() => ReplaySeek(e.Time)">
-                            <div class="tl-time">@FormatTime(e.Time)</div>
-                            <div class="tl-body">
-                                <div class="tl-title">@SeverityIcon(e.Severity) @T(e.Title) <span class="pill small">@T(SeverityLabel(e.Severity))</span></div>
-                                <div class="tl-detail">@T(e.Detail)</div>
-                                @if (Simulation.ArticleFor(e.Code) is { } la)
-                                {
-                                    <div class="tl-law small muted">📖 Décret 2-10-420, @la</div>
-                                }
-                                @if (e.Severity >= Severity.Minor && Lessons.Get(e.LessonId) is { } l)
-                                {
-                                    <a class="small" href="lessons/@l.Id">📘 @l.Title</a>
-                                }
-                            </div>
-                        </div>
+                        <p class="muted small">@T("Worth working on:")</p>
+                        <div class="stats-grid">@foreach (var s in flagged) { @StatTile(s) }</div>
                     }
-                    @if (_sim.Events.Count == 0) { <p class="muted">@T("Nothing was recorded — did you move?")</p> }
-                </div>
+                    else
+                    {
+                        <p class="muted small">@T("Nothing stood out: every measurement was in a safe range.")</p>
+                    }
+                    <details class="report-more">
+                        <summary>@Localization.Format(flagged.Count > 0 ? "Other measurements ({0})" : "All measurements ({0})", stats.Count - flagged.Count)</summary>
+                        <div class="stats-grid">@foreach (var s in stats.Where(s => !s.Bad)) { @StatTile(s) }</div>
+                    </details>
+                </section>
 
-                <div class="row gap report-actions">
-                    <button class="btn btn-primary btn-lg" @onclick="() => Restart(newCity: true)">@T("Drive again in a new city")</button>
-                    <button class="btn btn-ghost btn-lg" @onclick="() => Restart(newCity: false)">@T("Retry the same city")</button>
-                    <button class="btn btn-ghost btn-lg" @onclick="() => _phase = Phase.Setup">@T("Change settings")</button>
+                @ShareBar
+
+                <div class="report-dock">
+                    <button class="btn btn-primary" @onclick="() => Restart(newCity: true)">@T("Drive again in a new city")</button>
+                    <button class="btn btn-ghost" @onclick="() => Restart(newCity: false)">@T("Retry the same city")</button>
+                    <button class="btn btn-ghost" @onclick="() => _phase = Phase.Setup">@T("Change settings")</button>
                 </div>
             }
         </div>
@@ -841,6 +829,8 @@
         _phase = Phase.Report;
         _replayBytes = _sim.ReplayBytes();
         _shareNote = null;
+        _selectedEvent = null;
+        _remarkFilter = _sim.Events.Any(e => e.Severity >= Severity.Minor) ? RemarkFilter.Faults : RemarkFilter.All;
         try { _canShareFiles = await JS.InvokeAsync<bool>("elDrivingFiles.canShareFiles"); } catch (JSException) { _canShareFiles = false; }
         if (_sim.Drill is { } drill)
         {
@@ -868,9 +858,13 @@
         StateHasChanged();
     }
 
-    private async Task ReplaySeek(double t)
+    /// <summary>Shows a remark's moment on the replay, and brings the replay into view if the list had scrolled it away.</summary>
+    private async Task ReplaySeek(DriveEvent e)
     {
-        if (_replayPanel is not null) await _replayPanel.Seek(t);
+        if (_replayPanel is null) return;
+        _selectedEvent = e;
+        await _replayPanel.Seek(e.Time);
+        try { await JS.InvokeVoidAsync("elDrivingUi.showIfHidden", "report-replay"); } catch (JSException) { }
     }
 
     private IEnumerable<(double, string)> ReplayMarks => (_sim?.Events ?? new List<DriveEvent>())
@@ -969,24 +963,137 @@
         _ => "Drill stopped",
     };
 
+    /// <summary>One remark of the debrief. A click (or Enter on its clock) shows the moment on the replay.</summary>
     private RenderFragment<DriveEvent> TimelineItem => e =>
-        @<div class="tl-item sev-@e.Severity.ToString().ToLowerInvariant() tl-seek" @onclick="() => ReplaySeek(e.Time)">
-            <div class="tl-time">@FormatTime(e.Time)</div>
+        @<div class="tl-item sev-@e.Severity.ToString().ToLowerInvariant() @(_replayBytes is not null ? "tl-seek" : "") @(ReferenceEquals(e, _selectedEvent) ? "selected" : "")"
+              @onclick="() => ReplaySeek(e)">
+            @if (_replayBytes is not null)
+            {
+                <button type="button" class="tl-time" aria-label="@Localization.Format("Watch the moment at {0}", FormatTime(e.Time))">▶ @FormatTime(e.Time)</button>
+            }
+            else
+            {
+                <div class="tl-time">@FormatTime(e.Time)</div>
+            }
             <div class="tl-body">
                 <div class="tl-title">@SeverityIcon(e.Severity) @T(e.Title) <span class="pill small">@T(SeverityLabel(e.Severity))</span></div>
                 <div class="tl-detail">@T(e.Detail)</div>
-                @if (Simulation.ArticleOf(e.Code) is { } la)
+                @if (Simulation.ArticleFor(e.Code) is { } la)
                 {
                     <div class="tl-law small muted">📖 Décret 2-10-420, @la</div>
                 }
                 @if (e.Severity >= Severity.Minor && Lessons.Get(e.LessonId) is { } l)
                 {
-                    <a class="small" href="lessons/@l.Id">📘 @l.Title</a>
+                    <a class="small" href="lessons/@l.Id" @onclick:stopPropagation="true">📘 @T(l.Title)</a>
                 }
             </div>
         </div>;
 
-    /// <summary>The debrief of a practice drill: stars, then what happened on the concept, then everything else.</summary>
+    private enum RemarkFilter { Faults, Good, All, Eliminatory, Serious, Minor }
+    private RemarkFilter _remarkFilter;
+    private DriveEvent? _selectedEvent;
+
+    private bool ShowsRemark(DriveEvent e) => _remarkFilter switch
+    {
+        RemarkFilter.Faults => e.Severity >= Severity.Minor,
+        RemarkFilter.Good => e.Severity == Severity.Pass,
+        RemarkFilter.Eliminatory => e.Severity == Severity.Eliminatory,
+        RemarkFilter.Serious => e.Severity == Severity.Serious,
+        RemarkFilter.Minor => e.Severity == Severity.Minor,
+        _ => true,
+    };
+
+    private static readonly (RemarkFilter Filter, Severity Severity, string Label)[] TallyTiles =
+    [
+        (RemarkFilter.Eliminatory, Severity.Eliminatory, "eliminatory"),
+        (RemarkFilter.Serious, Severity.Serious, "serious"),
+        (RemarkFilter.Minor, Severity.Minor, "minor faults"),
+        (RemarkFilter.Good, Severity.Pass, "good decisions"),
+    ];
+
+    /// <summary>The count of each kind of remark; a tap lists just those, next to the replay.</summary>
+    private RenderFragment Tally => __builder =>
+    {
+        <div class="report-tally" role="group" aria-label="@T("Remarks by severity")">
+            @foreach (var (filter, severity, label) in TallyTiles)
+            {
+                int n = Count(severity);
+                <button type="button" class="tally tally-@severity.ToString().ToLowerInvariant() @(n == 0 ? "zero" : "") @(_remarkFilter == filter ? "active" : "")"
+                        disabled="@(n == 0)" aria-pressed="@(_remarkFilter == filter ? "true" : "false")" @onclick="() => ShowRemarks(filter)">
+                    <span class="tally-n">@n</span>
+                    <span class="tally-k">@T(label)</span>
+                </button>
+            }
+        </div>
+    };
+
+    private RenderFragment RemarkChips => __builder =>
+    {
+        int faults = _sim!.Events.Count(e => e.Severity >= Severity.Minor), good = Count(Severity.Pass);
+        <div class="row gap wrap remark-chips" role="group" aria-label="@T("Show")">
+            <button type="button" class="chip @(_remarkFilter == RemarkFilter.Faults ? "active" : "")" aria-pressed="@(_remarkFilter == RemarkFilter.Faults ? "true" : "false")" @onclick="() => _remarkFilter = RemarkFilter.Faults">@Localization.Format("Faults ({0})", faults)</button>
+            <button type="button" class="chip @(_remarkFilter == RemarkFilter.Good ? "active" : "")" aria-pressed="@(_remarkFilter == RemarkFilter.Good ? "true" : "false")" @onclick="() => _remarkFilter = RemarkFilter.Good">@Localization.Format("Good decisions ({0})", good)</button>
+            <button type="button" class="chip @(_remarkFilter == RemarkFilter.All ? "active" : "")" aria-pressed="@(_remarkFilter == RemarkFilter.All ? "true" : "false")" @onclick="() => _remarkFilter = RemarkFilter.All">@Localization.Format("All ({0})", _sim.Events.Count)</button>
+            @if (_remarkFilter is RemarkFilter.Eliminatory or RemarkFilter.Serious or RemarkFilter.Minor)
+            {
+                var only = _remarkFilter switch { RemarkFilter.Eliminatory => "Only eliminatory faults", RemarkFilter.Serious => "Only serious faults", _ => "Only minor faults" };
+                <button type="button" class="chip active" aria-label="@T("Show all faults")" @onclick="() => _remarkFilter = RemarkFilter.Faults">@T(only) ✕</button>
+            }
+        </div>
+    };
+
+    private async Task ShowRemarks(RemarkFilter filter)
+    {
+        _remarkFilter = _remarkFilter == filter ? RemarkFilter.Faults : filter;
+        try { await JS.InvokeVoidAsync("elDrivingUi.goTo", "report-remarks"); } catch (JSException) { }
+    }
+
+    private sealed record DriveStat(string Value, string Label, bool Bad);
+
+    /// <summary>The measurements of the drive, those worth working on marked.</summary>
+    private List<DriveStat> DriveStats()
+    {
+        var st = _sim!.Stats;
+        var ex = _sim.Exam;
+        var list = new List<DriveStat>
+        {
+            new((st.MovingTime > 0 ? (_sim.DistanceDriven / st.MovingTime * 3.6).ToString("0") : "0") + " km/h",
+                Localization.Format("average speed (moving) · top {0}", st.MaxKmh.ToString("0")), false),
+            new((st.OverLimitShare * 100).ToString("0") + "%", T("of driving time above the limit"), st.OverLimitShare > 0.05),
+            new($"{st.TurnsSignalled} / {st.Turns}", Localization.Format("turns signalled · {0} late · {1} misleading", st.SignalsLate, st.SignalsWrong),
+                st.Turns > 0 && st.TurnsSignalled < st.Turns),
+            new(st.ObservationJudged ? $"{st.JunctionsObserved} / {st.Junctions}" : "—",
+                T("give-way junctions with a head check") + (st.ObservationJudged ? "" : T(" (driver's seat view only)")),
+                st.ObservationJudged && st.JunctionsObserved < st.Junctions),
+            new(st.ObservationJudged ? $"{st.LaneChangesChecked} / {st.LaneChanges}" : $"{st.LaneChanges}",
+                T("lane changes") + (st.ObservationJudged ? T(" with a blind-spot check") : ""), false),
+            new($"{st.HarshBrakes}", Localization.Format("harsh stops · hardest {0} m/s²", st.MaxBrake.ToString("0.0")), st.HarshBrakes > 2),
+            new((st.MaxLatAcc / 9.81).ToString("0.00") + " g", Localization.Format("hardest cornering · {0} turns too fast", st.HardCorners), st.MaxLatAcc > 5),
+            new(st.MinTimeGap < 99 ? st.MinTimeGap.ToString("0.0") + " s" : "—", T("shortest time gap to the car in front"), st.MinTimeGap < 1),
+            new(st.LatSamples > 0 ? (st.LaneRms * 100).ToString("0") + " cm" : "—", T("average drift from the lane centre"), st.LaneRms > 0.5),
+            new($"{st.Overtakes}", T("vehicles overtaken"), false),
+            new(st.ObservationJudged ? $"{ex.MirrorChecksDone} / {ex.MirrorChecksDue}" : "—",
+                Localization.Format("mirror checks when they were needed · {0} glances", ex.GlancesInterior + ex.GlancesLeft + ex.GlancesRight),
+                st.ObservationJudged && ex.MirrorChecksDone < ex.MirrorChecksDue),
+            new(ex.Hazards - ex.Anticipated > 0 ? ex.ReactionMean.ToString("0.0") + " s" : "—",
+                Localization.Format("average reaction to hazards · {0} hazards, {1} anticipated, slowest {2} s", ex.Hazards, ex.Anticipated, ex.ReactionWorst.ToString("0.0")),
+                ex.SlowReactions > 0),
+        };
+        if (ex.HillStarts > 0)
+            list.Add(new($"{ex.CleanHillStarts} / {ex.HillStarts}", T("hill starts without rolling back or stalling"), ex.CleanHillStarts < ex.HillStarts));
+        if (ex.TasksGiven > 0)
+            list.Add(new($"{ex.TasksDone} / {ex.TasksGiven}", T("examiner's manoeuvres done well"), ex.TasksDone < ex.TasksGiven));
+        if (ex.EmergencyReaction >= 0)
+            list.Add(new(ex.EmergencyReaction.ToString("0.00") + " s", Localization.Format("emergency stop: reaction · stopped in {0} m", ex.EmergencyDistance.ToString("0.0")), false));
+        if (ex.IndependentDistance > 0)
+            list.Add(new(ex.IndependentDistance.ToString("0") + " m", Localization.Format("independent driving · {0} turns off the route", ex.WrongTurns), false));
+        return list;
+    }
+
+    private RenderFragment<DriveStat> StatTile => s =>
+        @<div class="stat @(s.Bad ? "bad" : "")"><div class="stat-v">@s.Value</div><div class="stat-k">@s.Label</div></div>;
+
+    /// <summary>The debrief of a practice drill: stars, then what happened on the concept next to the replay, then everything else.</summary>
     private RenderFragment DrillReport => __builder =>
     {
         var d = _sim!.Drill!;
@@ -996,10 +1103,11 @@
         int focusFaults = focus.Count(e => e.Severity >= Severity.Minor);
         var other = _sim.Events.Where(e => e.Severity >= Severity.Minor && !d.IsFocus(e.Code)).ToList();
         var lesson = Lessons.Get(d.Lesson);
+        bool replay = _replayBytes is not null && _sim.ReplayFrames > 0;
         <div class="report drill-report">
-            <div class="report-head drill-head @(stars == 3 ? "pass" : "fail")">
+            <header class="report-head drill-head @(stars == 3 ? "pass" : "fail")">
                 <div class="drill-stars-big"><Stars Value="stars" /></div>
-                <div>
+                <div class="report-head-text">
                     <div class="eyebrow">@T("Drill debrief") · @d.Emoji @T(d.Title)</div>
                     <h1>@T(StarsHeadline(stars, done))</h1>
                     <p class="lead">
@@ -1008,33 +1116,41 @@
                         @if (d.Reps > 0) { @(Localization.Format("{0} of {1} situations · ", Math.Min(_sim.DrillDone, d.Reps), d.Reps) + " ") }
                         @T(focusFaults == 0 ? "no fault" : focusFaults == 1 ? "1 fault" : "faults") @T("on the concept") · @FormatTime(_sim.Time)
                     </p>
-                    <p class="muted small">
-                        @T("★★★ no fault on the concept · ★★ a minor fault, or the drill wasn’t finished · ★ a serious or eliminatory fault.")
-                    </p>
+                    <details class="report-rules small">
+                        <summary>@T("How the stars are given")</summary>
+                        <p>@T("★★★ no fault on the concept · ★★ a minor fault, or the drill wasn’t finished · ★ a serious or eliminatory fault.")</p>
+                    </details>
                 </div>
-            </div>
+            </header>
 
-            <h2>@T("On the concept")</h2>
-            <div class="timeline">
-                @foreach (var e in focus) { @TimelineItem(e) }
-                @if (focus.Count == 0)
+            <section class="report-review @(replay ? "" : "no-replay")" id="report-remarks" tabindex="-1">
+                @if (replay)
                 {
-                    <p class="muted">@T(_sim.Finished ? "Nothing was recorded on this concept." : "Nothing was recorded on this concept: the situations hadn’t come up yet.")</p>
+                    <div class="report-replay" id="report-replay">
+                        <ReplayPanel @ref="_replayPanel" Bytes="_replayBytes!" Marks="ReplayMarks" Hint="Pick a remark to watch the moment it happened." />
+                    </div>
                 }
-            </div>
-
-            @if (_replayBytes is not null && _sim.ReplayFrames > 0)
-            {
-                <h2>@T("Replay")</h2>
-                <ReplayPanel @ref="_replayPanel" Bytes="_replayBytes" Marks="ReplayMarks" />
-            }
-            @ShareBar
-
-            <h2>@T("Remember")</h2>
-            <div class="card">
-                <p class="drill-concept">@T(d.Concept)</p>
-                <ol class="drill-steps">@foreach (var st in d.Steps) { <li>@T(st)</li> }</ol>
-            </div>
+                <div class="report-remarks">
+                    <h2>@T("On the concept")</h2>
+                    <div class="timeline">
+                        @foreach (var e in focus) { @TimelineItem(e) }
+                        @if (focus.Count == 0)
+                        {
+                            <p class="muted">@T(_sim.Finished ? "Nothing was recorded on this concept." : "Nothing was recorded on this concept: the situations hadn’t come up yet.")</p>
+                        }
+                    </div>
+                    @if (other.Count > 0)
+                    {
+                        <details class="drill-other">
+                            <summary><h3>@Localization.Format("Other remarks ({0})", other.Count)</h3></summary>
+                            <p class="muted small">@T("Not counted for the stars, but the examiner would note them on a real test.")</p>
+                            <div class="timeline">
+                                @foreach (var e in other) { @TimelineItem(e) }
+                            </div>
+                        </details>
+                    }
+                </div>
+            </section>
 
             @if (stars < 3)
             {
@@ -1054,25 +1170,25 @@
                 </section>
             }
 
-            @if (other.Count > 0)
-            {
-                <details class="drill-other">
-                    <summary><h2>@Localization.Format("Other remarks ({0})", other.Count)</h2></summary>
-                    <p class="muted small">@T("Not counted for the stars, but the examiner would note them on a real test.")</p>
-                    <div class="timeline">
-                        @foreach (var e in other) { @TimelineItem(e) }
-                    </div>
-                </details>
-            }
+            <h2>@T("Remember")</h2>
+            <div class="card">
+                <p class="drill-concept">@T(d.Concept)</p>
+                <ol class="drill-steps">@foreach (var st in d.Steps) { <li>@T(st)</li> }</ol>
+                @if (lesson is not null)
+                {
+                    <a class="small" href="lessons/@lesson.Id">📘 @T(lesson.Title)</a>
+                }
+            </div>
 
-            <div class="row gap report-actions">
-                <button class="btn btn-primary btn-lg" @onclick="() => Restart(newCity: true)">@T("Try again")</button>
+            @ShareBar
+
+            <div class="report-dock">
+                <button class="btn btn-primary" @onclick="() => Restart(newCity: true)">@T("Try again")</button>
                 @if (NextDrill is { } nd)
                 {
-                    <a class="btn btn-ghost btn-lg" href="drive?drill=@nd.Id">@Localization.Format("Next: {0} {1}", nd.Emoji, T(nd.Title))</a>
+                    <a class="btn btn-ghost" href="drive?drill=@nd.Id">@Localization.Format("Next: {0} {1}", nd.Emoji, T(nd.Title))</a>
                 }
-                <a class="btn btn-ghost btn-lg" href="practice">@T("All drills")</a>
-                <a class="btn btn-ghost btn-lg" href="lessons/@d.Lesson">📘 @T(lesson?.Title ?? "")</a>
+                <a class="btn btn-ghost" href="practice">@T("All drills")</a>
             </div>
         </div>
     };

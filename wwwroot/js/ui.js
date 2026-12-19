@@ -20,6 +20,17 @@ window.elDrivingUi = {
         el.focus({ preventScroll: true });
     },
 
+    /** Brings an element into view only when less than half of it shows: a sticky replay beside a list stays where it is. */
+    showIfHidden(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        const shown = Math.min(r.bottom, innerHeight) - Math.max(r.top, 0);
+        if (shown >= Math.min(r.height, innerHeight) / 2) return;
+        const reduce = document.documentElement.dataset.reducedMotion === 'true';
+        el.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+    },
+
     /** Prints the page once its pictures are in: lazy ones further down would otherwise print as empty boxes. */
     async print() {
         const pending = [...document.images].filter(img => {
