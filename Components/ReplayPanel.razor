@@ -1,16 +1,21 @@
-@* The top-down replay of a drive (wwwroot/js/drive/replay.js): canvas, play/pause, scrubber and clock. Used by the debriefs and the shared-drive viewer. *@
+@* The replay of a drive (wwwroot/js/drive/replay.js): a moving diorama in 2.5D or the flat top-down map, play/pause, scrubber,
+   clock and the switch between the two views. Used by the debriefs and the shared-drive viewer. *@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 @inject LocalizationService Localization
 
 <div class="replay-panel">
-    <canvas class="replay-canvas" @ref="_canvas" aria-label="@T(Label)"></canvas>
+    @* replay3d.js appends its WebGL canvas to this box, behind the overlay canvas. *@
+    <div class="replay-view">
+        <canvas class="replay-canvas" @ref="_canvas" aria-label="@T(_view == "3d" ? "Replay of your drive in 2.5D" : Label)"></canvas>
+    </div>
     <div class="replay-controls row gap">
         <button class="btn btn-small" @onclick="Toggle">@(_playing ? T("Pause") : T("Play"))</button>
         <input type="range" class="replay-scrub" min="0" max="1000" value="@_pos" @oninput="Scrub" aria-label="@T("Replay position")" />
         <span class="muted small replay-clock">@Clock(_time)</span>
+        <button class="btn btn-small btn-ghost" @onclick="SwitchView" disabled="@(_view is null)">@(_view == "3d" ? T("Top-down") : T("2.5D"))</button>
     </div>
-    @if (Hint is not null) { <p class="muted small">@T(Hint)</p> }
+    @if (Hint is not null) { <p class="muted small">@(T(Hint) + (_view == "3d" ? " " + T("Drag across the replay to turn it.") : ""))</p> }
 </div>
 
 @code {
@@ -28,6 +33,7 @@
     private bool _playing;
     private int _pos;
     private double _time;
+    private string? _view;   // '3d' or '2d' once loaded
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -37,7 +43,14 @@
         _ref ??= DotNetObjectReference.Create(this);
         _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/drive/replay.js");
         var marks = Marks.Select(m => new { t = m.T, sev = m.Sev }).ToArray();
-        await _module.InvokeVoidAsync("load", _canvas, Bytes, _ref, marks);
+        _view = await _module.InvokeAsync<string>("load", _canvas, Bytes, _ref, marks);
+        StateHasChanged();
+    }
+
+    private async Task SwitchView()
+    {
+        if (_module is null || _view is null) return;
+        _view = await _module.InvokeAsync<string>("setView", _view == "3d" ? "2d" : "3d");
     }
 
     /// <summary>Jumps to a moment of the drive (a little before it, so the lead-up shows).</summary>

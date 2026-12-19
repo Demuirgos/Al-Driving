@@ -1,5 +1,7 @@
-// Top-down replay of a finished drive, for the debrief: the learner's car, the traffic and pedestrians around it and
-// the roads it used, from the recording Simulation.ReplayBytes() makes (one frame every 0.2 s).
+// Replay of a finished drive, for the debrief: the learner's car, the traffic and pedestrians around it and the roads it
+// used, from the recording Simulation.ReplayBytes() makes (one frame every 0.2 s). Two views: a moving diorama in 2.5D
+// (replay3d.js, WebGL behind the overlay canvas) and the flat top-down map drawn here. This module keeps the clock and
+// draws the overlay (time, speed, the time bar with the faults) over either.
 
 const VEHICLE_COLOURS = {
     0: '#9aa7b4', 1: '#c78a3b', 2: '#f2f2f2', 3: '#6b7480', 4: '#d9a520', 5: '#e6c229', 6: '#8bc3e8',
@@ -8,10 +10,14 @@ const VEHICLE_COLOURS = {
 const PED_COLOURS = ['#f4d35e', '#ff9f1c', '#a0785a'];
 const SEVERITY_COLOURS = { minor: '#f4b400', serious: '#e8590c', eliminatory: '#d62828', pass: '#2fbf71' };
 
+const VIEW_KEY = 'eldriving.replayView';
 let R = null;
 
-/** Parses the recording and starts drawing it. events: [{ t, sev }] for the marks on the time bar. */
-export function load(canvas, bytes, dotnet, events) {
+/**
+ * Parses the recording and starts drawing it. events: [{ t, sev }] for the marks on the time bar. Opens in the view
+ * the learner chose last (2.5D at first); returns the view it could open: '3d' or '2d'.
+ */
+export async function load(canvas, bytes, dotnet, events) {
     dispose();
     const f = new Float32Array(bytes.slice().buffer);
     const frames = f[0] | 0, nEdges = f[1] | 0, nNodes = f[2] | 0;
@@ -29,10 +35,46 @@ export function load(canvas, bytes, dotnet, events) {
     R = {
         canvas, ctx: canvas.getContext('2d'), dotnet, f, edges, nodes, at, events: events ?? [],
         t: 0, playing: false, speed: 1, last: performance.now(), reported: 0, raf: 0,
-        duration: at.length ? f[at[at.length - 1]] : 0, start: at.length ? f[at[0]] : 0
+        duration: at.length ? f[at[at.length - 1]] : 0, start: at.length ? f[at[0]] : 0,
+        mode: '2d', view3d: null, off: new AbortController()
     };
     R.t = R.start;
+    drag(R);
     R.raf = requestAnimationFrame(loop);
+    let wanted = '3d';
+    try { wanted = localStorage.getItem(VIEW_KEY) ?? '3d'; } catch { }
+    return wanted === '3d' ? setView('3d', false) : setView('2d', false);
+}
+
+/** Switches between the 2.5D diorama ('3d') and the flat map ('2d'); returns the view now shown. */
+export async function setView(mode, remember = true) {
+    const r = R;
+    if (!r) return '2d';
+    if (mode === '3d' && !r.view3d) {
+        try {
+            const m = await import('./replay3d.js');
+            if (R !== r) return '2d';
+            r.view3d = m.create(r.canvas.parentElement, r);
+        } catch (e) { console.error('The 2.5D replay could not start.', e); r.view3d = null; }
+    }
+    if (mode === '2d' && r.view3d) { r.view3d.dispose(); r.view3d = null; }
+    r.mode = mode === '3d' && r.view3d ? '3d' : '2d';
+    r.canvas.parentElement.dataset.view = r.mode;
+    if (remember) try { localStorage.setItem(VIEW_KEY, r.mode); } catch { }
+    return r.mode;
+}
+
+/** In the 2.5D view a sideways drag turns the slab; vertical swipes still scroll the page. */
+function drag(r) {
+    let x = null;
+    const on = { signal: r.off.signal };
+    r.canvas.addEventListener('pointerdown', e => { if (r.mode === '3d') { x = e.clientX; r.canvas.setPointerCapture(e.pointerId); } }, on);
+    r.canvas.addEventListener('pointermove', e => {
+        if (x === null || !r.view3d) return;
+        r.view3d.rotate((e.clientX - x) * 0.006);
+        x = e.clientX;
+    }, on);
+    for (const type of ['pointerup', 'pointercancel']) r.canvas.addEventListener(type, () => { x = null; }, on);
 }
 
 export function play() { if (R) { if (R.t >= R.duration) R.t = R.start; R.playing = true; report(true); } }
@@ -56,7 +98,12 @@ export function seekFraction(x) {
 }
 
 export function dispose() {
-    if (R) cancelAnimationFrame(R.raf);
+    if (R) {
+        cancelAnimationFrame(R.raf);
+        R.off.abort();
+        R.view3d?.dispose();
+        delete R.canvas.parentElement?.dataset.view;
+    }
     R = null;
 }
 
@@ -106,12 +153,18 @@ function draw() {
     const w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr));
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const k = at.length ? frameAt(R.t) : 0, i = at[k], j = at[Math.min(at.length - 1, k + 1)];
+    const span = f[j] - f[i], u = span > 0 ? Math.max(0, Math.min(1, (R.t - f[i]) / span)) : 0;
+    if (R.mode === '3d') {
+        // The world is drawn behind, in WebGL: here only the overlay, on a clear canvas.
+        ctx.clearRect(0, 0, w, h);
+        R.view3d.render(R.t);
+        if (at.length) overlay(ctx, w, h, dpr, i, j, u);
+        return;
+    }
     ctx.fillStyle = '#1d2b22';
     ctx.fillRect(0, 0, w, h);
     if (at.length === 0) return;
-
-    const k = frameAt(R.t), i = at[k], j = at[Math.min(at.length - 1, k + 1)];
-    const span = f[j] - f[i], u = span > 0 ? Math.max(0, Math.min(1, (R.t - f[i]) / span)) : 0;
     const px = f[i + 1] + (f[j + 1] - f[i + 1]) * u, py = f[i + 2] + (f[j + 2] - f[i + 2]) * u;
     const pa = lerpAngle(f[i + 3], f[j + 3], u);
     const scale = Math.min(w, h) / 90;   // about 90 m across the short side
@@ -177,9 +230,13 @@ function draw() {
         if (signal > 0 || flags & 4) { ctx.fillRect(1.9, 0.7, 0.45, 0.3); ctx.fillRect(-2.35, 0.7, 0.45, 0.3); }
     }
     ctx.restore();
-
-    // Overlay: time, speed against the limit, and the time bar with the faults marked.
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    overlay(ctx, w, h, dpr, i, j, u);
+}
+
+/** Time, speed against the limit, and the time bar with the faults marked; i, j, u: the frames around now. */
+function overlay(ctx, w, h, dpr, i, j, u) {
+    const { f } = R;
     const kmh = f[i + 4] + (f[j + 4] - f[i + 4]) * u, limit = f[i + 5];
     const pad = 10 * dpr;
     ctx.font = `bold ${15 * dpr}px system-ui, sans-serif`;

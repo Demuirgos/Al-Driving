@@ -50,10 +50,11 @@ export const setSignArt = art => { signArt = art; };
 const VEHICLES = {
     learner: [-1, 4.3, 1.8], car: [0, 4.2, 1.75], taxi: [5, 4.1, 1.72], van: [7, 5, 1.95], truck: [1, 7.6, 2.35], bus: [4, 10.5, 2.5],
     ambulance: [2, 5.3, 2], wreck: [3, 7, 2.35], scooter: [6, 1.8, 0.7], moto: [10, 2.1, 0.8], tractor: [8, 6.3, 2], cart: [9, 4.2, 1.6],
+    police: [11, 4.4, 1.8], bicycle: [12, 1.8, 0.6],
     // The driving-school motorcycle, truck and minibus of the live drive (PLAYER_VEHICLES), the heavy ones shortened to fit the slabs.
     learnerMoto: [-1, 2.1, 0.8, 7], learnerTruck: [-1, 6.4, 2.3, 5], learnerBus: [-1, 7, 2.35, 6]
 };
-const TWO_WHEELS = new Set(['scooter', 'moto', 'learnerMoto']);
+const TWO_WHEELS = new Set(['scooter', 'moto', 'bicycle', 'learnerMoto']);
 /** The learner's vehicle for each licence category. */
 const LEARNERS = { B: 'learner', A: 'learnerMoto', C: 'learnerTruck', D: 'learnerBus' };
 const CAR_SPAN = VEHICLES.learner[1] * 1.14;      // the learner car's length on the slab: other learners keep its front where it was
@@ -405,8 +406,9 @@ export class Stage {
      * one. Brake lamps follow the motion. left / right / hazard / siren / lights / beam / brake: time windows or true.
      * you: the learner, in the vehicle of the stage's licence category unless a type is given. ghost: 0..1 see-through.
      * tint: colour over the paint. roll: fn(t) tilting the body. length: metres, in place of the type's own.
+     * live: fn(t) => { x, z, a, v, acc, s, turn, vis } in place of a path, for motion that comes from elsewhere (the replay).
      */
-    car({ type = 'car', color = 0, id = 1, model = 0, length, path, keys, pos, left, right, hazard, siren, lights = this.night > 0.3, beam, brake, you = false, scale = 1.14, when, ghost = 0, tint, roll } = {}) {
+    car({ type = 'car', color = 0, id = 1, model = 0, length, path, keys, pos, left, right, hazard, siren, lights = this.night > 0.3, beam, brake, you = false, scale = 1.14, when, ghost = 0, tint, roll, live } = {}) {
         // In place of the car, the learner's motorcycle, truck or minibus: its front where the car's was, so that it
         // still stops at the line and keeps the gap ahead; the heavy ones drawn at their true size.
         let back = 0;
@@ -486,8 +488,9 @@ export class Stage {
         const halts = !!S && S(0) !== S(this.T);       // a car that only stands still keeps its brake lamps off
         const V = { group, body, L, W, k: scale, s: null, front: L * scale / 2, side: W * scale / 2, path: run, x: 0, z: 0, a: 0, v: 0, vis: 1 };
         this.on(t => {
-            let x, z, a, v = 0, acc = 0, s = 0;
-            if (fixed) { [x, z, a] = fixed; x -= Math.cos(a) * back; z -= Math.sin(a) * back; }
+            let x, z, a, v = 0, acc = 0, s = 0, q = null;
+            if (live) { q = live(t); ({ x, z, a } = q); v = q.v ?? 0; acc = q.acc ?? 0; s = q.s ?? 0; }
+            else if (fixed) { [x, z, a] = fixed; x -= Math.cos(a) * back; z -= Math.sin(a) * back; }
             else {
                 const e = 0.06, s1 = S(Math.min(this.T, t + e)), s0 = S(Math.max(0, t - e));
                 s = S(t); v = (s1 - s0) / (2 * e); acc = (Math.abs(s1 - s) - Math.abs(s - s0)) / (e * e);
@@ -495,14 +498,14 @@ export class Stage {
             }
             V.x = x; V.z = z; V.a = a; V.v = v; V.s = fixed ? null : s - back;
             // Cars rise out of the slab's edge and sink back into it.
-            V.vis = vis(t) * (fixed ? 1 : smooth(Math.min(this.w / 2 - Math.abs(x), this.d / 2 - Math.abs(z)) / (L * 0.55)));
+            V.vis = vis(t) * (q ? q.vis ?? 1 : fixed ? 1 : smooth(Math.min(this.w / 2 - Math.abs(x), this.d / 2 - Math.abs(z)) / (L * 0.55)));
             group.visible = V.vis > 0.02;
             if (!group.visible) return;
             const hx = Math.cos(a) * wb / 2, hz = Math.sin(a) * wb / 2, yf = this.y(x + hx, z + hz), yr = this.y(x - hx, z - hz);
             group.position.set(x, (yf + yr) / 2 + 0.03, z);
             group.rotation.set(0, -a, Math.atan2(yf - yr, wb), 'YZX');
             group.scale.setScalar(scale * V.vis);
-            const turn = run ? wrap(run.angle(s - back + 0.6, 0.6) - run.angle(s - back - 0.6, 0.6)) / 1.2 : 0;
+            const turn = q ? q.turn ?? 0 : run ? wrap(run.angle(s - back + 0.6, 0.6) - run.angle(s - back - 0.6, 0.6)) / 1.2 : 0;
             body.rotation.z = clamp(acc * 0.004, -0.035, 0.03);
             body.rotation.x = roll ? roll(t) : two ? clamp(v * v * turn / 9.8, -0.5, 0.5) : clamp(-v * v * turn * 0.004, -0.04, 0.04);
             for (const { pivot, m, w } of wheels) { if (w.front) pivot.rotation.y = -clamp(Math.atan(turn * wb), -0.6, 0.6); m.rotation.z = -s / w.r; }
@@ -566,8 +569,9 @@ export class Stage {
     /**
      * Someone on foot. outfit 0-5 (see pedestrianBody), 6 a sheep. path and keys as for cars, or pos [x, z, dir].
      * pose: 'phone' | 'stop' | 'point' | 'wave' raises an arm (or a function of t returning one of them).
+     * live: fn(t) => { x, z, a, s, v, vis } in place of a path, as for cars.
      */
-    walker({ outfit = 1, id = 3, child = false, path, keys, pos, pose, when, scale = 1.4, y = 0, lie = false } = {}) {
+    walker({ outfit = 1, id = 3, child = false, path, keys, pos, pose, when, scale = 1.4, y = 0, lie = false, live } = {}) {
         const b = pedestrianBody(outfit, id, child), g = new THREE.Group(), sc = scale * (child ? 0.66 : 1);
         const body = this.mesh(b.geo, b.animal ? materials().cloth : this.own(figureMaterial()), { parent: g });
         let sheep = null, sm = 0, st = 0;
@@ -597,7 +601,8 @@ export class Stage {
         const gesture = typeof pose === 'function' ? pose : () => pose;
         this.on(t => {
             let x, z, a, s = 0, v = 0, edge = 1;
-            if (run) {
+            if (live) { const q = live(t); ({ x, z, a } = q); s = q.s ?? 0; v = (q.v ?? 0) / sc; edge = q.vis ?? 1; }
+            else if (run) {
                 s = S(t); [x, z] = run.at(s); a = run.angle(s, 0.6);
                 const ds = S(Math.min(this.T, t + 0.05)) - S(Math.max(0, t - 0.05));
                 v = Math.abs(ds) / Math.max(0.05, Math.min(this.T, t + 0.05) - Math.max(0, t - 0.05)) / sc; if (ds < -0.01) a += Math.PI;
