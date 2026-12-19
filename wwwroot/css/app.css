@@ -1010,8 +1010,12 @@ body:has(.drive-wrap) { overflow: hidden; }
     .tell { font-size: 1rem; }
     .toast { padding: .5rem .7rem; border-radius: 12px; }
     .toast-title { font-size: .86rem; }
-    .toast-detail { font-size: .76rem; }
+    .toast-detail { font-size: .76rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
     .toast-law { display: none; }
+    /* one remark at a time, the newest, and never in the way of a tap */
+    .hud-toasts { pointer-events: none; }
+    .hud-toasts .toast:not(:last-child) { display: none; }
+    .toast { background: rgba(10, 14, 18, .72); box-shadow: 0 6px 16px rgba(0, 0, 0, .3); }
     .overlay-card { padding: 1.2rem; }
 }
 
@@ -1020,8 +1024,7 @@ body:has(.drive-wrap) { overflow: hidden; }
     .hud-gps { top: calc(8px + env(safe-area-inset-top, 0px)); left: 8px; right: 8px; transform: none; max-width: none; }
     .hud-street { top: calc(70px + env(safe-area-inset-top, 0px)); left: 8px; max-width: calc(100% - 112px); }
     .hud-actions { top: calc(70px + env(safe-area-inset-top, 0px)); right: 8px; }
-    .hud-toasts { top: calc(150px + env(safe-area-inset-top, 0px)); left: 8px; right: 8px; width: auto; }
-    .hud-toasts .toast:nth-child(n + 3) { display: none; }
+    .hud-toasts { top: calc(140px + env(safe-area-inset-top, 0px)); left: 8px; right: 8px; width: auto; }
 }
 
 /* landscape phone: compact corners, one remark at a time */
@@ -1031,7 +1034,6 @@ body:has(.drive-wrap) { overflow: hidden; }
     .hud-weather, .live-judge { display: none; }
     .hud-actions { top: 6px; right: max(6px, env(safe-area-inset-right)); }
     .hud-toasts { top: 56px; right: max(6px, env(safe-area-inset-right)); width: min(300px, 36vw); }
-    .hud-toasts .toast:nth-child(n + 2) { display: none; }
     .hud-dash { bottom: calc(84px + var(--safe-b)); }
 }
 /* touch screens: the speedometer clear of the wheel and the pedals */
