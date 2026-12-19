@@ -781,7 +781,12 @@ kbd {
     .hide-phone, .main-tabs { display: none !important; }
     .learn-tabs { width: 100%; overflow-x: auto; margin: 0 0 1rem; }
     .learn-tabs a { flex: 1; text-align: center; padding-inline: .55rem; }
-    .accessibility-link span { display: none; }
+    .settings-link span { display: none; }
+    .settings-link, .top-search { padding-inline: .6rem !important; }
+    /* the brand gives way first, so the buttons always stay on screen */
+    .brand { min-width: 0; flex: 0 1 auto; }
+    .brand-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .top-actions { flex: none; }
     .top-actions { gap: .4rem; }
     .top-actions .btn { padding: .5rem .75rem; }
 
@@ -1680,8 +1685,7 @@ html[dir="rtl"] .scene { direction: ltr; }
 .accessibility-toggle span { display: grid; gap: .2rem; }
 .accessibility-toggle small { color: var(--muted); line-height: 1.45; }
 .accessibility-actions { padding-top: .8rem; border-top: 1px solid var(--line); }
-.accessibility-link { gap: .4rem; }
-.accessibility-link strong { color: var(--accent); }
+.settings-link { gap: .4rem; }
 .review-empty { max-width: 720px; padding: 1.25rem; }
 .review-empty h2 { margin-top: 0; }
 .review-prompt {

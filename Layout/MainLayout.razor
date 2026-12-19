@@ -21,13 +21,14 @@
                 }
                 <a class="btn btn-outline top-search" href="search" aria-label="@T("Search")" title="@T("Search")"
                    aria-current="@(Path == "search" ? "page" : null)"><Icon Name="search" /></a>
-                <a class="btn btn-outline accessibility-link" href="settings" aria-label="@T("Accessibility settings")"
-                   title="@T("Accessibility settings")" aria-current="@(Path == "settings" ? "page" : null)">
-                    <strong aria-hidden="true">Aa</strong><span>@T("Display")</span>
+                <a class="btn btn-outline settings-link" href="settings" aria-label="@T("Settings")"
+                   title="@T("Settings")" aria-current="@(Path == "settings" ? "page" : null)">
+                    <Icon Name="settings" /><span>@T("Settings")</span>
                 </a>
                 <a class="btn btn-outline hide-phone" href="signs"><Icon Name="sign" /> @T("Signs")</a>
                 <a class="btn btn-outline hide-phone" href="practice"><Icon Name="target" /> @T("Drills")</a>
-                <a class="btn btn-accent" href="drive"><Icon Name="plus" /> <span>@T("Live drive")</span></a>
+                @* On phones the tab bar's Drive tab stands in for it. *@
+                <a class="btn btn-accent hide-phone" href="drive"><Icon Name="plus" /> <span>@T("Live drive")</span></a>
             </div>
         </div>
         <nav class="main-tabs" aria-label="@T("Sections")">

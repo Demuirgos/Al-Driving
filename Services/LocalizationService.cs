@@ -15,7 +15,7 @@ public sealed class LocalizationService(IJSRuntime js)
     {
         ["Learning progress"] = "Progression",
         ["Accessibility settings"] = "Paramètres d'accessibilité",
-        ["Display"] = "Affichage",
+        ["Settings"] = "Paramètres",
         ["Signs"] = "Panneaux",
         ["Drills"] = "Exercices",
         ["Live drive"] = "Conduite",
@@ -65,7 +65,7 @@ public sealed class LocalizationService(IJSRuntime js)
     {
         ["Learning progress"] = "التقدم في التعلم",
         ["Accessibility settings"] = "إعدادات إمكانية الوصول",
-        ["Display"] = "العرض",
+        ["Settings"] = "الإعدادات",
         ["Signs"] = "الإشارات",
         ["Drills"] = "التدريبات",
         ["Live drive"] = "القيادة المباشرة",
