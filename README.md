@@ -137,6 +137,21 @@ by `wwwroot/js/drive/rail.js`; police officers are pedestrians whose outfit (7�
 they are doing (`POSE` in `people.js`, animated by `officerGesture` in `gait.js`). The staging of the
 later scenes is in `Simulation.Scenes.cs`.
 
+### The trip
+
+`/trip` (linked from the practice page) puts every situation of `Situations.All` on one road trip, watched from above
+in a near-isometric diorama view (`view: 'iso'` in `drive.js`: a long lens far away; ⟲ ⟳ or [ ] turn it, − + zoom, C
+still goes to the chase view and the seat). The car leaves Dar Lbida, takes the motorway, crosses the countryside and the
+mountain pass and comes back into town (`Trip.Legs` in `Simulation/Trip.cs`; the town situations can only be staged in
+the big city). Between two situations an autopilot cruise (`DriveConfig.Cruise`, `Simulation.Trip.cs`) drives to where
+the next one is staged, which waits, frozen, until the car gets there; after about two minutes (`TripJourney.CruiseCap`)
+the trip jumps ahead to it. At the question the world stops; a right answer is carried out and the trip goes on. A
+wrong one is played out with the situation's road users blind to the learner (`TripMistake`) and no instructor braking
+for other vehicles, so it ends as it would on the road; then time goes back (`TripJourney.Rewind` stages the
+situation again and runs it straight to the question) and the tried answer is struck out until the right one is picked.
+The place reached is saved (`ProgressData.TripDone`), so a trip can be carried on later. `TripJourney` holds the whole
+flow without a renderer, and `tests/ElDriving.Tests/TripTests.cs` drives it.
+
 ### Practice drills
 
 Each drill (`Drills.All`) teaches one concept from one lesson: priority to the right, STOP and give way, traffic lights,

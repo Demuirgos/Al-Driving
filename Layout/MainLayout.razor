@@ -73,12 +73,12 @@
 
 @code {
     private string Path => Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].ToLowerInvariant();
-    private bool IsDrive => Path.StartsWith("drive") || Path.StartsWith("guided");
+    private bool IsDrive => Path.StartsWith("drive") || Path.StartsWith("guided") || Path.StartsWith("trip");
     private string Section => Path switch
     {
         "" => "home",
         var p when p.StartsWith("drive") && Nav.Uri.Contains("drill=") => "practice",
-        var p when p.StartsWith("drive") || p.StartsWith("guided") => "drive",
+        var p when p.StartsWith("drive") || p.StartsWith("guided") || p.StartsWith("trip") => "drive",
         var p when p.StartsWith("practice") => "practice",
         var p when p.StartsWith("lessons") || p.StartsWith("quiz") || p.StartsWith("signs") || p.StartsWith("exam") || p.StartsWith("saved") || p.StartsWith("review") || p.StartsWith("progress") || p.StartsWith("search") => "learn",
         _ => "",

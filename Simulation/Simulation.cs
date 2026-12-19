@@ -38,6 +38,11 @@ public sealed class DriveConfig
     public bool ExaminerTasks { get; set; } = true;
     /// <summary>Guided drive: stage the situation near this place when there is a choice, so the scenery is already built.</summary>
     public Vec2? Near { get; set; }
+    /// <summary>A situation of the trip (see <see cref="ElDriving.Sim.Trip"/>): a wrong answer is played out to its end, the
+    /// instructor does not brake for the other vehicles.</summary>
+    public bool Trip { get; set; }
+    /// <summary>A cruise of the trip: the autopilot drives to the start of the next situation. Overrides most options.</summary>
+    public CruiseLeg? Cruise { get; set; }
 }
 
 /// <summary>What the player is doing relative to the road network.</summary>
@@ -106,6 +111,7 @@ public sealed partial class Simulation
         Player.SetModel(config.CarModel);
         ApplyDrillConfig();
         ApplySituationConfig();
+        ApplyCruiseConfig();
         if (Player.Profile.Heavy && Config.Parking != 0)
         {
             // The bays and kerb spaces are car-sized: a parking drill is driven in a car, other trips just end at the kerb.
@@ -139,6 +145,7 @@ public sealed partial class Simulation
     {
         if (Drill != null) { SetupDrillTrip(); return; }
         if (Situation != null) { SetupSituation(); return; }
+        if (Config.Cruise != null) { SetupCruise(); return; }
         // Start on a two-way street in the big city (Dar Lbida, the super-cell at the origin).
         bool Usable(Edge e) => Ends(e) && e.OneWay == 0 && !e.School && !e.Boulevard
                                && !City.Nodes[e.A].Roundabout && !City.Nodes[e.B].Roundabout;
@@ -260,6 +267,7 @@ public sealed partial class Simulation
         JudgePlaces(dt);
         JudgeExam(dt);
         if (Situation != null) { EndSituationTick(dt); return; }
+        if (Config.Cruise != null) { EndCruiseTick(dt); return; }
         Direct(dt);
         MaintainTraffic();
         UpdatePolice(dt);
@@ -684,7 +692,7 @@ public sealed partial class Simulation
 
     private IEnumerable<IRoadUser> MovingUsers()
     {
-        if (!_pilotThinking) yield return Player;   // the autopilot does not wait for itself
+        if (!_pilotThinking && !_blindToPlayer) yield return Player;   // the autopilot does not wait for itself (nor, in the trip, those a wrong answer puts in danger)
         foreach (var v in Vehicles) if (v.Kind != VehicleKind.Parked && !v.Stationed) yield return v;
     }
 }

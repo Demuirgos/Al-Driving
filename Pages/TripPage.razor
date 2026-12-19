@@ -1,0 +1,565 @@
+@page "/trip"
+@using ElDriving.Sim
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+@inject ProgressService Progress
+@inject LocalizationService Localization
+
+<PageTitle>@T("The trip") — ElDriving</PageTitle>
+
+@switch (_screen)
+{
+    case Screen.Setup:
+        <div class="drive-setup">
+            <section class="drive-hero">
+                <div class="drive-hero-copy">
+                    <div class="eyebrow">@T("Every exam situation, on one road trip")</div>
+                    <h1>@T("The trip")</h1>
+                    <p class="lead">@T("A car drives itself out of Dar Lbida, along the motorway, through the countryside and over the mountains, then back into town. You watch from above. Every couple of minutes it meets a situation from the exam: everything stops and you choose what the driver does.")</p>
+                </div>
+                <div class="drive-hero-panel">
+                    <div class="drive-hero-panel-icon">🗺️</div>
+                    <div>
+                        <div class="eyebrow">@T("Your trip")</div>
+                        <strong>@DoneCount / @Situations.All.Count</strong>
+                        <span>@T("situations behind you")</span>
+                    </div>
+                </div>
+            </section>
+
+            @if (_failed) { <p class="note">@T("The trip could not be set up. Please start again.")</p> }
+
+            <ol class="trip-legs">
+                @foreach (var leg in Trip.Legs)
+                {
+                    int done = leg.Situations.Count(id => Progress.Data.TripDone.ContainsKey(id));
+                    <li class="trip-leg @(done == leg.Situations.Length ? "done" : done > 0 ? "part" : "")">
+                        <span class="trip-leg-emoji" aria-hidden="true">@leg.Emoji</span>
+                        <div>
+                            <strong>@T(leg.Name)</strong>
+                            <span class="muted small">@Localization.Format("{0} of {1} situations", done, leg.Situations.Length)</span>
+                            <div class="trip-leg-sits" aria-hidden="true">
+                                @foreach (var id in leg.Situations)
+                                {
+                                    var s = Situations.Get(id)!;
+                                    <span title="@T(s.Title)" class="@(Progress.Data.TripDone.TryGetValue(id, out var w) ? w == 0 ? "ok" : "miss" : "")">@s.Emoji</span>
+                                }
+                            </div>
+                        </div>
+                    </li>
+                }
+            </ol>
+
+            <div class="card drive-card">
+                <h2>@T("How it works")</h2>
+                <ol class="drill-steps">
+                    <li>@T("Watch the road. The car drives by the book between the situations.")</li>
+                    <li>@T("When everything stops, pick what the driver should do.")</li>
+                    <li>@T("Right: the car does it and the trip goes on. Wrong: you see where it leads, then time goes back and you choose again.")</li>
+                </ol>
+                <p class="muted small">@T("Keys: 1, 2, 3 to answer · Enter to go on · [ and ] turn the view · − and + zoom · C changes the camera.")</p>
+            </div>
+
+            <div class="start-bar drive-start-bar">
+                <span class="muted small">@Localization.Format("About {0} minutes for the whole trip", Situations.All.Count * 2 + 5)</span>
+                @if (DoneCount > 0 && DoneCount < Situations.All.Count)
+                {
+                    <button class="btn btn-ghost" @onclick="Restart">↺ @T("Start from the beginning")</button>
+                    <button class="btn btn-primary btn-lg" @onclick="() => Launch(resume: true)"><Icon Name="drive" Size="18" /> @T("Carry on the trip")</button>
+                }
+                else
+                {
+                    <button class="btn btn-primary btn-lg" @onclick="() => Launch(resume: false)"><Icon Name="drive" Size="18" /> @T("Set off on the trip")</button>
+                }
+            </div>
+        </div>
+        break;
+
+    case Screen.Drive:
+        <div class="drive-wrap guided trip @(_flash ? "trip-flash" : "")" @onkeydown="OnKey">
+            <canvas @ref="_canvas" class="drive-canvas" tabindex="0"></canvas>
+
+            @if (_journey is { Done: false } j)
+            {
+                var sim = j.Active;
+                var (leg, s) = j.Stop;
+                <div class="hud-street trip-head">
+                    <span class="trip-head-emoji" aria-hidden="true">@leg.Emoji</span>
+                    <div>
+                        <div class="street-name">@T(leg.Name)</div>
+                        <div class="muted small">📍 @T(sim.PlaceName)</div>
+                    </div>
+                </div>
+
+                <div class="trip-strip" role="img" aria-label="@Localization.Format("Situation {0} of {1}", StopNumber, Situations.All.Count)">
+                    @foreach (var l in Trip.Legs)
+                    {
+                        int before = Trip.Legs.TakeWhile(x => x != l).Sum(x => x.Situations.Length);
+                        double fill = Math.Clamp((StopNumber - 1 - before) / (double)l.Situations.Length, 0, 1);
+                        <div class="trip-strip-leg @(l == leg ? "now" : "")" style="flex:@l.Situations.Length">
+                            <span aria-hidden="true">@l.Emoji</span>
+                            <i style="width:@((fill * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></i>
+                        </div>
+                    }
+                    <b>@StopNumber/@Situations.All.Count</b>
+                </div>
+
+                <div class="hud-actions">
+                    <button class="btn btn-small" @onclick="() => Turn(-1)" aria-label="@T("Turn the view left")" title="@T("Turn the view left")">⟲</button>
+                    <button class="btn btn-small" @onclick="() => Turn(1)" aria-label="@T("Turn the view right")" title="@T("Turn the view right")">⟳</button>
+                    <button class="btn btn-small" @onclick="() => Zoom(1.25)" aria-label="@T("Zoom out")" title="@T("Zoom out")">−</button>
+                    <button class="btn btn-small" @onclick="() => Zoom(0.8)" aria-label="@T("Zoom in")" title="@T("Zoom in")">+</button>
+                    <button class="btn btn-small" @onclick="TogglePauseClick" aria-label="@T("Pause")"><Icon Name="pause" Size="16" /><span class="hud-btn-label">@T("Pause")</span></button>
+                    <button class="btn btn-small btn-danger" @onclick="EndTrip" aria-label="@T("End")"><Icon Name="stop" Size="16" /><span class="hud-btn-label">@T("End")</span></button>
+                </div>
+
+                <div class="trip-speed" aria-hidden="true"><strong>@SpeedKmh.ToString("0")</strong> km/h</div>
+
+                @if (j.Cruise != null)
+                {
+                    <div class="trip-cruise" role="status">
+                        <span>🚗 @T("On the road")</span>
+                        <span class="muted small">@Localization.Format("Next situation within {0}", Clock(TripJourney.CruiseCap - j.CruiseTime))</span>
+                        <button class="btn btn-small" @onclick="SkipAhead">⏩ @T("Skip ahead")</button>
+                    </div>
+                }
+                else if (!_busy && sim.GuidedPhase == GuidedPhase.Decision)
+                {
+                    <section @ref="_panel" class="guided-panel trip-panel" tabindex="-1" aria-labelledby="trip-q">
+                        <div class="eyebrow">@s.Emoji @T(s.Title)</div>
+                        <h2 id="trip-q">@T(s.Question)</h2>
+                        @if (j.Wrong.Count > 0)
+                        {
+                            <p class="trip-again">⏪ @T("Time went back. Choose again.")</p>
+                        }
+                        <div class="options">
+                            @for (int i = 0; i < 3; i++)
+                            {
+                                int k = i;
+                                bool tried = j.Wrong.Contains(_order[k]);
+                                <button class="option @(tried ? "wrong dim" : "")" disabled="@tried" @onclick="() => Answer(k)">
+                                    <span class="option-letter">@(tried ? "✗" : (k + 1).ToString())</span><span>@T(s.Answer(_order[k]))</span>
+                                </button>
+                            }
+                        </div>
+                    </section>
+                }
+                else if (sim.GuidedPhase == GuidedPhase.Playing && _picked >= 0)
+                {
+                    <div class="guided-chosen">@T("Your choice:") <strong>@T(s.Answer(_picked))</strong></div>
+                }
+
+                @if (!_busy && j.Cruise == null && sim is { GuidedPhase: GuidedPhase.Verdict, Outcome: { } o })
+                {
+                    if (o.Correct)
+                    {
+                        <section @ref="_panel" class="guided-panel guided-verdict good trip-panel" tabindex="-1" aria-labelledby="trip-v">
+                            <div class="eyebrow">@s.Emoji @T(s.Title)</div>
+                            <h2 id="trip-v">✅ @T(j.Wrong.Count == 0 ? "Right, first time" : "Right")</h2>
+                            <p class="explain explain-ok"><strong>@T(s.Right)</strong><br />@T(s.Explain)</p>
+                            <div class="row gap guided-buttons">
+                                <button class="btn btn-primary" @onclick="Next">@T(j.Index + 1 < j.Stops.Count ? "Carry on" : "End of the trip") <kbd>↵</kbd> <span class="trip-auto">@(_autoAt > 0 ? $"{Math.Ceiling(_autoAt)}" : "")</span></button>
+                                <a class="btn btn-ghost" href="lessons/@s.Lesson" target="_blank" rel="noopener" @onkeydown:stopPropagation="true">📘 @T(Lessons.Get(s.Lesson)?.Title ?? "Lessons")</a>
+                            </div>
+                        </section>
+                    }
+                    else
+                    {
+                        var crash = Crash(o);
+                        <section @ref="_panel" class="guided-panel guided-verdict bad trip-panel trip-disaster" tabindex="-1" aria-labelledby="trip-v">
+                            <div class="eyebrow">@s.Emoji @T(s.Title)</div>
+                            <h2 id="trip-v">@(crash ? "💥" : s.ChoiceOnly ? "⚖️" : "⚠️") @T(crash ? "Crash!" : s.ChoiceOnly ? "That will cost you" : o.Faults.FirstOrDefault()?.Title ?? "That goes wrong")</h2>
+                            <p class="trip-yours">@T("Your choice:") <strong>@T(s.Answer(o.Answer))</strong></p>
+                            @if (crash)
+                            {
+                                <p class="explain explain-bad">@T(o.Braked ? "The car was stopped a hair's breadth from the impact. On the road, nobody would have stopped it." : "It ended in a collision.")</p>
+                            }
+                            <p class="explain explain-bad">@T(s.Why(o.Answer))</p>
+                            @foreach (var e in o.Faults.Where(f => !crash || !f.Code.StartsWith("collision", StringComparison.Ordinal)).Take(2))
+                            {
+                                <div class="tl-item sev-@e.Severity.ToString().ToLowerInvariant()"><div class="tl-body"><div class="tl-title">@T(e.Title)</div><div class="tl-detail">@T(e.Detail)</div></div></div>
+                            }
+                            <div class="row gap guided-buttons">
+                                <button class="btn btn-primary" @onclick="Rewind">⏪ @T("Go back in time and choose again") <kbd>↵</kbd></button>
+                            </div>
+                        </section>
+                    }
+                }
+            }
+
+            @if (_rewinding)
+            {
+                <div class="trip-rewind" role="status"><span>⏪ @T("Going back in time…")</span></div>
+            }
+            else if (_jumped)
+            {
+                <div class="trip-jump" role="status"><span>⏩ @T("A little further along the road…")</span></div>
+            }
+            else if (_busy)
+            {
+                <div class="guided-loading" role="status"><span>@T("On the road again…")</span></div>
+            }
+
+            @if (_paused)
+            {
+                <div class="overlay">
+                    <div class="overlay-card">
+                        <h2>@T("Paused")</h2>
+                        <p>@T("Your place in the trip is kept: you can come back to it later.")</p>
+                        <div class="row gap">
+                            <button class="btn btn-primary" @onclick="TogglePauseClick">@T("Resume")</button>
+                            <button class="btn btn-danger" @onclick="EndTrip">@T("Stop here")</button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+        break;
+
+    case Screen.Report:
+        <div class="report">
+            <div class="report-head @(Percent >= 80 ? "pass" : "fail")">
+                <div class="score-ring" style="--p:@Percent"><span>@FirstTime/@_results.Count</span></div>
+                <div>
+                    <h1>@T(_journey?.Done == true ? "End of the trip" : "The trip so far")</h1>
+                    <p class="lead">@Localization.Format("{0} of {1} situations right at the first try", FirstTime, _results.Count)</p>
+                    @if (_journey?.Done != true)
+                    {
+                        <p class="muted small">@Localization.Format("{0} situations still ahead. Your place is kept.", Situations.All.Count - DoneCount)</p>
+                    }
+                </div>
+            </div>
+
+            @if (_results.Any(r => r.Tries > 0))
+            {
+                <h2>@T("Where time had to go back")</h2>
+                <div class="timeline">
+                    @foreach (var r in _results.Where(r => r.Tries > 0))
+                    {
+                        <div class="tl-item sev-serious">
+                            <div class="tl-time">⏪ @r.Tries</div>
+                            <div class="tl-body">
+                                <div class="tl-title">@r.Situation.Emoji @T(r.Situation.Title)</div>
+                                <div class="tl-detail"><strong>@T(r.Situation.Right).</strong> @T(r.Situation.Explain)</div>
+                                <a class="small" href="lessons/@r.Situation.Lesson">📘 @T(Lessons.Get(r.Situation.Lesson)?.Title ?? "")</a>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+
+            <div class="row gap report-actions">
+                @if (DoneCount < Situations.All.Count)
+                {
+                    <button class="btn btn-primary btn-lg" @onclick="() => Launch(resume: true)">@T("Carry on the trip")</button>
+                }
+                <button class="btn btn-ghost btn-lg" @onclick="() => _screen = Screen.Setup">@T("The map of the trip")</button>
+                <a class="btn btn-ghost btn-lg" href="guided">@T("Guided drive")</a>
+                <a class="btn btn-ghost btn-lg" href="exam">@T("Mock exam")</a>
+            </div>
+        </div>
+        break;
+}
+
+@code {
+    private enum Screen { Setup, Drive, Report }
+
+    private Screen _screen = Screen.Setup;
+    private TripJourney? _journey;
+    private readonly List<TripResult> _results = new();
+    private int[] _order = [0, 1, 2];
+    private int _picked = -1, _orderFor = -1;
+    private bool _busy, _paused, _failed, _flash, _rewinding, _jumped, _focusPanel, _recorded;
+    /// <summary>Seconds before the trip carries on by itself after a right answer (0: not counting).</summary>
+    private double _autoAt;
+    private GuidedPhase _seenPhase;
+    private Simulation? _seenScene;
+
+    private ElementReference _canvas, _panel;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<TripPage>? _ref;
+    private System.Threading.Timer? _hudTimer;
+
+    private string T(string source) => Localization.Translate(source);
+    private int DoneCount => Situations.All.Count(s => Progress.Data.TripDone.ContainsKey(s.Id));
+    private int StopNumber => Math.Min(Situations.All.Count, DoneCount + 1);
+    private int FirstTime => _results.Count(r => r.Tries == 0);
+    private int Percent => _results.Count == 0 ? 0 : 100 * FirstTime / _results.Count;
+    private double SpeedKmh => Math.Abs(_journey?.Active.Player.Speed ?? 0) * 3.6;
+    private static string Clock(double s) => TimeSpan.FromSeconds(Math.Max(0, Math.Ceiling(s))).ToString(@"m\:ss");
+
+    /// <summary>A wrong answer that ended (or would have ended, but for the instructor's pedals) in an impact.</summary>
+    private static bool Crash(GuidedOutcome o) => o.Braked || o.Faults.Any(f => f.Code.StartsWith("collision", StringComparison.Ordinal));
+
+    // ------------------------------------------------------------------ the trip
+
+    private async Task Restart()
+    {
+        await Progress.ResetTripAsync();
+        await Launch(resume: false);
+    }
+
+    private async Task Launch(bool resume)
+    {
+        await StopLoop();
+        if (!resume || DoneCount >= Situations.All.Count) await Progress.ResetTripAsync();
+        _results.Clear();
+        _failed = _paused = false;
+        _screen = Screen.Drive;
+        _busy = true;
+        StateHasChanged();
+        await Task.Delay(60);   // let the curtain appear: setting up the first situation keeps the page busy for a moment
+
+        var journey = new TripJourney(Random.Shared.Next(1, 99999), 0, Progress.Data.TripDone.Keys);
+        journey.Moved += glide => _ = InvokeAsync(() => Cut(glide));
+        journey.JumpedAhead += () => _ = InvokeAsync(ShowJump);
+        _journey = journey;
+        bool ok;
+        try { ok = journey.Begin(); }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+        {
+            Console.Error.WriteLine(ex);
+            ok = false;
+        }
+        if (!ok)
+        {
+            _failed = true;
+            _busy = false;
+            _screen = Screen.Setup;
+            StateHasChanged();
+            return;
+        }
+        _seenScene = null;
+        _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/drive.js");
+        _ref ??= DotNetObjectReference.Create(this);
+        await _module.InvokeVoidAsync("start", _canvas, _ref, journey.Active.WorldJson(SignSvg.Render), new { view = "iso" });
+        _hudTimer = new System.Threading.Timer(_ => InvokeAsync(HudTick), null, 250, 250);
+        _busy = false;
+        StateHasChanged();
+        await _canvas.FocusAsync();
+    }
+
+    private async Task Cut(bool glide)
+    {
+        if (_module is null || _screen != Screen.Drive) return;
+        try { await _module.InvokeVoidAsync("cut", glide); } catch (JSException) { }
+    }
+
+    private async Task ShowJump()
+    {
+        _jumped = true;
+        StateHasChanged();
+        await Task.Delay(1600);
+        _jumped = false;
+        StateHasChanged();
+    }
+
+    private async Task Answer(int k)
+    {
+        if (_journey is not { Cruise: null } j || j.Scene.GuidedPhase != GuidedPhase.Decision || _busy) return;
+        int pick = _order[k];
+        if (j.Wrong.Contains(pick)) return;
+        _picked = pick;
+        j.Answer(pick);
+        await _canvas.FocusAsync();
+    }
+
+    private async Task Rewind()
+    {
+        if (_journey is not { Cruise: null } j || j.Scene.GuidedPhase != GuidedPhase.Verdict || _busy) return;
+        _busy = _rewinding = true;
+        StateHasChanged();
+        await Task.Delay(750);   // the rewind plays while the situation is set up again
+        try { j.Rewind(); }
+        catch (InvalidOperationException ex) { Console.Error.WriteLine(ex.Message); }
+        _picked = -1;
+        _busy = _rewinding = false;
+        StateHasChanged();
+    }
+
+    private async Task Next()
+    {
+        if (_journey is not { Cruise: null } j || j.Scene.GuidedPhase != GuidedPhase.Verdict || j.Scene.Outcome?.Correct != true || _busy) return;
+        _autoAt = 0;
+        _busy = true;
+        StateHasChanged();
+        await Task.Delay(40);
+        try { j.Next(); }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+        {
+            Console.Error.WriteLine(ex);
+        }
+        _results.Clear();
+        _results.AddRange(j.Results);
+        _picked = -1;
+        _busy = false;
+        if (j.Done) { await EndTrip(); return; }
+        StateHasChanged();
+        await _canvas.FocusAsync();
+    }
+
+    private async Task SkipAhead()
+    {
+        _journey?.SkipCruise();
+        await _canvas.FocusAsync();
+    }
+
+    private async Task EndTrip()
+    {
+        await StopLoop();
+        _paused = false;
+        if (_journey is { } j) { _results.Clear(); _results.AddRange(j.Results); }
+        _screen = _results.Count > 0 ? Screen.Report : Screen.Setup;
+        StateHasChanged();
+        try { await JS.InvokeVoidAsync("scrollTo", 0, 0); } catch (JSException) { }
+    }
+
+    private async Task Turn(int step) { if (_module is not null) await _module.InvokeVoidAsync("turnView", step); }
+    private async Task Zoom(double f) { if (_module is not null) await _module.InvokeVoidAsync("zoomView", f); }
+
+    /// <summary>A situation came to its end: a right answer is kept, a wrong one is shown for what it is.</summary>
+    private async Task OnVerdict(Simulation scene)
+    {
+        if (scene.Outcome is not { } o || scene.Situation is not { } s) return;
+        if (o.Correct)
+        {
+            if (!_recorded) await Progress.RecordTripStopAsync(s.Id, _journey!.Wrong.Count);
+            _recorded = true;
+            _autoAt = 9;
+        }
+        else
+        {
+            if (Crash(o) && _module is not null) await _module.InvokeVoidAsync("shake", 1.3);
+            _flash = true;
+            StateHasChanged();
+            await Task.Delay(900);
+            _flash = false;
+        }
+        StateHasChanged();
+    }
+
+    // ------------------------------------------------------------------ called by the renderer
+
+    [JSInvokable]
+    public byte[]? Tick(double dt, int keys, double steer, double throttle, double brake, double lookYaw, double lookPitch, double clutch, int gear)
+    {
+        if (_journey is not { Done: false } j || _busy || _screen != Screen.Drive) return null;
+        j.Tick(dt);
+        if (j.Done) return null;
+        var sim = j.Active;
+        if (j.Cruise is null)
+        {
+            if (!ReferenceEquals(sim, _seenScene))
+            {
+                // A new situation, or the same one again after going back in time.
+                bool fresh = _orderFor != j.Index;
+                if (fresh) { Random.Shared.Shuffle(_order); _orderFor = j.Index; _recorded = false; }
+                _seenScene = sim;
+                _seenPhase = GuidedPhase.Approach;
+            }
+            if (sim.GuidedPhase != _seenPhase)
+            {
+                _seenPhase = sim.GuidedPhase;
+                _focusPanel = _seenPhase is GuidedPhase.Decision or GuidedPhase.Verdict;
+                if (_seenPhase == GuidedPhase.Verdict) _ = InvokeAsync(() => OnVerdict(sim));
+                _ = InvokeAsync(StateHasChanged);
+            }
+        }
+        return sim.FrameBytes();
+    }
+
+    [JSInvokable]
+    public byte[]? Region(int ri, int rj) => _journey?.Active.RegionBytes(ri, rj);
+
+    [JSInvokable]
+    public void FlattenWorld()
+    {
+        // The 2D renderer draws the plan as it is; every simulation of the trip shares one city, so one is enough.
+        _journey?.Active.FlattenWorld();
+    }
+
+    [JSInvokable]
+    public async Task TogglePause()
+    {
+        if (_screen != Screen.Drive || _busy) return;
+        _paused = !_paused;
+        if (_module is not null) await _module.InvokeVoidAsync("setPaused", _paused);
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public Task CloseFullMap() => Task.CompletedTask;
+
+    private async Task TogglePauseClick()
+    {
+        await TogglePause();
+        if (!_paused) await _canvas.FocusAsync();
+    }
+
+    private async Task OnKey(KeyboardEventArgs e)
+    {
+        if (_paused || _busy || _journey is not { Cruise: null } j || e.Repeat)
+        {
+            if (!_paused && !e.Repeat) await ViewKey(e.Key);
+            return;
+        }
+        var phase = j.Scene.GuidedPhase;
+        if (phase == GuidedPhase.Decision && e.Key is "1" or "2" or "3") await Answer(e.Key[0] - '1');
+        else if (phase == GuidedPhase.Verdict && e.Key == "Enter")
+        {
+            if (j.Scene.Outcome?.Correct == true) await Next(); else await Rewind();
+        }
+        else await ViewKey(e.Key);
+    }
+
+    private async Task ViewKey(string key)
+    {
+        switch (key)
+        {
+            case "[": await Turn(-1); break;
+            case "]": await Turn(1); break;
+            case "-": await Zoom(1.25); break;
+            case "+" or "=": await Zoom(0.8); break;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusPanel || _panel.Context is null) return;
+        _focusPanel = false;
+        try { await _panel.FocusAsync(preventScroll: true); } catch (JSException) { }
+    }
+
+    private async Task HudTick()
+    {
+        if (_journey is null || _screen != Screen.Drive) return;
+        if (_autoAt > 0 && !_paused)
+        {
+            _autoAt -= 0.25;
+            if (_autoAt <= 0) { _autoAt = 0; await Next(); return; }
+        }
+        StateHasChanged();
+    }
+
+    private async Task StopLoop()
+    {
+        _hudTimer?.Dispose();
+        _hudTimer = null;
+        _autoAt = 0;
+        if (_module is not null)
+        {
+            try { await _module.InvokeVoidAsync("stop"); } catch (JSDisconnectedException) { }
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _screen = Screen.Setup;
+        await StopLoop();
+        if (_module is not null)
+        {
+            try { await _module.DisposeAsync(); } catch (JSDisconnectedException) { }
+        }
+        _ref?.Dispose();
+    }
+}

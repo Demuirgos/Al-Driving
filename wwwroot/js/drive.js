@@ -33,13 +33,16 @@ import { pollWheel, reloadWheel } from './drive/wheel.js';
 import { vrSupported as xrSupported, enterVr as xrEnter, exitVr, vrActive, vrCamera, vrLook, placeRig, recentreVr, updateVrPanel, vrPads } from './drive/xr.js';
 
 const CAMERA_MODES = ['cockpit', 'chase', 'top']; // first-person by default
+// The trip watches the car from above at an angle, like a diorama; C still goes to the chase view and the seat.
+const ISO_MODES = ['iso', 'chase', 'cockpit'];
 
 let S = null;
 let fallback = null;
 
 // ---------------------------------------------------------------- public API
 
-export async function start(canvas, dotnet, worldJson) {
+/** opts.view: 'iso' for the trip's diorama view. */
+export async function start(canvas, dotnet, worldJson, opts = {}) {
     stop();
     let renderer;
     try {
@@ -67,7 +70,8 @@ export async function start(canvas, dotnet, worldJson) {
         showMap: true, camMode: 0, pad: 0, padLook: 0, axes: { steer: 0, gas: 0, brake: 0, clutch: -1, gear: -99 }, padPrev: 0, frameNo: 0,
         cam: { yaw: 0, init: false, pos: new THREE.Vector3(), lean: 0 },
         textures: [], tod: skyAt(G.hour),
-        look: { yaw: 0, pitch: 0, lastMove: 0 }, lookKeys: 0, mirrorTick: 0
+        look: { yaw: 0, pitch: 0, lastMove: 0 }, lookKeys: 0, mirrorTick: 0,
+        modes: opts.view === 'iso' ? ISO_MODES : CAMERA_MODES, iso: { turn: 0.25, yaw: 0.25 * Math.PI * 2, zoom: 1, shake: 0 }
     };
     setState(S);
     // Development aid: ?debug3d exposes the renderer state so a test can park the camera anywhere.
@@ -145,21 +149,28 @@ export function setFullMapCanvas(canvas) {
 export function toggleCamera() {
     if (fallback) return fallback.toggleCamera();
     if (!S || vrActive()) return;   // in a headset the driver stays in the seat
-    S.camMode = (S.camMode + 1) % CAMERA_MODES.length;
+    S.camMode = (S.camMode + 1) % S.modes.length;
     S.cam.init = false;
-    if (CAMERA_MODES[S.camMode] !== 'cockpit' && document.pointerLockElement === S.canvas) document.exitPointerLock();
+    if (S.modes[S.camMode] !== 'cockpit' && document.pointerLockElement === S.canvas) document.exitPointerLock();
 }
 
 /** The car is suddenly somewhere else (the next scene of the guided drive): look from there at once, nothing glides over. */
-export function cut() {
+/** glide: the car is about where it was (the trip moves from its cruise into the situation): the camera follows it there. */
+export function cut(glide = false) {
     if (fallback) return fallback.cut();
     if (!S) return;
     S.keys = 0; S.touch = 0; S.tap = 0; S.lookKeys = 0;
     S.look.yaw = S.look.pitch = 0;
+    if (glide && S.modes[S.camMode] === 'iso') { S.cutTo = true; return; }
     S.cam.init = false; S.cam.z = undefined;
     S.last = performance.now();
     S.cutTo = true;   // the first frame there builds the land around the car before it is shown
 }
+
+/** The trip's view: the camera shakes (a crash), turns a quarter round the car (+1 / -1), or zooms (factor). */
+export function shake(strength = 1) { if (S) S.iso.shake = Math.max(S.iso.shake, strength); }
+export function turnView(step) { if (S) S.iso.turn += step * 0.25; }
+export function zoomView(factor) { if (S) S.iso.zoom = Math.min(2.2, Math.max(0.45, S.iso.zoom * factor)); }
 
 /** Whether a VR headset can show the drive (the 3D view only). */
 export async function vrSupported() {
@@ -170,7 +181,7 @@ export async function vrSupported() {
 export async function enterVr() {
     if (fallback || !S || vrActive()) return false;
     if (document.pointerLockElement === S.canvas) document.exitPointerLock();
-    S.camMode = 0;
+    S.camMode = Math.max(0, S.modes.indexOf('cockpit'));
     S.cam.init = false;
     return xrEnter(() => { if (S) { S.size = null; S.look.yaw = S.look.pitch = 0; } });
 }
@@ -231,7 +242,7 @@ function onBlur() { if (S) { S.keys = 0; S.touch = 0; S.lookKeys = 0; } }
 
 // First-person mouse look: click the view to capture the mouse, Esc to release.
 function onCanvasClick() {
-    if (!S || S.paused || S.frame?.fz || vrActive() || CAMERA_MODES[S.camMode] !== 'cockpit' || document.pointerLockElement === S.canvas) return;
+    if (!S || S.paused || S.frame?.fz || vrActive() || S.modes[S.camMode] !== 'cockpit' || document.pointerLockElement === S.canvas) return;
     try { const r = S.canvas.requestPointerLock(); r?.catch?.(() => { }); } catch { /* not supported */ }
 }
 function onMouseMove(e) {
@@ -279,10 +290,10 @@ function loop(now) {
 
 /** Whether the view is the driver's seat: only then does the examiner judge where the driver looks (from the look angles). */
 function lookBits() {
-    return CAMERA_MODES[S.camMode] === 'cockpit' ? KEY.cockpit : 0;
+    return S.modes[S.camMode] === 'cockpit' ? KEY.cockpit : 0;
 }
-const lookYaw = () => CAMERA_MODES[S.camMode] === 'cockpit' ? S.look.yaw : 0;
-const lookPitch = () => CAMERA_MODES[S.camMode] === 'cockpit' ? S.look.pitch : 0;
+const lookYaw = () => S.modes[S.camMode] === 'cockpit' ? S.look.yaw : 0;
+const lookPitch = () => S.modes[S.camMode] === 'cockpit' ? S.look.pitch : 0;
 
 /** Mirror keys (bits of S.lookKeys) and where the eyes go for each: yaw right-positive, pitch up-positive. */
 const MIRROR_BIT = { mirrorL: 4, mirror: 8, mirrorR: 16 };
@@ -597,6 +608,7 @@ function updateMark(mk, t) {
 function render(plan, t, dt) {
     // Streaming and the road graph work on the plan; what is seen is placed in the world (see warp.js).
     const f = bendFrame(plan), [gx, gy] = plan.p;
+    S.bent = f;   // (the camera frames the marked road user where it is seen)
     const [px, py, pa, pspeed] = f.p;
     const still = !!f.fz, look = dt;   // the world stands still behind a question; looking around still works
     if (still) dt = 0;
@@ -619,7 +631,7 @@ function render(plan, t, dt) {
     if (S.player.pitch !== undefined) S.player.pitch += jolt - (S.player.jolt ?? 0);
     S.player.jolt = jolt;
     // The body pitches and rolls on its springs (seen from outside; from the seat the horizon does the moving).
-    const inSeat = CAMERA_MODES[S.camMode] === 'cockpit';
+    const inSeat = S.modes[S.camMode] === 'cockpit';
     S.pAcc = [f.p[11], f.p[12]];
     if (S.player.bike) S.player.lean = f.p[21] ?? 0;
     poseVehicle(S.player, px, py, pa, pspeed, dt, steer, pz, ppitch, f.p[11] ?? 0, f.p[12] ?? 0, !inSeat);
@@ -682,7 +694,7 @@ function render(plan, t, dt) {
 
     // When frames run long the shadows are drawn every other one.
     S.renderer.shadowMap.needsUpdate = (S.perf?.ema ?? 0) < 24 || frameNo % 2 === 0;
-    if (CAMERA_MODES[S.camMode] === 'cockpit') {
+    if (S.modes[S.camMode] === 'cockpit') {
         renderMirror();
         updateCluster(f, t);
         drawNavScreen(f, gx, gy);
@@ -691,7 +703,7 @@ function render(plan, t, dt) {
     S.renderer.render(S.scene, vrActive() ? vrCamera() : S.camera);
     audioUpdate(dt, t, { x: px, y: py, a: pa, speed: pspeed, signal: f.p[4], keys: S.paused ? 0 : (S.keys | S.touch | S.pad),
         enginePitch: S.special?.pitch, sand: f.p[23], flags: f.p[24], braking: f.p[5] === 1, rpm: f.p[13], gear: f.p[14], slip: f.p[15], throttle: f.p[16], weather: WX, inside: inSeat && !S.special?.bike },
-        S.actors.vehicles, pa + (CAMERA_MODES[S.camMode] === 'cockpit' ? S.look.yaw : 0), S.paused || still);
+        S.actors.vehicles, pa + (S.modes[S.camMode] === 'cockpit' ? S.look.yaw : 0), S.paused || still);
     drawMinimap(f, gx, gy);
     drawRouteOverview(S.fullMapCanvas, plan, S.dotnet);
     drawHint();
@@ -744,7 +756,7 @@ const AXIS_X = new THREE.Vector3(1, 0, 0);
 const tmpEye = new THREE.Vector3(), tmpDir = new THREE.Vector3();
 function updateCamera(px, py, pa, pspeed, dt, steer, pz = 0) {
     const cam = S.camera, c = S.cam;
-    const mode = CAMERA_MODES[S.camMode];
+    const mode = S.modes[S.camMode];
     if (!c.init) { c.yaw = pa; c.init = true; c.speed = pspeed; c.surge = 0; dt = 1; }
     // Chase-cam heading follows the car smoothly.
     let d = pa - c.yaw;
@@ -756,7 +768,37 @@ function updateCamera(px, py, pa, pspeed, dt, steer, pz = 0) {
     const inCar = mode === 'cockpit';
     let fov;
     cam.up.set(0, 1, 0);
-    if (mode === 'chase') {
+    if (mode === 'iso') {
+        // A diorama: far away with a long lens, so that the view is nearly isometric; the angle stays put whichever
+        // way the car turns (turnView swings it round a quarter at a time), and the camera glides after the car.
+        const I = S.iso, elev = 0.93;
+        let dy = I.turn * Math.PI * 2 - I.yaw;
+        I.yaw += dy * (dt >= 1 ? 1 : 1 - Math.exp(-dt * 4));
+        c.z = c.z === undefined || dt >= 1 ? pz : c.z + (pz - c.z) * (1 - Math.exp(-dt * 3));
+        const target = tmpEye.set(px + Math.cos(pa) * Math.min(spd, 14) * 0.5, c.z, py + Math.sin(pa) * Math.min(spd, 14) * 0.5);
+        // Behind a question, both the car and the road user it is about are in the picture.
+        const mk = S.bent?.fz ? S.bent.mk : null;
+        let fit = 1;
+        if (mk?.length === 3 && Math.hypot(mk[0] - px, mk[1] - py) < 70) {
+            target.set((px + mk[0]) / 2, c.z, (py + mk[1]) / 2);
+            // Far apart, the two would not both fit above the panel: step back until they do.
+            fit = Math.min(2, Math.max(1, Math.hypot(mk[0] - px, mk[1] - py) / 20));
+        }
+        I.fit = (I.fit ?? 1) + (fit - (I.fit ?? 1)) * (dt >= 1 ? 1 : 1 - Math.exp(-dt * 3));
+        const dist = 150 * I.zoom * I.fit;
+        if (dt >= 1 || !c.isoAt) c.isoAt = target.clone(); else c.isoAt.lerp(target, 1 - Math.exp(-dt * 3.5));
+        // Behind a question (the world stands still) the car moves up the picture, clear of the panel at the bottom.
+        I.lift = (I.lift ?? 0) + ((S.frame?.fz ? 1 : 0) - (I.lift ?? 0)) * (dt >= 1 ? 1 : 1 - Math.exp(-dt * 3));
+        const back = dist * 0.11 * I.lift;
+        const at = tmpDir.set(c.isoAt.x + Math.cos(I.yaw) * back, c.isoAt.y, c.isoAt.z + Math.sin(I.yaw) * back);
+        // A crash shakes the picture, dying away.
+        const sh = I.shake > 0.01 ? I.shake * Math.sin(performance.now() * 0.06) * 1.6 : 0;
+        I.shake *= Math.exp(-(dt > 0 && dt < 1 ? dt : 0.016) * 3);
+        cam.position.set(at.x + Math.cos(I.yaw) * Math.cos(elev) * dist + sh, at.y + Math.sin(elev) * dist, at.z + Math.sin(I.yaw) * Math.cos(elev) * dist - sh);
+        cam.lookAt(at.x + sh * 0.3, at.y, at.z);
+        fov = 22;
+        c.isoDist = dist;
+    } else if (mode === 'chase') {
         // Further back and higher for a long vehicle, closer for a motorcycle.
         const extra = S.special ? G.playerLength - 4.6 : 0;
         const back = 7.5 + spd * 0.08 + extra * 0.9, height = 3.1 + spd * 0.03 + Math.max(0, extra) * 0.5;
@@ -817,7 +859,14 @@ function updateCamera(px, py, pa, pspeed, dt, steer, pz = 0) {
     if (P.roofSign) P.roofSign.visible = !inCar;
     S.cockpit.group.visible = inCar;
     // Seen from above, whatever is over the car (a hill, the expressway) is cut away.
-    const near = inCar ? 0.05 : mode === 'top' && S.roofed ? 54 : 0.3;
+    // (from the diorama view too: under a hill or a viaduct, all that is between the camera and the car is cut away)
+    const near = inCar ? 0.05 : mode === 'top' && S.roofed ? 54 : mode === 'iso' ? (S.roofed ? c.isoDist - 14 : 2) : 0.3;
+    if (mode === 'iso') {
+        // The haze starts round the car, not at the camera far above it; thick fog still hides what lies beyond.
+        const [f0, f1] = S.tod.fog;
+        S.scene.fog.near = c.isoDist * 0.85 + f0;
+        S.scene.fog.far = c.isoDist + Math.max(f1, 120);
+    }
     if (cam.near !== near) { cam.near = near; cam.updateProjectionMatrix(); }
     if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 4 + 0.05); cam.updateProjectionMatrix(); }
 }
@@ -858,7 +907,7 @@ function drawMuteNote() {
 }
 
 function drawHint() {
-    if (CAMERA_MODES[S.camMode] !== 'cockpit' || S.paused || vrActive()) return;
+    if (S.modes[S.camMode] !== 'cockpit' || S.paused || vrActive()) return;
     if (document.pointerLockElement === S.canvas) { S.hintDone = true; return; }
     if (S.hintDone || !window.matchMedia?.('(pointer: fine)').matches) return;
     const ctx = S.mctx, dpr = window.devicePixelRatio || 1;

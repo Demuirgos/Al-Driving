@@ -20,7 +20,7 @@ public sealed partial class Simulation
     private Pedestrian? _checkpointOfficer;
 
     /// <summary>Only on a free drive: drills and guided situations stage their own.</summary>
-    private bool PoliceAbout => Drill == null && Situation == null;
+    private bool PoliceAbout => Drill == null && Situation == null && Config.Cruise == null;
 
     /// <summary>The police have told the learner to pull over (for the HUD).</summary>
     public bool PoliceOrder => _policeOrder != PoliceOrderKind.None;

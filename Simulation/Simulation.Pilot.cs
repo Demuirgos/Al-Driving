@@ -177,7 +177,7 @@ public sealed partial class Simulation
                 }
                 StartPilot(path, s, Math.Max(0, p.U));
                 Plan.StopAt = double.NaN;
-                if (atDest)
+                if (atDest && Config.Cruise is null)   // a cruise of the trip drives on into the next situation
                 {
                     // Stop beside the destination point.
                     double bestD = double.MaxValue, sd = s;

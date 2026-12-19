@@ -383,7 +383,9 @@ public sealed partial class Simulation
             }
             double think = v.Owed;
             v.Owed = 0;
+            _blindToPlayer = v.IsScenario && TripMistake;
             UpdateVehicle(v, think, dt);
+            _blindToPlayer = false;
         }
         if (City.Directed != null) foreach (var v in Vehicles) StepRound(v);
     }

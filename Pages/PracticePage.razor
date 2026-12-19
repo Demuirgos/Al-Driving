@@ -30,6 +30,14 @@
 
 <section class="card adaptive-prompt">
     <div>
+        <strong>🗺️ @T("The trip")</strong>
+        <p class="muted small">@Localization.Format("Watch the car cross the country from above. Every couple of minutes it meets one of the {0} situations: pick what to do, and see what happens.", Situations.All.Count)</p>
+    </div>
+    <a class="btn btn-primary" href="trip">@T("Set off on the trip")</a>
+</section>
+
+<section class="card adaptive-prompt">
+    <div>
         <strong>🧰 @T("Vehicle checks") <Stars Value="@Progress.DrillBest(VehicleChecks.DrillId)" /></strong>
         <p class="muted small">@T("Before you set off: the cockpit drill, the dashboard warning lights, the tyres and the levels under the bonnet.")</p>
     </div>

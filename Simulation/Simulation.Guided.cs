@@ -286,8 +286,10 @@ public sealed partial class Simulation
                 if (BoxContact(p.Pos + vel * t, p.Heading, p.Length, p.Width, u.Pos + uv * t, u.Heading, l, w) != null) return true;
             return false;
         }
-        foreach (var v in Vehicles)
-            if (Hits(v, v.Length, v.Width) && !Apart(p, v)) return true;
+        // In the trip a wrong answer ends as it would on the road: in a crash with the other vehicle.
+        if (!Config.Trip)
+            foreach (var v in Vehicles)
+                if (Hits(v, v.Length, v.Width) && !Apart(p, v)) return true;
         if (Rail is { HasTrain: true } r && Math.Abs(p.U) > 0.5)
             foreach (double t in new[] { 0.15, 0.4, 0.8 })
                 if (BoxContact(p.Pos + vel * t, p.Heading, p.Length, p.Width, r.Pos + r.Heading * (r.Speed * t), r.Heading, r.Length + 1, r.Width + 0.6) != null) return true;

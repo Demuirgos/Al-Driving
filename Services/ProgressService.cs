@@ -59,6 +59,8 @@ public sealed class ProgressData
     public Dictionary<string, int> DrillRuns { get; set; } = new();
     /// <summary>Latest result in each situation of the guided drive: 0 wrong, 1 answered right, 2 driven right.</summary>
     public Dictionary<string, int> Situations { get; set; } = new();
+    /// <summary>The trip under way: the situations already handled, with the wrong answers tried before the right one.</summary>
+    public Dictionary<string, int> TripDone { get; set; } = new();
     public HashSet<string> BookmarkedLessons { get; set; } = new();
     public HashSet<string> BookmarkedSigns { get; set; } = new();
     public HashSet<string> BookmarkedQuestions { get; set; } = new();
@@ -157,6 +159,21 @@ public sealed class ProgressService(IJSRuntime js)
 
     /// <summary>Latest result in a situation of the guided drive (0 wrong, 1 answered right, 2 driven right), or -1 when it was never met.</summary>
     public int SituationResult(string situationId) => Data.Situations.GetValueOrDefault(situationId, -1);
+
+    /// <summary>A situation of the trip handled, after this many wrong answers (it also counts as a guided-drive result).</summary>
+    public async Task RecordTripStopAsync(string situationId, int wrong)
+    {
+        Data.TripDone[situationId] = wrong;
+        Data.Situations[situationId] = wrong == 0 ? 1 : 0;
+        await SaveAsync();
+    }
+
+    /// <summary>Starts the trip again from the beginning.</summary>
+    public async Task ResetTripAsync()
+    {
+        Data.TripDone.Clear();
+        await SaveAsync();
+    }
 
     public async Task<bool> ToggleLessonBookmarkAsync(string lessonId)
     {
@@ -304,7 +321,7 @@ public sealed class ProgressService(IJSRuntime js)
     private static void Repair(ProgressData d)
     {
         d.LessonsRead ??= new(); d.QuizBest ??= new(); d.Exams ??= new(); d.Drives ??= new(); d.DriveByLesson ??= new(); d.DrillBest ??= new(); d.DrillRuns ??= new();
-        d.Situations ??= new(); d.BookmarkedLessons ??= new(); d.BookmarkedSigns ??= new(); d.BookmarkedQuestions ??= new(); d.QuestionReview ??= new();
+        d.Situations ??= new(); d.TripDone ??= new(); d.BookmarkedLessons ??= new(); d.BookmarkedSigns ??= new(); d.BookmarkedQuestions ??= new(); d.QuestionReview ??= new();
         d.Reviews ??= new(); d.QuestionAttempts ??= new(); d.QuestionCorrect ??= new(); d.QuestionMisses ??= new(); d.LessonNotes ??= new();
         d.DailyAnswers ??= new();
         if (!DailyGoals.Contains(d.DailyGoal)) d.DailyGoal = 10;
