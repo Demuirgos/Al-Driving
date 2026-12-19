@@ -69,9 +69,9 @@ internal static class LocalizationFeatures
         ["Answer {0}"] = ("Réponse {0}", "الجواب {0}"),
         ["Clear"] = ("Effacer", "مسح"),
         ["Confirm"] = ("Valider", "تأكيد"),
-        ["Keys: A–D or 1–4 to choose · Backspace to clear · Enter to confirm. There is no going back to a confirmed answer."] =
-            ("Touches : A–D ou 1–4 pour choisir · Retour arrière pour effacer · Entrée pour valider. Une réponse validée ne peut plus être changée.",
-             "المفاتيح: A–D أو 1–4 للاختيار · مفتاح الحذف للمسح · Enter للتأكيد. لا يمكن تغيير جواب بعد تأكيده."),
+        ["Keys: 1–4 to choose, one or several answers · Backspace to clear · Enter to confirm. There is no going back to a confirmed answer."] =
+            ("Touches : 1–4 pour choisir, une ou plusieurs réponses · Retour arrière pour effacer · Entrée pour valider. Une réponse validée ne peut plus être changée.",
+             "المفاتيح: 1–4 للاختيار، جواب واحد أو أكثر · مفتاح الحذف للمسح · Enter للتأكيد. لا يمكن تغيير جواب بعد تأكيده."),
         ["Leave the exam?"] = ("Quitter l'examen ?", "مغادرة الامتحان؟"),
         ["This attempt will not be scored."] = ("Cette tentative ne sera pas notée.", "لن تُحتسب هذه المحاولة."),
         ["Leave"] = ("Quitter", "مغادرة"),

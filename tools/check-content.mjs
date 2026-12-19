@@ -1,4 +1,4 @@
-// Checks the question files of Data/Content before a build: three languages on every line, one right answer,
+// Checks the question files of Data/Content before a build: three languages on every line, one or more right answers (never all),
 // unique ids, known lessons, signs and pictures, and the same English text never given two translations.
 //   node tools/check-content.mjs
 import fs from 'node:fs';
@@ -6,7 +6,7 @@ import path from 'node:path';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const files = ['questions-core.txt', 'questions-more.txt', 'questions-pictures.txt', 'questions-licences.txt'];
+const files = ['questions-core.txt', 'questions-more.txt', 'questions-pictures.txt', 'questions-licences.txt', 'questions-exam.txt'];
 
 const lessons = new Set([...(read('Data/Lessons.cs') + read('Data/Lessons.Licences.cs')).matchAll(/new\("([a-z-]+)", \d+,/g)].map(m => m[1]));
 const signs = new Set([...(read('Data/Signs.cs') + read('Data/Signs.More.cs')).matchAll(/(?:new|S)\("([a-z0-9-]+)", "/g)].map(m => m[1]));
@@ -36,7 +36,7 @@ for (const file of files) {
         if (!q) return;
         const where = `${file}:${n} ${lesson}-${q.id}`;
         if (!q.text) errors.push(`${where}: no question text`);
-        if (q.right !== 1) errors.push(`${where}: ${q.right} right answers`);
+        if (q.right < 1 || q.right >= q.options) errors.push(`${where}: ${q.right} right answers of ${q.options}`);
         if (q.options < 3) errors.push(`${where}: only ${q.options} options`);
         if (!q.why) errors.push(`${where}: no explanation`);
         const id = `${lesson}-${q.id}`;
@@ -56,6 +56,7 @@ for (const file of files) {
                 for (const t of tags) {
                     if (t.startsWith('sign=') && !signs.has(t.slice(5))) errors.push(`${file}:${n}: no sign ${t.slice(5)}`);
                     else if (t.startsWith('pic=') && !pictures.has(t.slice(4))) errors.push(`${file}:${n}: no scene ${t.slice(4)}`);
+                    else if (!t.startsWith('sign=') && !t.startsWith('pic=') && t !== 'fixed') errors.push(`${file}:${n}: unknown tag ${t}`);
                 }
                 return;
             }

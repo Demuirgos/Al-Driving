@@ -1,8 +1,10 @@
 @implements IDisposable
 @inject ProgressService Progress
 @inject LocalizationService Localization
+@inject IJSRuntime JS
 @* Runs a list of questions. Practice mode explains each answer immediately; exam mode reveals everything at the end,
-   and an answer can be changed until it is confirmed or the time runs out. *@
+   and an answer can be changed until it is confirmed or the time runs out. As on the real paper a question may have several
+   right answers: in exam mode every question takes one or more answers, so that the count gives nothing away. *@
 
 @if (!_finished && ExamDay)
 {
@@ -44,8 +46,8 @@
                     {
                         int idx = _order[i], place = i;
                         <li>
-                            <button type="button" class="examday-option @(_choice == idx ? "selected" : "")" aria-pressed="@(_choice == idx ? "true" : "false")" @onclick="() => DayChoose(idx)" @onkeydown:stopPropagation="true">
-                                <span class="option-letter">@((char)('A' + place))</span>
+                            <button type="button" class="examday-option @(_picked.Contains(idx) ? "selected" : "")" aria-pressed="@(_picked.Contains(idx) ? "true" : "false")" @onclick="() => DayChoose(idx)" @onkeydown:stopPropagation="true">
+                                <span class="option-letter">@(place + 1)</span>
                                 <span>@T(q.Options[idx])</span>
                             </button>
                         </li>
@@ -57,12 +59,12 @@
             @for (int i = 0; i < _order.Length; i++)
             {
                 int idx = _order[i], place = i;
-                <button type="button" class="examday-key @(_choice == idx ? "on" : "")" @onclick="() => DayChoose(idx)" @onkeydown:stopPropagation="true" aria-label="@Localization.Format("Answer {0}", (char)('A' + place))">@((char)('A' + place))</button>
+                <button type="button" class="examday-key @(_picked.Contains(idx) ? "on" : "")" aria-pressed="@(_picked.Contains(idx) ? "true" : "false")" @onclick="() => DayChoose(idx)" @onkeydown:stopPropagation="true" aria-label="@Localization.Format("Answer {0}", place + 1)">@(place + 1)</button>
             }
-            <button type="button" class="examday-key examday-clear" disabled="@(_choice < 0)" @onclick="DayClear" @onkeydown:stopPropagation="true">@T("Clear")</button>
-            <button type="button" class="examday-key examday-ok" disabled="@(_choice < 0)" @onclick="Next" @onkeydown:stopPropagation="true">@T("Confirm")</button>
+            <button type="button" class="examday-key examday-clear" disabled="@(_picked.Count == 0)" @onclick="DayClear" @onkeydown:stopPropagation="true">@T("Clear")</button>
+            <button type="button" class="examday-key examday-ok" disabled="@(_picked.Count == 0)" @onclick="Next" @onkeydown:stopPropagation="true">@T("Confirm")</button>
         </footer>
-        <p class="examday-hint">@T("Keys: A–D or 1–4 to choose · Backspace to clear · Enter to confirm. There is no going back to a confirmed answer.")</p>
+        <p class="examday-hint">@T("Keys: 1–4 to choose, one or several answers · Backspace to clear · Enter to confirm. There is no going back to a confirmed answer.")</p>
         @if (_confirmQuit)
         {
             <div class="examday-leave" role="alertdialog" aria-modal="true" aria-labelledby="examday-leave-title">
@@ -121,7 +123,7 @@ else if (!_finished)
                 @for (int i = 0; i < _order.Length; i++)
                 {
                     int idx = _order[i], place = i;
-                    <button class="option @OptionClass(q, idx)" disabled="@(_answered && !ExamMode)" aria-pressed="@(_choice == idx ? "true" : "false")" @onclick="() => Choose(idx)">
+                    <button class="option @OptionClass(q, idx)" disabled="@(_answered && !ExamMode)" aria-pressed="@(_picked.Contains(idx) ? "true" : "false")" @onclick="() => Choose(idx)">
                         <span class="option-letter">@((char)('A' + place))</span>
                         <span>@T(q.Options[idx])</span>
                     </button>
@@ -131,14 +133,21 @@ else if (!_finished)
             @if (ExamMode)
             {
                 <div class="row gap wrap quiz-confirm">
-                    <button class="btn btn-primary" disabled="@(_choice < 0)" @onclick="Next">@T(_index + 1 < Items.Count ? "Confirm and continue" : "Confirm and finish")</button>
-                    <span class="muted small">@T(_choice < 0 ? "Choose an answer." : "You can still change your answer before you confirm it.")</span>
+                    <button class="btn btn-primary" disabled="@(_picked.Count == 0)" @onclick="Next">@T(_index + 1 < Items.Count ? "Confirm and continue" : "Confirm and finish")</button>
+                    <span class="muted small">@T(_picked.Count == 0 ? "Choose one or more answers." : "You can still change your answer before you confirm it.")</span>
+                </div>
+            }
+            else if (q.Multi && !_answered)
+            {
+                <div class="row gap wrap quiz-confirm">
+                    <button class="btn btn-primary" disabled="@(_picked.Count == 0)" @onclick="Check">@T("Check my answer")</button>
+                    <span class="muted small">@T("Several answers are right: choose them all.")</span>
                 </div>
             }
             @if (_answered && !ExamMode)
             {
-                <div class="explain @(_choice == q.Answer ? "explain-ok" : "explain-bad")">
-                    <strong>@(_choice == q.Answer ? T("Correct!") : T("Not quite."))</strong> @T(q.Explanation)
+                <div class="explain @(q.IsRight(_picked) ? "explain-ok" : "explain-bad")">
+                    <strong>@(q.IsRight(_picked) ? T("Correct!") : T("Not quite."))</strong> @T(q.Explanation)
                 </div>
                 <button class="btn btn-primary" @onclick="Next">@(_index + 1 < Items.Count ? T("Next question →") : T("See results"))</button>
             }
@@ -147,43 +156,127 @@ else if (!_finished)
 }
 else
 {
-    int percent = Items.Count == 0 ? 0 : _correct * 100 / Items.Count;
+    int total = Items.Count;
+    int percent = total == 0 ? 0 : _correct * 100 / total;
     bool passed = PassCount > 0 ? _correct >= PassCount : percent >= PassPercent;
-    <div class="result-card @(passed ? "result-pass" : "result-fail")">
-        <div class="result-score">@_correct / @Items.Count</div>
-        <div class="result-label">@(passed ? T("Passed") : T("Not yet")) — @percent% (@(PassCount > 0 ? Localization.Format("pass mark {0} / {1}", PassCount, Items.Count) : Localization.Format("pass mark {0}%", PassPercent)))</div>
-        <div class="row gap">
+    int needed = PassCount > 0 ? PassCount : (int)Math.Ceiling(total * PassPercent / 100.0);
+    int timedOut = _answers.Count(a => a.Length == 0);
+    int wrong = total - _correct - timedOut;
+    int missed = total - _correct;
+    <section class="result-card @(passed ? "result-pass" : "result-fail")" aria-live="polite">
+        <div class="result-main">
+            <div class="result-score">@_correct<span> / @total</span></div>
+            <div>
+                <div class="result-verdict">@(passed ? T("Passed") : T("Not yet"))</div>
+                <div class="result-label">
+                    @percent% · @(PassCount > 0 ? Localization.Format("pass mark {0} / {1}", PassCount, total) : Localization.Format("pass mark {0}%", PassPercent))
+                    @if (!passed && needed > _correct)
+                    {
+                        <text> · @Localization.Format("{0} more right answers to pass", needed - _correct)</text>
+                    }
+                </div>
+            </div>
+        </div>
+        @if (total > 0)
+        {
+            <div class="result-bar" role="img" aria-label="@Localization.Format("{0} right, {1} wrong, {2} unanswered", _correct, wrong, timedOut)">
+                <span class="rb-ok" style="width:@(_correct * 100.0 / total)%"></span>
+                <span class="rb-bad" style="width:@(wrong * 100.0 / total)%"></span>
+                <span class="rb-none" style="width:@(timedOut * 100.0 / total)%"></span>
+                <i class="rb-mark" style="inset-inline-start:@(Math.Min(needed, total) * 100.0 / total)%" title="@T("Pass mark")"></i>
+            </div>
+            <div class="result-legend small">
+                <span><b class="lg-ok"></b>@Localization.Format("{0} right", _correct)</span>
+                <span><b class="lg-bad"></b>@Localization.Format("{0} wrong", wrong)</span>
+                @if (timedOut > 0) { <span><b class="lg-none"></b>@Localization.Format("{0} unanswered", timedOut)</span> }
+            </div>
+        }
+        <div class="row gap wrap result-actions">
+            @if (missed > 0)
+            {
+                <button class="btn @(AllowRestart ? "btn-ghost" : "btn-primary")" @onclick="ReviewMistakes">@Localization.Format("Go through my mistakes ({0})", missed)</button>
+            }
             @if (AllowRestart)
             {
                 <button class="btn btn-primary" @onclick="Restart">@T("Try again")</button>
             }
             @ChildContent
         </div>
-    </div>
+    </section>
 
-    <h3>@T("Review")</h3>
-    <div class="review">
-        @for (int i = 0; i < Items.Count; i++)
-        {
-            var q = Items[i];
-            var a = _answers[i];
-            <div class="review-item @(a == q.Answer ? "ok" : "bad")">
-                @if (q.Picture is not null) { <img class="review-picture" src="@Scenes.Picture(q.Picture, Progress.Data.Licence)" alt="" width="800" height="450" loading="lazy" decoding="async" /> }
-                <div class="review-q">
-                    @if (q.Sign is not null) { <SignIcon Code="@q.Sign" Size="40" /> }
-                    <span>@(i + 1). @T(q.Text)</span>
-                </div>
-                <div class="review-a">
-                    @if (a != q.Answer)
-                    {
-                        <span class="bad-text">@T("Your answer:") @(a >= 0 ? T(q.Options[a]) : T("no answer (time out)"))</span>
-                    }
-                    <span class="ok-text">@T("Correct:") @T(q.Options[q.Answer])</span>
-                </div>
-                <div class="muted small">@T(q.Explanation)</div>
+    @Coaching
+
+    <section class="review-section" id="quiz-review" tabindex="-1">
+        <div class="review-head">
+            <h2>@T("Your answers")</h2>
+            <div class="row gap wrap" role="group" aria-label="@T("Show")">
+                <button type="button" class="chip @(_mistakesOnly ? "active" : "")" aria-pressed="@(_mistakesOnly ? "true" : "false")" disabled="@(missed == 0)" @onclick="() => _mistakesOnly = true">@Localization.Format("Mistakes ({0})", missed)</button>
+                <button type="button" class="chip @(!_mistakesOnly ? "active" : "")" aria-pressed="@(!_mistakesOnly ? "true" : "false")" @onclick="() => _mistakesOnly = false">@Localization.Format("All ({0})", total)</button>
             </div>
+        </div>
+        <nav class="review-map" aria-label="@T("Jump to a question")">
+            @for (int i = 0; i < total; i++)
+            {
+                int n = i;
+                bool ok = Right(i);
+                <button type="button" class="rm-dot @(ok ? "ok" : _answers[i].Length == 0 ? "none" : "bad")" @onclick="() => JumpTo(n)"
+                        aria-label="@Localization.Format(ok ? "Question {0}: right" : _answers[i].Length == 0 ? "Question {0}: unanswered" : "Question {0}: wrong", n + 1)">@(n + 1)</button>
+            }
+        </nav>
+        @if (_mistakesOnly && missed == 0)
+        {
+            <p class="muted">@T("No mistakes: every answer was right.")</p>
         }
-    </div>
+        <ol class="review">
+            @for (int i = 0; i < total; i++)
+            {
+                var q = Items[i];
+                var a = _answers[i];
+                bool ok = Right(i);
+                if (_mistakesOnly && ok) continue;
+                int n = i;
+                var lesson = Lessons.Get(q.LessonId);
+                <li class="review-item @(ok ? "ok" : "bad")" id="review-q-@n">
+                    <div class="review-top">
+                        <span class="review-num" aria-hidden="true">@(n + 1)</span>
+                        <span class="review-mark @(ok ? "ok" : "bad")">@(ok ? $"✓ {T("Right")}" : a.Length == 0 ? $"⏱ {T("Unanswered")}" : $"✗ {T("Wrong")}")</span>
+                        <button type="button" class="btn btn-ghost btn-small review-save" aria-pressed="@(Progress.IsQuestionBookmarked(q.Id) ? "true" : "false")"
+                                @onclick="() => ToggleQuestion(q.Id)" aria-label="@T(Progress.IsQuestionBookmarked(q.Id) ? "Saved question" : "Save question")" title="@T(Progress.IsQuestionBookmarked(q.Id) ? "Saved question" : "Save question")">
+                            @(Progress.IsQuestionBookmarked(q.Id) ? "★" : "☆")
+                        </button>
+                    </div>
+                    <div class="review-body">
+                        @if (q.Picture is not null)
+                        {
+                            <button type="button" class="review-thumb @(_enlarged.Contains(n) ? "big" : "")" aria-expanded="@(_enlarged.Contains(n) ? "true" : "false")"
+                                    aria-label="@T(_enlarged.Contains(n) ? "Make the picture smaller" : "Make the picture bigger")" @onclick="() => TogglePicture(n)">
+                                <img src="@Scenes.Picture(q.Picture, Progress.Data.Licence)" alt="@T("Picture of the situation in the question")" width="800" height="450" loading="lazy" decoding="async" />
+                            </button>
+                        }
+                        else if (q.Sign is not null)
+                        {
+                            <div class="review-sign"><SignIcon Code="@q.Sign" Size="64" Unnamed="true" /></div>
+                        }
+                        <div class="review-text">
+                            <p class="review-q">@T(q.Text)</p>
+                            <ul class="review-a">
+                                @if (!ok)
+                                {
+                                    <li class="bad-text"><span aria-hidden="true">✗</span> <span class="muted">@T("Your answer:")</span> @(a.Length > 0 ? Listed(q, a) : T("no answer (time out)"))</li>
+                                }
+                                <li class="ok-text"><span aria-hidden="true">✓</span> <span class="muted">@T("Correct:")</span> @Listed(q, q.Answers)</li>
+                            </ul>
+                            <p class="review-why">@T(q.Explanation)</p>
+                            @if (!ok && lesson is not null)
+                            {
+                                <a class="small" href="lessons/@lesson.Id">📘 @T(lesson.Title)</a>
+                            }
+                        </div>
+                    </div>
+                </li>
+            }
+        </ol>
+    </section>
 }
 
 @code {
@@ -198,20 +291,25 @@ else
     [Parameter] public EventCallback OnRestart { get; set; }
     [Parameter] public EventCallback<Dictionary<string, (int Correct, int Total)>> OnTopicResults { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Advice shown under the score card, above the answers (the mock exam's coaching by topic).</summary>
+    [Parameter] public RenderFragment? Coaching { get; set; }
     /// <summary>Exam mode on a full-screen layout like an exam centre's: a large picture, the answers, a keypad and a clock.</summary>
     [Parameter] public bool ExamDay { get; set; }
     /// <summary>Called when the learner leaves an exam-day paper before the end.</summary>
     [Parameter] public EventCallback OnQuit { get; set; }
 
-    private int _index, _correct, _choice = -1, _timeLeft;
+    private int _index, _correct, _timeLeft;
     private bool _answered, _finished, _advancing;
-    private int[] _answers = Array.Empty<int>();
+    private int[][] _answers = [];                  // the options chosen for each question, none if the time ran out
+    private readonly HashSet<int> _picked = new();  // the options chosen for the question on screen
     private int[] _order = Array.Empty<int>();      // the answers as shown, shuffled for every question
     private List<Question>? _shown;
     private System.Threading.Timer? _timer;
     private ElementReference _examDay;
     private bool _confirmQuit, _refocus;
     private int _focused = -1;
+    private bool _mistakesOnly;                     // the answers list: only the mistakes, or every question
+    private readonly HashSet<int> _enlarged = new(); // pictures shown full width in the answers
     private string T(string source) => Localization.Translate(source);
 
     protected override void OnParametersSet()
@@ -221,9 +319,10 @@ else
 
     private void Reset()
     {
-        _index = 0; _correct = 0; _choice = -1; _answered = false; _finished = false; _confirmQuit = false; _focused = -1;
+        _index = 0; _correct = 0; _picked.Clear(); _answered = false; _finished = false; _confirmQuit = false; _focused = -1;
+        _mistakesOnly = false; _enlarged.Clear();
         _shown = Items;
-        _answers = Enumerable.Repeat(-1, Items.Count).ToArray();
+        _answers = Enumerable.Range(0, Items.Count).Select(_ => Array.Empty<int>()).ToArray();
         Shuffle();
         StartTimer();
     }
@@ -231,7 +330,7 @@ else
     private void Shuffle()
     {
         _order = Items.Count == 0 ? [] : Enumerable.Range(0, Items[_index].Options.Count).ToArray();
-        Random.Shared.Shuffle(_order);
+        if (Items.Count > 0 && !Items[_index].Fixed) Random.Shared.Shuffle(_order);
     }
 
     private void StartTimer()
@@ -252,20 +351,32 @@ else
 
     private string OptionClass(Question q, int idx)
     {
-        if (ExamMode) return _choice == idx ? "selected" : "";
-        if (!_answered) return "";
-        if (idx == q.Answer) return "correct";
-        return idx == _choice ? "wrong" : "dim";
+        if (ExamMode || !_answered) return _picked.Contains(idx) ? "selected" : "";
+        if (q.Answers.Contains(idx)) return "correct";
+        return _picked.Contains(idx) ? "wrong" : "dim";
     }
+
+    private bool Right(int i) => Items[i].IsRight(_answers[i]);
+
+    /// <summary>The options of a set, in the question's own order.</summary>
+    private string Listed(Question q, IEnumerable<int> options) => string.Join(" · ", options.Order().Select(o => T(q.Options[o])));
 
     private void Choose(int idx)
     {
         if (_finished || _advancing || (_answered && !ExamMode)) return;
-        _choice = idx;
-        _answers[_index] = idx;
-        if (ExamMode) return;       // it counts once confirmed, or when the time runs out
+        var q = Items[_index];
+        if (ExamMode || q.Multi) { if (!_picked.Remove(idx)) _picked.Add(idx); }
+        else { _picked.Clear(); _picked.Add(idx); }
+        _answers[_index] = _picked.ToArray();
+        // In exam mode it counts once confirmed, or when the time runs out; a question with several answers waits for "check".
+        if (!ExamMode && !q.Multi) Check();
+    }
+
+    private void Check()
+    {
+        if (_answered || _picked.Count == 0) return;
         _answered = true;
-        if (idx == Items[_index].Answer) _correct++;
+        if (Items[_index].IsRight(_picked)) _correct++;
     }
 
     private async Task Next()
@@ -275,17 +386,18 @@ else
         try
         {
             var question = Items[_index];
-            var isCorrect = _answers[_index] == question.Answer;
+            var isCorrect = Right(_index);
             await Progress.RecordQuestionAnswerAsync(question.Id, isCorrect);
             if (ExamMode && isCorrect) _correct++;
-            _choice = -1; _answered = false;
+            _picked.Clear(); _answered = false;
             if (_index + 1 < Items.Count) { _index++; Shuffle(); StartTimer(); }
             else
             {
                 _finished = true;
                 _timer?.Dispose();
+                _mistakesOnly = _correct < Items.Count;
                 var topicResults = Items
-                    .Select((item, index) => (item.LessonId, Correct: _answers[index] == item.Answer))
+                    .Select((item, index) => (item.LessonId, Correct: Right(index)))
                     .GroupBy(result => result.LessonId)
                     .ToDictionary(
                         group => group.Key,
@@ -311,8 +423,8 @@ else
     private void ClearChoice()
     {
         if (_finished || _advancing) return;
-        _choice = -1;
-        _answers[_index] = -1;
+        _picked.Clear();
+        _answers[_index] = [];
     }
 
     // A click leaves the focus on the button; give it back to the screen so that the letter keys keep working.
@@ -328,7 +440,7 @@ else
         };
         if (place >= 0 && place < _order.Length) Choose(_order[place]);
         else if (e.Key is "Backspace" or "Delete") ClearChoice();
-        else if (e.Key == "Enter" && _choice >= 0) await Next();
+        else if (e.Key == "Enter" && _picked.Count > 0) await Next();
     }
 
     private async Task Quit()
@@ -342,6 +454,26 @@ else
     {
         await OnRestart.InvokeAsync();
         if (ReferenceEquals(_shown, Items)) Reset();
+    }
+
+    private async Task ReviewMistakes()
+    {
+        _mistakesOnly = true;
+        try { await JS.InvokeVoidAsync("elDrivingUi.goTo", "quiz-review"); } catch (JSException) { }
+    }
+
+    /// <summary>Scrolls to a question in the answers, showing them all first if it was a right one hidden by the filter.</summary>
+    private async Task JumpTo(int index)
+    {
+        if (_mistakesOnly && Right(index)) _mistakesOnly = false;
+        StateHasChanged();
+        await Task.Yield();
+        try { await JS.InvokeVoidAsync("elDrivingUi.reveal", $"review-q-{index}"); } catch (JSException) { }
+    }
+
+    private void TogglePicture(int index)
+    {
+        if (!_enlarged.Remove(index)) _enlarged.Add(index);
     }
 
     private async Task ToggleQuestion(string questionId) =>

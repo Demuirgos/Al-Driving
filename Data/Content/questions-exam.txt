@@ -1,0 +1,395 @@
+// Questions in the manner of the real theory paper (NARSA's seven themes: the driver, the vehicle, traffic rules, offences
+// and sanctions, the road, other provisions, manoeuvres). As at the exam centre, a question may have several right answers,
+// and "fixed" questions keep their paired options in order ("…: yes" then "…: no"). Written for this app from the law
+// (Loi 52-05, Décret 2-10-420) and from the patterns of published practice series; no question is copied from them.
+
+@basics
+100
+Which vehicles may you drive with a category B licence?|Quels véhicules pouvez-vous conduire avec un permis de catégorie B ?|ما المركبات التي يمكنك سياقتها برخصة الصنف B؟
++A car weighing 3,500 kg fully loaded|Une voiture de 3 500 kg en charge|سيارة وزنها الإجمالي 3500 كلغ
++A van with 8 passenger seats besides the driver|Une camionnette de 8 places en plus du conducteur|سيارة نفعية بثمانية مقاعد إضافة إلى السائق
+-A coach with 30 seats|Un autocar de 30 places|حافلة بثلاثين مقعداً
+-A lorry of 7.5 t|Un camion de 7,5 t|شاحنة وزنها 7.5 أطنان
+!Category B covers vehicles up to 3,500 kg with at most 8 seats besides the driver's.|La catégorie B couvre les véhicules jusqu'à 3 500 kg et 8 places au plus en plus de celle du conducteur.|يشمل الصنف B المركبات حتى 3500 كلغ وثمانية مقاعد على الأكثر إضافة إلى مقعد السائق.
+
+101
+What is the minimum age for a category B licence?|Quel est l'âge minimum pour le permis de catégorie B ?|ما هو السن الأدنى لرخصة الصنف B؟
++18|18 ans|18 سنة
+-16|16 ans|16 سنة
+-17|17 ans|17 سنة
+-21|21 ans|21 سنة
+!NARSA: 18 for A, B and EB; 16 for A1; 14 for AM; 21 for the other categories.|NARSA : 18 ans pour A, B et EB ; 16 ans pour A1 ; 14 ans pour AM ; 21 ans pour les autres catégories.|حسب نارسا: 18 سنة للأصناف A وB وEB، و16 سنة لـ A1، و14 سنة لـ AM، و21 سنة لباقي الأصناف.
+
+102 fixed
+A new category B licence…|Un nouveau permis de catégorie B…|رخصة سياقة جديدة من الصنف B…
++Is probationary for two years: yes|Est probatoire pendant deux ans : oui|اختبارية لمدة سنتين: نعم
+-Is probationary for two years: no|Est probatoire pendant deux ans : non|اختبارية لمدة سنتين: لا
++Starts with 20 points: yes|Commence avec 20 points : oui|تبدأ بعشرين نقطة: نعم
+-Starts with 20 points: no|Commence avec 20 points : non|تبدأ بعشرين نقطة: لا
+!For categories A1, A and B the probation lasts two years with 20 points; then the balance rises to 30.|Pour les catégories A1, A et B, la période probatoire dure deux ans avec 20 points ; le capital passe ensuite à 30.|في الأصناف A1 وA وB تدوم الفترة الاختبارية سنتين برصيد 20 نقطة، ثم يرتفع الرصيد إلى 30.
+
+103
+When does a licence carry its full 30 points?|Quand un permis compte-t-il ses 30 points ?|متى تتوفر الرخصة على رصيدها الكامل من 30 نقطة؟
++After the probationary period, without serious offences|Après la période probatoire, sans infraction grave|بعد الفترة الاختبارية ودون مخالفات خطيرة
+-From the day it is issued|Dès le jour de sa délivrance|منذ يوم تسليمها
+-After the first year|Après la première année|بعد السنة الأولى
+-Only after an awareness course|Seulement après un stage de sensibilisation|فقط بعد دورة تحسيسية
+!The 20 points of the probation become 30 at its end if the driver has kept to the code.|Les 20 points de la période probatoire passent à 30 à son terme si le conducteur a respecté le code.|تصبح العشرون نقطة 30 نقطة في نهاية الفترة الاختبارية إذا احترم السائق المدونة.
+
+104
+A police officer stops you. Which papers must you show?|Un agent vous arrête. Quels documents devez-vous présenter ?|يوقفك شرطي. ما الوثائق التي يجب أن تقدمها؟
++Driving licence|Le permis de conduire|رخصة السياقة
++Registration certificate (carte grise)|La carte grise|البطاقة الرمادية
++Insurance certificate|L'attestation d'assurance|شهادة التأمين
+-A receipt for your last fuel purchase|Le ticket de votre dernier plein|وصل آخر تزود بالوقود
+!The licence, the registration certificate and the insurance certificate, plus the technical inspection when the car needs one.|Le permis, la carte grise et l'attestation d'assurance, plus la visite technique si le véhicule y est soumis.|الرخصة والبطاقة الرمادية وشهادة التأمين، إضافة إلى شهادة الفحص التقني إذا كانت المركبة خاضعة له.
+
+105
+Your car is due for technical inspection. Where is its certificate kept?|Votre voiture est soumise à la visite technique. Où garde-t-on le certificat ?|سيارتك خاضعة للفحص التقني. أين تحتفظ بشهادته؟
++In the car, with the other papers|Dans la voiture, avec les autres documents|في السيارة مع باقي الوثائق
+-At home|À la maison|في المنزل
+-At the inspection centre|Au centre de visite|في مركز الفحص
+!It is one of the papers to show at a check, so it travels with the car.|C'est l'un des documents à présenter lors d'un contrôle : il reste dans la voiture.|هي من الوثائق التي تقدم عند المراقبة، لذا تبقى في السيارة.
+
+106
+What does the compulsory third-party insurance pay for?|Que couvre l'assurance obligatoire de responsabilité civile ?|ماذا يغطي التأمين الإجباري عن المسؤولية المدنية؟
++The damage and injuries you cause to others|Les dégâts et blessures que vous causez aux autres|الأضرار والإصابات التي تسببها للغير
+-Every risk, your own car included|Tous les risques, y compris votre propre voiture|جميع الأخطار بما فيها سيارتك
+-Your fines|Vos amendes|غراماتك
+-The theft of your car|Le vol de votre voiture|سرقة سيارتك
+!Civil liability covers what you do to others; your own car needs extra cover.|La responsabilité civile couvre ce que vous causez aux autres ; votre propre voiture demande une garantie en plus.|تغطي المسؤولية المدنية ما تسببه للغير، أما سيارتك فتحتاج إلى ضمان إضافي.
+
+107
+How many passenger seats besides the driver's may a category B vehicle have?|Combien de places, en plus du conducteur, peut avoir un véhicule de catégorie B ?|كم مقعداً إضافة إلى مقعد السائق يمكن أن تحتوي مركبة من الصنف B؟
++8|8 places|8 مقاعد
+-7|7 places|7 مقاعد
+-9|9 places|9 مقاعد
+-12|12 places|12 مقعداً
+!Above 8 seats besides the driver's, a category D licence is needed.|Au-delà de 8 places en plus du conducteur, il faut le permis D.|فوق ثمانية مقاعد إضافة إلى مقعد السائق تلزم رخصة الصنف D.
+
+108
+May a category B licence holder tow a light trailer of up to 750 kg?|Le titulaire du permis B peut-il tracter une remorque légère jusqu'à 750 kg ?|هل يمكن لحامل رخصة الصنف B جر مقطورة خفيفة حتى 750 كلغ؟
++Yes, it is allowed|Oui, c'est permis|نعم، هذا مسموح
+-No, a category C licence is needed|Non, il faut le permis C|لا، تلزم رخصة الصنف C
+-Only out of town|Seulement hors agglomération|خارج المدار الحضري فقط
+!A light trailer (750 kg at most) goes with category B; heavier ones need the E categories.|Une remorque légère (750 kg au plus) est permise avec le B ; au-delà, il faut une catégorie E.|المقطورة الخفيفة (750 كلغ على الأكثر) مسموحة بالصنف B، وما فوقها يتطلب أصناف E.
+
+109
+Your licence says you must wear glasses. Driving without them is…|Votre permis indique le port de lunettes. Conduire sans elles est…|تشير رخصتك إلى وجوب وضع النظارات. السياقة دونها…
++An offence, at any time|Une infraction, à tout moment|مخالفة في كل الأحوال
+-Allowed by day|Permis de jour|مسموحة نهاراً
+-Allowed in town|Permis en ville|مسموحة داخل المدينة
+!A restriction written on the licence applies on every trip.|Une restriction inscrite sur le permis s'applique à chaque trajet.|القيد المكتوب على الرخصة يطبق في كل تنقل.
+
+110
+Before a long trip, what do you check?|Avant un long trajet, que vérifiez-vous ?|ماذا تتفقد قبل سفر طويل؟
++The tyre pressures, cold|La pression des pneus, à froid|ضغط العجلات وهي باردة
++The oil and coolant levels|Les niveaux d'huile et de liquide de refroidissement|مستوى الزيت وسائل التبريد
++That all the lights work|Que tous les feux fonctionnent|اشتغال جميع الأضواء
+-That the radio is tuned|Que la radio est réglée|ضبط المذياع
+!Tyres, fluid levels and lights are checked before leaving; a stain of oil under the car is also a warning.|Pneus, niveaux et feux se vérifient avant de partir ; une tache d'huile sous la voiture est aussi un signal.|العجلات والمستويات والأضواء تتفقد قبل الانطلاق، وبقعة الزيت تحت السيارة إنذار كذلك.
+
+111
+When do you check the tyre pressures?|Quand vérifie-t-on la pression des pneus ?|متى يتم التحقق من ضغط العجلات؟
++Cold, before setting off|À froid, avant de partir|وهي باردة قبل الانطلاق
+-Hot, after a long drive|À chaud, après un long trajet|وهي ساخنة بعد سفر طويل
+-Once a year, at the inspection|Une fois par an, à la visite technique|مرة في السنة عند الفحص التقني
+!Hot tyres show a higher pressure; the values in the handbook are for cold tyres, and for the load.|À chaud la pression paraît plus forte ; les valeurs du constructeur sont données à froid, selon la charge.|العجلة الساخنة تعطي ضغطاً أعلى، وقيم الصانع تعطى للعجلات الباردة وحسب الحمولة.
+
+112
+What does too low a tyre pressure cause?|Que provoque un pneu sous-gonflé ?|ماذا ينتج عن ضغط منخفض في العجلات؟
++Poorer grip and steering|Une moins bonne tenue de route|ضعف التماسك والتوجيه
++Higher fuel use|Une consommation plus forte|استهلاكاً أكبر للوقود
++Overheating, with a risk of a burst|Un échauffement, avec un risque d'éclatement|سخونة مع خطر الانفجار
+-Shorter braking|Un freinage plus court|فرملة أقصر
+!An under-inflated tyre flexes, heats and grips badly: braking gets longer, not shorter.|Un pneu sous-gonflé se déforme, chauffe et tient mal : le freinage s'allonge.|العجلة الناقصة الضغط تتشوه وتسخن ويضعف تماسكها فتطول الفرملة.
+
+@safety
+100
+What does the alcohol level in your blood depend on?|De quoi dépend votre taux d'alcool dans le sang ?|علام تتوقف نسبة الكحول في دمك؟
++How much you drank|De la quantité bue|الكمية المشروبة
++Your body weight|De votre poids|وزن الجسم
++Whether you have eaten|Du fait d'avoir mangé ou non|تناول الطعام من عدمه
+-The time of day|De l'heure de la journée|ساعة اليوم
+!The same drink gives a higher level to a lighter person, or on an empty stomach.|Le même verre donne un taux plus élevé à une personne plus légère, ou à jeun.|الكأس نفسه يعطي نسبة أعلى لشخص أخف وزناً أو على معدة فارغة.
+
+101 fixed
+Alcohol…|L'alcool…|الكحول…
++Lengthens reaction time: yes|Allonge le temps de réaction : oui|يطيل مدة رد الفعل: نعم
+-Lengthens reaction time: no|Allonge le temps de réaction : non|يطيل مدة رد الفعل: لا
+-Widens the field of vision: yes|Élargit le champ de vision : oui|يوسع مجال الرؤية: نعم
++Widens the field of vision: no|Élargit le champ de vision : non|يوسع مجال الرؤية: لا
+!Alcohol slows reactions and narrows the field of vision.|L'alcool ralentit les réactions et rétrécit le champ de vision.|الكحول يبطئ رد الفعل ويضيق مجال الرؤية.
+
+102
+What can alcohol cause at the wheel?|Que peut provoquer l'alcool au volant ?|ماذا يمكن أن يسبب الكحول أثناء السياقة؟
++Drowsiness|De la somnolence|النعاس
++Slower reactions|Des réactions plus lentes|بطء رد الفعل
++Misjudged speeds and distances|Une mauvaise estimation des vitesses et des distances|سوء تقدير السرعة والمسافات
+-Better concentration|Une meilleure concentration|تركيزاً أفضل
+!Even a little alcohol dulls attention and judgement, while making you feel more sure of yourself.|Même un peu d'alcool réduit l'attention et le jugement, tout en donnant plus d'assurance.|حتى القليل من الكحول يضعف الانتباه والتقدير مع إحساس زائف بالثقة.
+
+103
+The blood limit of 0.2 g/l equals, in exhaled air…|La limite de 0,2 g/l dans le sang correspond, dans l'air expiré, à…|حد 0.2 غرام في لتر الدم يعادل في الهواء المنبعث…
++0.10 mg per litre|0,10 mg par litre|0.10 ملغ في اللتر
+-0.5 mg per litre|0,5 mg par litre|0.5 ملغ في اللتر
+-1 mg per litre|1 mg par litre|1 ملغ في اللتر
+!0.2 g per litre of blood or 0.10 mg per litre of exhaled air: the breath test measures the second.|0,2 g par litre de sang ou 0,10 mg par litre d'air expiré : l'éthylotest mesure le second.|0.2 غرام في لتر الدم أو 0.10 ملغ في لتر الهواء المنبعث، وجهاز النفخ يقيس الثاني.
+
+104
+Roughly how long does the body take to clear the alcohol of one drink?|Combien de temps faut-il environ pour éliminer l'alcool d'un verre ?|كم يحتاج الجسم تقريباً للتخلص من كحول كأس واحد؟
++About two hours|Environ deux heures|حوالي ساعتين
+-About ten minutes|Environ dix minutes|حوالي عشر دقائق
+-About half an hour|Environ une demi-heure|حوالي نصف ساعة
+!The body clears only about 0.10 to 0.15 g/l an hour, and nothing speeds it up.|Le corps n'élimine qu'environ 0,10 à 0,15 g/l par heure, et rien ne l'accélère.|يتخلص الجسم من حوالي 0.10 إلى 0.15 غرام في اللتر كل ساعة فقط، ولا شيء يسرع ذلك.
+
+105 fixed
+Alcohol taken together…|L'alcool pris avec…|الكحول المتناول مع…
++With medicines: dangerous|Des médicaments : dangereux|الأدوية: خطير
+-With medicines: harmless|Des médicaments : sans danger|الأدوية: غير خطير
++With drugs such as cannabis: dangerous|Des drogues comme le cannabis : dangereux|المخدرات كالقنب الهندي: خطير
+-With drugs such as cannabis: harmless|Des drogues comme le cannabis : sans danger|المخدرات كالقنب الهندي: غير خطير
+!Each adds to the other's effects on alertness and reactions.|Les effets s'additionnent et se renforcent sur la vigilance et les réactions.|تتضاعف آثار كل منهما على اليقظة ورد الفعل.
+
+106
+Where do the first signs of tiredness usually show?|Où apparaissent d'habitude les premiers signes de fatigue ?|أين تظهر عادة أولى علامات التعب؟
++In the eyes: they sting and the eyelids grow heavy|Dans les yeux : ils piquent et les paupières s'alourdissent|في العينين: حكة وثقل في الجفون
+-In the legs|Dans les jambes|في الساقين
+-In the stomach|Dans l'estomac|في المعدة
+!Stinging eyes, yawning and a stiff neck are the warnings: stop and rest.|Yeux qui piquent, bâillements, nuque raide : il faut s'arrêter et se reposer.|حكة العينين والتثاؤب وتصلب الرقبة إنذارات: توقف واسترح.
+
+107
+When is drowsiness at the wheel most likely?|Quand la somnolence au volant est-elle la plus probable ?|متى يكون النعاس أثناء السياقة أكثر احتمالاً؟
++In the early afternoon, after lunch|En début d'après-midi, après le déjeuner|بداية الظهيرة بعد الغداء
++At night, between 2 and 5 a.m.|La nuit, entre 2 h et 5 h|ليلاً بين الثانية والخامسة صباحاً
+-In the middle of the morning|En milieu de matinée|منتصف الصباح
+-Just after a rest stop|Juste après une pause|مباشرة بعد استراحة
+!The body clock lowers alertness after lunch and in the small hours.|L'horloge biologique fait baisser la vigilance après le repas et au cœur de la nuit.|الساعة البيولوجية تخفض اليقظة بعد الغداء وفي ساعات الليل المتأخرة.
+
+108 fixed
+On a long trip, you take a break…|Sur un long trajet, vous faites une pause…|في سفر طويل تأخذ استراحة…
++About every two hours: yes|Environ toutes les deux heures : oui|كل ساعتين تقريباً: نعم
+-About every two hours: no|Environ toutes les deux heures : non|كل ساعتين تقريباً: لا
+-Only once you feel tired: yes|Seulement quand vous vous sentez fatigué : oui|فقط عند الإحساس بالتعب: نعم
++Only once you feel tired: no|Seulement quand vous vous sentez fatigué : non|فقط عند الإحساس بالتعب: لا
+!Stop about every two hours, for at least a quarter of an hour, before tiredness sets in.|Arrêtez-vous environ toutes les deux heures, un quart d'heure au moins, avant que la fatigue s'installe.|توقف كل ساعتين تقريباً ربع ساعة على الأقل قبل أن يحل التعب.
+
+109
+What does tiredness do to a driver?|Quels effets la fatigue a-t-elle sur le conducteur ?|ما آثار التعب على السائق؟
++Slower reactions|Des réactions plus lentes|بطء رد الفعل
++Moments of inattention, even microsleeps|Des moments d'inattention, voire des micro-sommeils|لحظات من الشرود بل وغفوات قصيرة
+-Sharper eyesight|Une vue plus perçante|بصر أحدّ
+-Shorter stopping distances|Des distances d'arrêt plus courtes|مسافات توقف أقصر
+!A microsleep of a few seconds at 100 km/h means tens of metres driven blind.|Un micro-sommeil de quelques secondes à 100 km/h, ce sont des dizaines de mètres parcourus à l'aveugle.|غفوة لثوان قليلة بسرعة 100 كلم/س تعني عشرات الأمتار دون رؤية.
+
+110
+Coffee or an energy drink…|Un café ou une boisson énergisante…|القهوة أو مشروب الطاقة…
++Does not replace rest|Ne remplace pas le repos|لا يعوض الراحة
+-Removes tiredness for the rest of the trip|Supprime la fatigue pour le reste du trajet|يزيل التعب لبقية السفر
+-Is as good as a nap|Vaut une sieste|يعادل قيلولة
+!Only sleep cures tiredness; a short nap of about 20 minutes helps.|Seul le sommeil soigne la fatigue ; une courte sieste d'une vingtaine de minutes aide.|النوم وحده يعالج التعب، وقيلولة قصيرة نحو عشرين دقيقة تساعد.
+
+111
+A medicine box shows a yellow triangle, level 1. You…|Une boîte de médicament porte un triangle jaune, niveau 1. Vous…|علبة دواء تحمل مثلثاً أصفر من المستوى 1. أنت…
++Read the leaflet before driving|Lisez la notice avant de conduire|تقرأ النشرة قبل السياقة
+-Must never drive|Ne devez jamais conduire|لا يجوز لك أن تسوق أبداً
+-Can ignore it|Pouvez l'ignorer|يمكنك تجاهله
+!Level 1 (yellow): be careful, read the leaflet. Level 2 (orange): ask a doctor or pharmacist. Level 3 (red): do not drive.|Niveau 1 (jaune) : prudence, lire la notice. Niveau 2 (orange) : avis d'un médecin ou d'un pharmacien. Niveau 3 (rouge) : ne pas conduire.|المستوى 1 (أصفر): الحذر وقراءة النشرة. المستوى 2 (برتقالي): استشارة طبيب أو صيدلي. المستوى 3 (أحمر): عدم السياقة.
+
+112
+A medicine box shows a red triangle, level 3. You…|Une boîte de médicament porte un triangle rouge, niveau 3. Vous…|علبة دواء تحمل مثلثاً أحمر من المستوى 3. أنت…
++Do not drive, and ask the doctor when you may again|Ne conduisez pas, et demandez au médecin quand vous pourrez reprendre|لا تسوق وتسأل الطبيب متى يمكنك ذلك
+-Drive only in town|Conduisez seulement en ville|تسوق داخل المدينة فقط
+-Drive after a coffee|Conduisez après un café|تسوق بعد شرب قهوة
+!Level 3 means danger: no driving while taking it.|Le niveau 3 signifie danger : pas de conduite pendant le traitement.|المستوى 3 يعني الخطر: لا سياقة خلال العلاج.
+
+113 fixed
+The shoulder strap of the seat belt passes…|La sangle diagonale de la ceinture passe…|الحزام المائل لحزام السلامة يمر…
++Over the shoulder and across the chest: yes|Sur l'épaule et en travers de la poitrine : oui|فوق الكتف وعبر الصدر: نعم
+-Over the shoulder and across the chest: no|Sur l'épaule et en travers de la poitrine : non|فوق الكتف وعبر الصدر: لا
+-Under the arm: yes|Sous le bras : oui|تحت الذراع: نعم
++Under the arm: no|Sous le bras : non|تحت الذراع: لا
+!Under the arm, the belt would bear on the ribs and let the body slide out in a crash.|Sous le bras, la ceinture appuierait sur les côtes et laisserait le corps glisser en cas de choc.|تحت الذراع يضغط الحزام على الأضلاع ويترك الجسم ينزلق عند الاصطدام.
+
+114 fixed
+Out of town, who must wear a seat belt?|Hors agglomération, qui doit porter la ceinture ?|خارج المدار الحضري، من يجب أن يضع حزام السلامة؟
++The driver: yes|Le conducteur : oui|السائق: نعم
+-The driver: no|Le conducteur : non|السائق: لا
+-The passengers: front seats only|Les passagers : à l'avant seulement|الركاب: في المقاعد الأمامية فقط
++The passengers: front and back|Les passagers : à l'avant et à l'arrière|الركاب: في الأمام والخلف
+!Out of town everyone wears it, in the front and in the back.|Hors agglomération, tout le monde la porte, à l'avant comme à l'arrière.|خارج المدار الحضري يضعه الجميع في الأمام والخلف.
+
+115 fixed
+The seat belt is useful…|La ceinture est utile…|حزام السلامة مفيد…
++In town: yes|En ville : oui|داخل المدينة: نعم
+-In town: no|En ville : non|داخل المدينة: لا
++At low speed: yes|À faible vitesse : oui|بسرعة منخفضة: نعم
+-At low speed: no|À faible vitesse : non|بسرعة منخفضة: لا
+!A crash at 50 km/h is like a fall from a third floor: the belt matters on every trip.|Un choc à 50 km/h équivaut à une chute du troisième étage : la ceinture compte à chaque trajet.|الاصطدام بسرعة 50 كلم/س يعادل السقوط من طابق ثالث: الحزام مهم في كل تنقل.
+
+116
+May a child under 10 sit in the front seat?|Un enfant de moins de 10 ans peut-il s'asseoir à l'avant ?|هل يجوز لطفل دون العاشرة الجلوس في المقعد الأمامي؟
++No, children under 10 ride in the back|Non, les moins de 10 ans voyagent à l'arrière|لا، الأطفال دون العاشرة يركبون في الخلف
+-Yes, if belted in|Oui, s'il est attaché|نعم، إذا كان مربوطاً بالحزام
+-Yes, for a short trip|Oui, pour un trajet court|نعم، في تنقل قصير
+!Décret 2-10-420, art. 8: children under 10 do not travel in the front seats.|Décret 2-10-420, art. 8 : les enfants de moins de 10 ans ne voyagent pas à l'avant.|المرسوم 2-10-420، المادة 8: الأطفال دون العاشرة لا يركبون في المقاعد الأمامية.
+
+117
+How does a baby travel in a car?|Comment un bébé voyage-t-il en voiture ?|كيف يسافر الرضيع في السيارة؟
++In an approved child seat|Dans un siège enfant homologué|في مقعد أطفال مصادق عليه
++In a seat that suits its size and weight|Dans un siège adapté à sa taille et à son poids|في مقعد يناسب حجمه ووزنه
+-On a passenger's lap|Sur les genoux d'un passager|في حضن أحد الركاب
+-Lying on the back seat|Allongé sur la banquette arrière|مستلقياً على المقعد الخلفي
+!Only a fitted, approved seat of the right size holds a baby in a crash; arms cannot.|Seul un siège homologué, adapté et bien fixé retient un bébé lors d'un choc ; les bras n'y suffisent pas.|وحده المقعد المصادق عليه والملائم والمثبت جيداً يحمي الرضيع عند الاصطدام، فالذراعان لا تكفيان.
+
+118
+You are stopped at a red light. May you read a message on your phone?|Vous êtes arrêté au feu rouge. Pouvez-vous lire un message sur votre téléphone ?|أنت متوقف عند الضوء الأحمر. هل يجوز لك قراءة رسالة على هاتفك؟
++No, you are still driving|Non, vous êtes toujours en train de conduire|لا، فأنت ما زلت تسوق
+-Yes, the car is stopped|Oui, la voiture est arrêtée|نعم، فالسيارة متوقفة
+-Yes, if it is short|Oui, s'il est court|نعم، إذا كانت قصيرة
+!Waiting in traffic is part of driving: the phone in hand is forbidden (art. 9). Park first.|Attendre dans la circulation, c'est conduire : le téléphone tenu en main est interdit (art. 9). Garez-vous d'abord.|الانتظار وسط السير جزء من السياقة: الهاتف المحمول باليد ممنوع (المادة 9). توقف في مكان مناسب أولاً.
+
+119
+A driver has smoked cannabis. He…|Un conducteur a fumé du cannabis. Il…|سائق دخن القنب الهندي. هو…
++Must not drive|Ne doit pas conduire|يجب ألا يسوق
+-May drive slowly|Peut conduire lentement|يمكنه السياقة ببطء
+-May drive after a coffee|Peut conduire après un café|يمكنه السياقة بعد شرب قهوة
+!Drugs slow reactions and distort perception; driving under their influence is an offence.|Les drogues ralentissent les réactions et faussent la perception ; conduire sous leur emprise est une infraction.|المخدرات تبطئ رد الفعل وتشوش الإدراك، والسياقة تحت تأثيرها مخالفة.
+
+@speed
+100
+What is the reaction time of an alert driver, on average?|Quel est, en moyenne, le temps de réaction d'un conducteur attentif ?|كم تبلغ في المتوسط مدة رد فعل سائق منتبه؟
++About 1 second|Environ 1 seconde|حوالي ثانية واحدة
+-About 3 seconds|Environ 3 secondes|حوالي 3 ثوان
+-About a tenth of a second|Environ un dixième de seconde|حوالي عُشر ثانية
+!About one second for an alert driver; tiredness, alcohol or a phone make it much longer.|Environ une seconde pour un conducteur attentif ; fatigue, alcool ou téléphone l'allongent beaucoup.|حوالي ثانية لسائق منتبه، ويطيلها التعب أو الكحول أو الهاتف كثيراً.
+
+101
+What does the reaction distance depend on?|De quoi dépend la distance de réaction ?|علام تتوقف مسافة رد الفعل؟
++Your speed|De votre vitesse|سرعتك
++Your state: tiredness, alcohol, distraction|De votre état : fatigue, alcool, distraction|حالتك: التعب والكحول والشرود
+-The state of the tyres|De l'état des pneus|حالة العجلات
+-The road surface|Du revêtement de la route|حالة سطح الطريق
+!The reaction distance is covered before you brake: only speed and the driver count. Tyres and road affect the braking distance.|La distance de réaction est parcourue avant de freiner : seuls la vitesse et le conducteur comptent. Pneus et chaussée jouent sur le freinage.|مسافة رد الفعل تقطع قبل الفرملة: تتوقف على السرعة والسائق فقط، أما العجلات والطريق فتؤثر في مسافة الفرملة.
+
+102
+What does the braking distance depend on?|De quoi dépend la distance de freinage ?|علام تتوقف مسافة الفرملة؟
++Your speed|De votre vitesse|سرعتك
++The state of the tyres and brakes|De l'état des pneus et des freins|حالة العجلات والفرامل
++The road surface, wet or dry|De la chaussée, mouillée ou sèche|حالة الطريق مبللة أو جافة
+-Your reaction time|De votre temps de réaction|مدة رد فعلك
+!Braking starts after the reaction; from then on it is the car, the tyres, the road and the speed.|Le freinage commence après la réaction ; ensuite tout dépend du véhicule, des pneus, de la chaussée et de la vitesse.|الفرملة تبدأ بعد رد الفعل، وبعدها يتوقف كل شيء على المركبة والعجلات والطريق والسرعة.
+
+104
+As your speed rises, your field of vision…|Quand la vitesse augmente, le champ de vision…|كلما ارتفعت السرعة، فإن مجال الرؤية…
++Narrows|Se rétrécit|يضيق
+-Widens|S'élargit|يتسع
+-Does not change|Ne change pas|كما هي
+!At speed the eyes fix far ahead and miss what comes from the sides.|À vitesse élevée, le regard se fixe au loin et manque ce qui vient des côtés.|عند السرعة يتركز النظر بعيداً ويفوته ما يأتي من الجانبين.
+
+105
+The stopping distance is…|La distance d'arrêt, c'est…|مسافة التوقف هي…
++The reaction distance plus the braking distance|La distance de réaction plus la distance de freinage|مسافة رد الفعل زائد مسافة الفرملة
+-The braking distance alone|La distance de freinage seule|مسافة الفرملة وحدها
+-Twice the reaction distance|Deux fois la distance de réaction|ضعف مسافة رد الفعل
+!From seeing the danger to standing still: what you cover while reacting, then while braking.|Du danger vu à l'arrêt complet : ce qu'on parcourt en réagissant, puis en freinant.|من رؤية الخطر إلى التوقف التام: ما تقطعه أثناء رد الفعل ثم أثناء الفرملة.
+
+106
+At 90 km/h, how far does the car travel in one second of reaction?|À 90 km/h, quelle distance la voiture parcourt-elle en une seconde de réaction ?|بسرعة 90 كلم/س، كم تقطع السيارة خلال ثانية من رد الفعل؟
++About 25 m|Environ 25 m|حوالي 25 متراً
+-About 9 m|Environ 9 m|حوالي 9 أمتار
+-About 90 m|Environ 90 m|حوالي 90 متراً
+!90 km/h is 25 metres a second: the car goes that far before the brakes even start.|90 km/h, c'est 25 mètres par seconde : la voiture les parcourt avant même de freiner.|90 كلم/س تعني 25 متراً في الثانية تقطعها السيارة قبل بدء الفرملة.
+
+107
+On a wet road, the braking distance…|Sur route mouillée, la distance de freinage…|على طريق مبللة، فإن مسافة الفرملة…
++Is longer|Est plus longue|أطول
+-Does not change|Ne change pas|كما هي
+-Is shorter|Est plus courte|أقصر
+!Wet roads give less grip: brake earlier and keep a bigger gap.|La route mouillée adhère moins : freinez plus tôt et gardez plus de distance.|الطريق المبللة أقل تماسكاً: افرمل مبكراً واترك مسافة أكبر.
+
+@emergency
+100
+Once both drivers have signed the joint accident report (constat amiable), can it be changed?|Une fois le constat amiable signé par les deux conducteurs, peut-on le modifier ?|بعد توقيع السائقين على التصريح الودي بالحادثة، هل يمكن تعديله؟
++No, not once signed|Non, plus après les signatures|لا، ليس بعد التوقيع
+-Yes, at any time|Oui, à tout moment|نعم، في أي وقت
+-Yes, by the insurer alone|Oui, par l'assureur seul|نعم، من طرف شركة التأمين وحدها
+!Check every box and the sketch before signing: a signed report stays as it is.|Vérifiez chaque case et le croquis avant de signer : un constat signé ne se modifie plus.|تحقق من كل خانة ومن الرسم قبل التوقيع: التصريح الموقع لا يعدل.
+
+101
+When is the joint accident report filled in?|Quand remplit-on le constat amiable ?|متى يملأ التصريح الودي بالحادثة؟
++At the scene, together with the other driver|Sur place, avec l'autre conducteur|في مكان الحادثة مع السائق الآخر
+-At home, weeks later|À la maison, des semaines plus tard|في المنزل بعد أسابيع
+-Only at the police station|Seulement au commissariat|في مركز الشرطة فقط
+!Both drivers fill in one report on the spot, each keeps a copy and sends it to the insurer.|Les deux conducteurs remplissent un seul constat sur place ; chacun garde un exemplaire pour son assureur.|يملأ السائقان تصريحاً واحداً في المكان ويحتفظ كل منهما بنسخة لشركة تأمينه.
+
+102
+An injured motorcyclist lies on the road. What about the helmet?|Un motard blessé est allongé sur la route. Et le casque ?|دراج ناري مصاب ممدد على الطريق. ماذا عن خوذته؟
++Leave it on|On le laisse en place|تتركها في مكانها
+-Take it off so he can breathe|On l'enlève pour qu'il respire|تنزعها ليتنفس
+-Take it off to see his face|On l'enlève pour voir son visage|تنزعها لترى وجهه
+!Removing a helmet can injure the spine; leave it to the rescuers.|Retirer le casque peut léser la colonne vertébrale ; laissez faire les secours.|نزع الخوذة قد يصيب العمود الفقري، فاتركه لفرق الإسعاف.
+
+103
+Your engine catches fire. What do you do?|Le moteur prend feu. Que faites-vous ?|اشتعلت النار في المحرك. ماذا تفعل؟
++Stop and switch off the engine|Vous vous arrêtez et coupez le moteur|تتوقف وتوقف المحرك
++Get everyone out and away from the car|Vous faites sortir tout le monde et vous éloignez|تخرج الجميع وتبتعدون عن السيارة
+-Open the bonnet wide to see|Vous ouvrez grand le capot pour voir|تفتح الغطاء كاملاً لترى
+-Keep driving to a garage|Vous continuez jusqu'à un garage|تواصل السير إلى مرآب
+!Opening the bonnet feeds the fire with air; get clear and call the civil protection.|Ouvrir le capot attise le feu ; éloignez-vous et appelez la protection civile.|فتح الغطاء يزيد النار اشتعالاً، فابتعد واتصل بالوقاية المدنية.
+
+104
+A front tyre bursts at speed. You…|Un pneu avant éclate à vitesse élevée. Vous…|انفجرت عجلة أمامية بسرعة مرتفعة. أنت…
++Hold the wheel firmly and slow down gently|Tenez fermement le volant et ralentissez en douceur|تمسك المقود بقوة وتخفف السرعة بلطف
+-Brake hard at once|Freinez fort immédiatement|تفرمل بقوة فوراً
+-Steer hard towards the verge|Braquez fort vers l'accotement|تدير المقود بقوة نحو الحافة
+!Hard braking or steering would throw the car off line; let it slow, then stop safely.|Un freinage ou un coup de volant brutal déporterait la voiture ; laissez-la ralentir, puis arrêtez-vous en sécurité.|الفرملة أو الانعطاف المفاجئ يخرجان السيارة عن مسارها، فدعها تبطئ ثم توقف بأمان.
+
+105
+You must change a wheel. After making the place safe, what comes first?|Vous devez changer une roue. Une fois l'endroit sécurisé, que faites-vous d'abord ?|عليك تغيير عجلة. بعد تأمين المكان، ماذا تفعل أولاً؟
++Loosen the nuts slightly, wheel still on the ground|Desserrer légèrement les écrous, roue au sol|ترخي البراغي قليلاً والعجلة على الأرض
+-Jack the car up|Lever la voiture avec le cric|ترفع السيارة بالرافعة
+-Remove the nuts completely|Retirer complètement les écrous|تنزع البراغي كلياً
+!On the ground the wheel cannot turn while you loosen the nuts; then lift, change and tighten.|Au sol, la roue ne tourne pas pendant qu'on desserre ; ensuite on lève, on change et on resserre.|العجلة على الأرض لا تدور أثناء الإرخاء، ثم ترفع السيارة وتغيرها وتشد البراغي.
+
+106
+Which vehicles have priority when their siren and flashing lights are on?|Quels véhicules sont prioritaires avec sirène et gyrophare en marche ?|ما المركبات ذات الأسبقية عند تشغيل صفارتها وأضوائها الدوارة؟
++An ambulance|Une ambulance|سيارة الإسعاف
++A fire engine|Un camion de pompiers|شاحنة الإطفاء
++A police car|Une voiture de police|سيارة الشرطة
+-A taxi|Un taxi|سيارة الأجرة
+!Emergency vehicles on call have priority: let them through as soon as you can safely.|Les véhicules d'urgence en intervention sont prioritaires : laissez-les passer dès que possible, sans danger.|مركبات الطوارئ أثناء التدخل لها الأسبقية: أفسح لها الطريق في أقرب وقت وبأمان.
+
+@weather
+100 fixed
+Accidents at night are more serious because…|La nuit, les accidents sont plus graves parce que…|الحوادث ليلاً أخطر لأن…
++Drivers see less: yes|On voit moins bien : oui|الرؤية أضعف: نعم
+-Drivers see less: no|On voit moins bien : non|الرؤية أضعف: لا
++Drivers are more often tired: yes|Les conducteurs sont plus souvent fatigués : oui|السائقون أكثر تعباً في الغالب: نعم
+-Drivers are more often tired: no|Les conducteurs sont plus souvent fatigués : non|السائقون أكثر تعباً في الغالب: لا
+!Poor sight, tiredness and higher speeds on empty roads add up at night.|Mauvaise visibilité, fatigue et vitesses plus élevées sur routes vides s'additionnent la nuit.|ضعف الرؤية والتعب والسرعة على الطرق الخالية تجتمع ليلاً.
+
+@priorities
+100
+A traffic light flashes amber. What does it mean?|Un feu clignote à l'orange. Que signifie-t-il ?|ضوء برتقالي يومض. ماذا يعني؟
++Take extra care: the signs or priority to the right apply|Prudence : les panneaux ou la priorité à droite s'appliquent|الحذر: تطبق الإشارات أو الأسبقية لليمين
+-Stop and wait for green|Arrêtez-vous et attendez le vert|توقف وانتظر الأخضر
+-You have priority|Vous êtes prioritaire|لك الأسبقية
+!A flashing amber light gives no priority: it asks for care, and the usual rules decide.|Le feu orange clignotant ne donne aucune priorité : il demande la prudence, et les règles habituelles s'appliquent.|الضوء البرتقالي الوامض لا يمنح أسبقية: يطلب الحذر وتطبق القواعد العادية.
+
+@motorway
+100
+Who may not use the motorway?|Qui ne peut pas emprunter l'autoroute ?|من لا يجوز له استعمال الطريق السيار؟
++People on foot|Les piétons|الراجلون
++Cyclists|Les cyclistes|راكبو الدراجات الهوائية
++Animal-drawn carts|Les charrettes à traction animale|العربات المجرورة بالدواب
+-Cars|Les voitures|السيارات
+!The motorway is for motor vehicles able to keep up: no pedestrians, bicycles, carts or animals.|L'autoroute est réservée aux véhicules à moteur assez rapides : ni piétons, ni vélos, ni charrettes, ni animaux.|الطريق السيار مخصص للمركبات ذات المحرك القادرة على مجاراة السير: لا راجلين ولا دراجات ولا عربات ولا دواب.
+
+@parking
+100
+May you park in front of a garage entrance?|Pouvez-vous stationner devant l'entrée d'un garage ?|هل يجوز لك الوقوف أمام مدخل مرآب؟
++No, it is forbidden|Non, c'est interdit|لا، هذا ممنوع
+-Yes, for a short while|Oui, un court moment|نعم، لمدة قصيرة
+-Yes, at night|Oui, la nuit|نعم ليلاً
+!You would block the way in and out; parking there is forbidden.|Vous bloqueriez l'entrée et la sortie : le stationnement y est interdit.|ستغلق المدخل والمخرج، والوقوف هناك ممنوع.

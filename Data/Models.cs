@@ -14,15 +14,25 @@ public sealed record Lesson(
     IReadOnlyList<string> KeyPoints,
     string Licences = "");
 
-/// <summary>A question. Picture: the id of a scene picture (img/scenes) the question is about.</summary>
+/// <summary>
+/// A question. Answers: the right options, one or several, as on the real paper ("1 and 3"): a choice is right only when it
+/// is exactly that set. Picture: the id of a scene picture (img/scenes) the question is about. Fixed: the options keep their
+/// order, for paired options ("under the arm: yes / no") as the exam centre shows them.
+/// </summary>
 public sealed record Question(
     string Id,
     string LessonId,
     string Text,
     IReadOnlyList<string> Options,
-    int Answer,
+    IReadOnlyList<int> Answers,
     string Explanation,
     string? Sign = null,
-    string? Picture = null);
+    string? Picture = null,
+    bool Fixed = false)
+{
+    public bool Multi => Answers.Count > 1;
+
+    public bool IsRight(IReadOnlyCollection<int> chosen) => chosen.Count == Answers.Count && Answers.All(chosen.Contains);
+}
 
 public sealed record SignInfo(string Code, string Name, string French, string Category, string Meaning);

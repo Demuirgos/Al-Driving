@@ -19,10 +19,12 @@ public static class ExamRules
     /// <summary>Right answers needed to pass a paper of that length.</summary>
     public static int PassMark(int total) => total == 46 ? 38 : (int)Math.Ceiling(total * 0.8);
 
+    // NARSA lists the themes as the driver, the vehicle, traffic rules, offences and sanctions, the road, other provisions and
+    // manoeuvres: papers, points, the driver's fitness and the vehicle (basics, safety) weigh as much as signs and priorities.
     private static readonly (string Lesson, int B, int Other)[] Share =
     [
-        ("basics", 2, 1), ("signs", 6, 5), ("priorities", 6, 5), ("speed", 3, 3), ("sharing", 4, 3), ("vulnerable", 3, 3), ("emergency", 2, 2),
-        ("safety", 3, 3), ("observation", 2, 1), ("motorway", 2, 2), ("country", 2, 2), ("weather", 2, 2), ("parking", 3, 2),
+        ("basics", 4, 2), ("signs", 5, 4), ("priorities", 5, 4), ("speed", 3, 3), ("sharing", 3, 3), ("vulnerable", 3, 3), ("emergency", 2, 2),
+        ("safety", 5, 4), ("observation", 2, 1), ("motorway", 2, 2), ("country", 2, 2), ("weather", 2, 2), ("parking", 2, 2),
     ];
 
     /// <summary>A paper with a fixed share of every topic, taking first the questions seen least often.</summary>

@@ -90,7 +90,7 @@ public static class SearchIndex
             }
             foreach (var q in Questions.All.Where(q => !q.Id.StartsWith("sign-", StringComparison.Ordinal)))
             {
-                var answer = translate(q.Options[q.Answer]);
+                var answer = string.Join(" · ", q.Answers.Select(a => translate(q.Options[a])));
                 Add(SearchKind.Question, q.Id, translate(q.Text), $"{answer} — {translate(q.Explanation)}", $"quiz/{q.LessonId}",
                     q.Text, string.Join(" ", q.Options) + " " + q.Explanation, 2);
             }

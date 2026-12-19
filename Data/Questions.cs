@@ -4,18 +4,18 @@ namespace ElDriving.Data;
 /// The question bank. The questions themselves are in Data/Content/questions-*.txt, in three languages:
 ///
 ///   @lesson-id
-///   8 sign=stop pic=quiz-right        number, then the sign or the picture it is about (optional)
+///   8 sign=stop pic=quiz-right fixed  number, then the sign or the picture it is about, and "fixed" to keep the order (all optional)
 ///   Question?|Question ?|سؤال؟
-///   +right answer|…|…
+///   +right answer|…|…                 one or several, as the paper's "1 and 3"
 ///   -wrong answer|…|…
 ///   !explanation|…|…
 ///
-/// The order of the answers does not matter: they are shuffled when shown. tools/check-content.mjs checks the files.
+/// The answers are shuffled when shown, unless the question is "fixed". tools/check-content.mjs checks the files.
 /// Every sign also gets a question of its own, "what does this sign mean?", made from the sign catalogue.
 /// </summary>
 public static class Questions
 {
-    private static readonly string[] Files = ["questions-core.txt", "questions-more.txt", "questions-pictures.txt", "questions-licences.txt"];
+    private static readonly string[] Files = ["questions-core.txt", "questions-more.txt", "questions-pictures.txt", "questions-licences.txt", "questions-exam.txt"];
 
     public static IReadOnlyList<Question> All { get; } = Files.SelectMany(Read).Concat(FromSigns()).ToList();
 
@@ -30,8 +30,9 @@ public static class Questions
     {
         string lesson = "", id = "", text = "", explanation = "";
         string? sign = null, picture = null;
+        bool keep = false;
         var options = new List<string>();
-        int answer = -1;
+        var answers = new List<int>();
         foreach (var raw in ContentText.Lines(file).Append(""))
         {
             var line = raw.Trim();
@@ -40,23 +41,23 @@ public static class Questions
             {
                 if (text.Length > 0)
                 {
-                    if (answer < 0 || options.Count < 2 || explanation.Length == 0) throw new FormatException($"{file}: question {lesson}-{id} is incomplete.");
-                    yield return new Question($"{lesson}-{id}", lesson, text, options.ToArray(), answer, explanation, sign, picture);
+                    if (answers.Count == 0 || answers.Count == options.Count || options.Count < 2 || explanation.Length == 0) throw new FormatException($"{file}: question {lesson}-{id} is incomplete.");
+                    yield return new Question($"{lesson}-{id}", lesson, text, options.ToArray(), answers.ToArray(), explanation, sign, picture, keep);
                 }
-                text = explanation = ""; sign = picture = null; options.Clear(); answer = -1;
+                text = explanation = ""; sign = picture = null; keep = false; options.Clear(); answers.Clear();
                 continue;
             }
             switch (line[0])
             {
                 case '@': lesson = line[1..]; break;
-                case '+': answer = options.Count; options.Add(ContentText.Add(line[1..])); break;
+                case '+': answers.Add(options.Count); options.Add(ContentText.Add(line[1..])); break;
                 case '-': options.Add(ContentText.Add(line[1..])); break;
                 case '!': explanation = ContentText.Add(line[1..]); break;
                 case >= '0' and <= '9' when text.Length == 0 && !line.Contains('|'):
                     var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
                     id = parts[0];
                     foreach (var p in parts.Skip(1))
-                        if (p.StartsWith("sign=")) sign = p[5..]; else if (p.StartsWith("pic=")) picture = p[4..];
+                        if (p.StartsWith("sign=")) sign = p[5..]; else if (p.StartsWith("pic=")) picture = p[4..]; else if (p == "fixed") keep = true;
                     break;
                 default: text = ContentText.Add(line); break;
             }
@@ -80,7 +81,7 @@ public static class Questions
                 }
                 for (int step = 1; options.Count < 4 && step < signs.Count; step++)
                     if (signs[(i + step) % signs.Count].Name is var name && !options.Contains(name)) options.Add(name);
-                yield return new Question($"sign-{signs[i].Code}", "signs", text, options, 0, signs[i].Meaning, signs[i].Code);
+                yield return new Question($"sign-{signs[i].Code}", "signs", text, options, [0], signs[i].Meaning, signs[i].Code);
             }
         }
     }

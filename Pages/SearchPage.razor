@@ -60,7 +60,7 @@ else
                                 @if (open)
                                 {
                                     <div class="search-answer">
-                                        <p><span class="ok-text">@T("Correct:") @T(q.Options[q.Answer])</span></p>
+                                        <p><span class="ok-text">@T("Correct:") @string.Join(" · ", q.Answers.Select(a => T(q.Options[a])))</span></p>
                                         <p class="muted small">@T(q.Explanation)</p>
                                         <a class="link-accent small" href="@hit.Href">@Localization.Format("Quiz: {0}", T(Lessons.Get(q.LessonId)?.Title ?? ""))</a>
                                     </div>

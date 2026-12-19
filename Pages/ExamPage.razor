@@ -49,6 +49,7 @@ else
 {
     <QuizRunner Items="_items" ExamMode="true" ExamDay="_examDay" PassCount="PassMark" SecondsPerQuestion="_seconds"
                 OnQuit="() => _started = false" OnFinished="Finished" OnRestart="Draw" OnTopicResults="CaptureTopicResults">
+      <Coaching>
         @if (_topicResults.Count > 0)
         {
             var missedTopics = _topicResults.Where(topic => topic.Correct < topic.Total).Take(3).ToList();
@@ -65,12 +66,18 @@ else
                         @foreach (var topic in missedTopics)
                         {
                             <li>
-                                <span><strong>@T(topic.Lesson.Title)</strong> — @topic.Correct / @topic.Total</span>
-                                <a href="quiz/@topic.Lesson.Id">@T("Practise this topic")</a>
-                                @if (ElDriving.Sim.Drills.ForLesson(topic.Lesson.Id).FirstOrDefault() is { } drill)
-                                {
-                                    <a href="drive?drill=@drill.Id">@drill.Emoji @Localization.Format("Drive it: {0}", T(drill.Title))</a>
-                                }
+                                <div class="coach-topic">
+                                    <strong>@topic.Lesson.Emoji @T(topic.Lesson.Title)</strong>
+                                    <span class="coach-score">@topic.Correct / @topic.Total</span>
+                                    <div class="coach-bar" aria-hidden="true"><span style="width:@(topic.Correct * 100.0 / topic.Total)%"></span></div>
+                                </div>
+                                <div class="row gap wrap">
+                                    <a class="btn btn-small btn-primary" href="quiz/@topic.Lesson.Id">@T("Practise this topic")</a>
+                                    @if (ElDriving.Sim.Drills.ForLesson(topic.Lesson.Id).FirstOrDefault() is { } drill)
+                                    {
+                                        <a class="btn btn-small btn-ghost" href="drive?drill=@drill.Id">@drill.Emoji @Localization.Format("Drive it: {0}", T(drill.Title))</a>
+                                    }
+                                </div>
                             </li>
                         }
                     </ul>
@@ -78,6 +85,7 @@ else
                 <a class="btn btn-ghost" href="adaptive">@T("Start smart practice")</a>
             </section>
         }
+      </Coaching>
     </QuizRunner>
 }
 

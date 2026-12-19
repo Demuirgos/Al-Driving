@@ -10,6 +10,16 @@ window.elDrivingUi = {
         el.focus({ preventScroll: true });
     },
 
+    /** Scrolls a section to the top of the view (under the top bar: give it a scroll-margin-top) and moves the focus there. */
+    goTo(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const reduce = document.documentElement.dataset.reducedMotion === 'true';
+        el.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+        if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+        el.focus({ preventScroll: true });
+    },
+
     /** Prints the page once its pictures are in: lazy ones further down would otherwise print as empty boxes. */
     async print() {
         const pending = [...document.images].filter(img => {
