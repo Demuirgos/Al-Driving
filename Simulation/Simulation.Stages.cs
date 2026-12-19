@@ -1049,7 +1049,9 @@ public sealed partial class Simulation
     private Stage MotorwayLorry()
     {
         // (away from the toll plazas, where the lanes widen to the booths)
-        var run = Choose(Runs(8, e => e is { Zone: Zone.Motorway, Slip: false, Toll: false, NearToll: false }).Concat(Runs(7, e => e is { Zone: Zone.Motorway, Slip: false, Toll: false, NearToll: false })), r => r[1], "a lorry on the motorway");
+        // Long runs first; since the toll plazas and the interchanges came in, five blocks of plain motorway may be all there is.
+        static bool Plain(Edge e) => e is { Zone: Zone.Motorway, Slip: false, Toll: false, NearToll: false };
+        var run = Choose(Runs(8, Plain).Concat(Runs(7, Plain)).Concat(Runs(6, Plain)).Concat(Runs(5, Plain)), r => r[1], "a lorry on the motorway");
         var path = PathAlong(run, 2);
         Plan.SpeedCap = 28;
         Plan.Headway = 1.2;
