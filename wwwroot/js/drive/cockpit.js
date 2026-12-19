@@ -408,9 +408,13 @@ export function renderMirror() {
     const look = tmpDir.set(C.rearEye[0] - 19.4, 1.0, 0).applyMatrix4(M);
     cam.lookAt(look);
     for (const g of C.glass) g.visible = false;
+    // In a headset three.js would draw the head's view instead of the mirror's: the mirror is not an XR view.
+    const xr = S.renderer.xr.enabled, before = S.renderer.getRenderTarget();
+    S.renderer.xr.enabled = false;
     S.renderer.setRenderTarget(C.rt);
     S.renderer.render(S.scene, cam);
-    S.renderer.setRenderTarget(null);
+    S.renderer.xr.enabled = xr;
+    S.renderer.setRenderTarget(before);
     for (const g of C.glass) g.visible = true;
 }
 

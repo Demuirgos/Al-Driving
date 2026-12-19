@@ -1175,6 +1175,45 @@ body:has(.drive-wrap) { overflow: hidden; }
 }
 .binding-message { min-height: 1.2em; color: var(--muted); font-size: .78rem; }
 @keyframes binding-pulse { 50% { box-shadow: 0 0 0 5px rgba(115, 239, 189, .06); } }
+/* Steering wheel set-up (Components/WheelSettings.razor): live meters fed by wheel.js through --v. */
+.wheel-settings { border-top: 1px solid var(--line); }
+.wheel-intro { display: grid; gap: .35rem; padding: 1.1rem 1.25rem .9rem; }
+.wheel-intro h3 { margin: 0; font-size: 1rem; }
+.wheel-intro p { margin: 0; }
+.wheel-devices { color: var(--accent); font-family: var(--mono); }
+.wheel-subhead { margin-top: 1rem !important; }
+.wheel-axis { display: grid; grid-template-columns: minmax(6rem, 1fr) minmax(4rem, 1.2fr) auto; }
+.wheel-binding { display: inline-flex; align-items: center; gap: .3rem; justify-self: end; }
+.wheel-meter {
+    --v: 0; position: relative; height: 8px; border-radius: 99px; overflow: hidden;
+    background: var(--surface-3); border: 1px solid var(--line);
+}
+.wheel-meter i {
+    position: absolute; inset: 0 auto 0 0; width: calc(var(--v) * 100%);
+    background: var(--accent); border-radius: inherit;
+}
+/* Steering: a bar that grows from the centre, left or right. */
+.wheel-meter.centred i { left: calc(50% + min(var(--v), 0) * 50%); width: calc((max(var(--v), 0) - min(var(--v), 0)) * 50%); }
+.wheel-meter.centred::after { content: ""; position: absolute; left: calc(50% - 1px); top: 0; bottom: 0; width: 2px; background: var(--line-strong); }
+.wheel-clear {
+    width: 28px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 8px;
+    color: var(--muted); background: transparent; font-size: 1rem; line-height: 1; cursor: pointer;
+}
+.wheel-clear:hover, .wheel-clear:focus-visible { color: var(--ink); border-color: var(--line-strong); outline: none; }
+.wheel-lock { display: grid; grid-template-columns: minmax(6rem, 1fr) minmax(5rem, 1.2fr) 3.2rem; }
+.wheel-lock input { width: 100%; accent-color: var(--accent); }
+.wheel-lock b { justify-self: end; font: 650 .78rem var(--mono); }
+.wheel-gears { display: flex; flex-wrap: wrap; gap: .4rem; }
+.wheel-gear { display: inline-flex; align-items: center; gap: .2rem; }
+.wheel-gears .key-binding { display: grid; justify-items: center; min-width: 46px; line-height: 1.1; }
+.wheel-gears .key-binding small { color: var(--muted); font-size: .62rem; }
+.wheel-gears .key-binding.unset { opacity: .7; }
+.wheel-settings .key-binding.live { color: var(--accent); border-color: var(--accent); background: var(--accent-fill); }
+@media (max-width: 720px) {
+    .wheel-intro { padding-inline: .9rem; }
+    .wheel-axis, .wheel-lock { grid-template-columns: minmax(0, 1fr) auto; }
+    .wheel-axis .wheel-meter, .wheel-lock input { grid-column: 1 / -1; grid-row: 2; }
+}
 
 .gps-kicker { color: var(--accent); font: 600 .62rem var(--mono); letter-spacing: .14em; text-transform: uppercase; }
 .hud-gps { border-color: rgba(115, 239, 189, .2); box-shadow: 0 12px 38px rgba(0, 0, 0, .42); }

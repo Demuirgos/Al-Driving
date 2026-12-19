@@ -125,7 +125,7 @@ function loop(now) {
     S.tap = (S.tap ?? 0) | ta.tap;
     if (!S.paused && !touchHold()) {
         try {
-            const bytes = S.dotnet.invokeMethod('Tick', dt, S.keys | S.touch | (S.tap ?? 0), ta.steer, ta.gas, ta.brake, 0, 0);
+            const bytes = S.dotnet.invokeMethod('Tick', dt, S.keys | S.touch | (S.tap ?? 0), ta.steer, ta.gas, ta.brake, 0, 0, -1, -99);
             S.tap = 0;
             if (bytes) S.frame = readFrame(bytes);
         } catch (err) {

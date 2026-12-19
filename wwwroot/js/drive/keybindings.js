@@ -28,7 +28,8 @@ const DEFAULTS = {
     lookR: ['KeyL'],
     mirrorL: ['Digit1'],
     mirror: ['Digit2'],
-    mirrorR: ['Digit3']
+    mirrorR: ['Digit3'],
+    recentre: ['KeyO']
 };
 
 let bindings;

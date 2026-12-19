@@ -29,6 +29,8 @@ import { initRoadFx, updateRoadFx, resetRoadFx } from './drive/roadfx.js';
 import { actionForCode } from './drive/keybindings.js';
 import { drawRouteOverview, overviewKey } from './drive/overview.js';
 import { initTouch, disposeTouch, touchAxes, touchHold, minimapSlot } from './drive/touch.js';
+import { pollWheel, reloadWheel } from './drive/wheel.js';
+import { vrSupported as xrSupported, enterVr as xrEnter, exitVr, vrActive, vrCamera, vrLook, placeRig, recentreVr, updateVrPanel, vrPads } from './drive/xr.js';
 
 const CAMERA_MODES = ['cockpit', 'chase', 'top']; // first-person by default
 
@@ -62,7 +64,7 @@ export async function start(canvas, dotnet, worldJson) {
     S = {
         canvas, dotnet, world, renderer,
         keys: 0, touch: 0, paused: false, last: performance.now(), frame: null, fullMapCanvas: null,
-        raf: 0, showMap: true, camMode: 0, pad: 0, axes: { steer: 0, gas: 0, brake: 0 }, padPrev: 0, frameNo: 0,
+        showMap: true, camMode: 0, pad: 0, padLook: 0, axes: { steer: 0, gas: 0, brake: 0, clutch: -1, gear: -99 }, padPrev: 0, frameNo: 0,
         cam: { yaw: 0, init: false, pos: new THREE.Vector3(), lean: 0 },
         textures: [], tod: skyAt(G.hour),
         look: { yaw: 0, pitch: 0, lastMove: 0 }, lookKeys: 0, mirrorTick: 0
@@ -80,16 +82,19 @@ export async function start(canvas, dotnet, worldJson) {
     canvas.addEventListener('click', onCanvasClick);
     document.addEventListener('mousemove', onMouseMove);
     initTouch(KEY, audioStart);
-    S.raf = requestAnimationFrame(loop);
+    reloadWheel();
+    // three.js runs the loop: on the screen's frames, or the headset's while it is on.
+    renderer.setAnimationLoop(loop);
 }
 
 export function stop() {
     document.querySelector('.drive-3d-notice')?.remove();
     if (fallback) { fallback.stop(); fallback = null; }
     if (!S) return;
+    exitVr();
     audioStop();
     disposeTouch();
-    cancelAnimationFrame(S.raf);
+    S.renderer.setAnimationLoop(null);
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
     window.removeEventListener('blur', onBlur);
@@ -139,7 +144,7 @@ export function setFullMapCanvas(canvas) {
 
 export function toggleCamera() {
     if (fallback) return fallback.toggleCamera();
-    if (!S) return;
+    if (!S || vrActive()) return;   // in a headset the driver stays in the seat
     S.camMode = (S.camMode + 1) % CAMERA_MODES.length;
     S.cam.init = false;
     if (CAMERA_MODES[S.camMode] !== 'cockpit' && document.pointerLockElement === S.canvas) document.exitPointerLock();
@@ -154,6 +159,20 @@ export function cut() {
     S.cam.init = false; S.cam.z = undefined;
     S.last = performance.now();
     S.cutTo = true;   // the first frame there builds the land around the car before it is shown
+}
+
+/** Whether a VR headset can show the drive (the 3D view only). */
+export async function vrSupported() {
+    return !fallback && !!S && await xrSupported();
+}
+
+/** Puts the drive in the headset, from the driver's seat. Must come from a click or a key press. */
+export async function enterVr() {
+    if (fallback || !S || vrActive()) return false;
+    if (document.pointerLockElement === S.canvas) document.exitPointerLock();
+    S.camMode = 0;
+    S.cam.init = false;
+    return xrEnter(() => { if (S) { S.size = null; S.look.yaw = S.look.pitch = 0; } });
 }
 
 /** Tells the player why they see the 2D map instead of the 3D driver's seat. */
@@ -187,6 +206,7 @@ function onKeyDown(e) {
     if (k === 'map') { if (!e.repeat) toggleMap(); e.preventDefault(); return; }
     if (k === 'mute') { if (!e.repeat) S.muteNote = { muted: toggleMute(), until: performance.now() + 1500 }; e.preventDefault(); return; }
     if (k === 'camera') { if (!e.repeat) toggleCamera(); e.preventDefault(); return; }
+    if (k === 'recentre') { recentreVr(); e.preventDefault(); return; }
     if (k === 'lookL') { S.lookKeys |= 1; e.preventDefault(); return; }
     if (k === 'lookR') { S.lookKeys |= 2; e.preventDefault(); return; }
     if (k in MIRROR_BIT) { S.lookKeys |= MIRROR_BIT[k]; e.preventDefault(); return; }
@@ -205,13 +225,13 @@ function onKeyUp(e) {
     if (k === 'lookL') S.lookKeys &= ~1;
     if (k === 'lookR') S.lookKeys &= ~2;
     if (k in MIRROR_BIT) { S.lookKeys &= ~MIRROR_BIT[k]; e.preventDefault(); return; }
-    if (k) { S.keys &= ~KEY[k]; e.preventDefault(); }
+    if (k && KEY[k]) { S.keys &= ~KEY[k]; e.preventDefault(); }
 }
 function onBlur() { if (S) { S.keys = 0; S.touch = 0; S.lookKeys = 0; } }
 
 // First-person mouse look: click the view to capture the mouse, Esc to release.
 function onCanvasClick() {
-    if (!S || S.paused || S.frame?.fz || CAMERA_MODES[S.camMode] !== 'cockpit' || document.pointerLockElement === S.canvas) return;
+    if (!S || S.paused || S.frame?.fz || vrActive() || CAMERA_MODES[S.camMode] !== 'cockpit' || document.pointerLockElement === S.canvas) return;
     try { const r = S.canvas.requestPointerLock(); r?.catch?.(() => { }); } catch { /* not supported */ }
 }
 function onMouseMove(e) {
@@ -239,7 +259,8 @@ function loop(now) {
     S.axes.brake = Math.max(S.axes.brake, ta.brake);
     if (!S.paused && !touchHold()) {
         try {
-            const bytes = S.dotnet.invokeMethod('Tick', dt, S.keys | S.touch | S.pad | (S.tap ?? 0) | lookBits(), S.axes.steer, S.axes.gas, S.axes.brake, lookYaw(), lookPitch());
+            const bytes = S.dotnet.invokeMethod('Tick', dt, S.keys | S.touch | S.pad | (S.tap ?? 0) | lookBits(), S.axes.steer, S.axes.gas, S.axes.brake, lookYaw(), lookPitch(),
+                S.axes.clutch, S.axes.gear);
             S.tap = 0;
             if (bytes) S.frame = readFrame(bytes);
         } catch (err) {
@@ -248,10 +269,11 @@ function loop(now) {
     }
     if (S) {
         resize();
-        // A question is on screen: give the mouse back, so that it can be answered.
+        // A question is on screen: give the mouse back, so that it can be answered (and take the headset off: it is
+        // answered on the page).
         if (S.frame?.fz && document.pointerLockElement === S.canvas) document.exitPointerLock();
+        if (S.frame?.fz && vrActive()) exitVr();
         if (S.frame) render(S.frame, now / 1000, S.paused ? 0 : dt);
-        S.raf = requestAnimationFrame(loop);
     }
 }
 
@@ -266,53 +288,107 @@ const lookPitch = () => CAMERA_MODES[S.camMode] === 'cockpit' ? S.look.pitch : 0
 const MIRROR_BIT = { mirrorL: 4, mirror: 8, mirrorR: 16 };
 const MIRROR_LOOK = { 4: [-0.78, -0.18], 8: [0.5, 0.12], 16: [1.1, -0.12] };
 
+/** Buttons that act once per press (bits of S.padPrev). */
+const EDGE = { camera: 1, pause: 2, map: 4, mute: 8, recentre: 16 };
+
+/** A stick: a small movement near the centre steers finely, the full travel gives full lock. */
+function stickSteer(x) {
+    const dead = 0.08, push = Math.max(0, (Math.abs(x) - dead) / (1 - dead));
+    return Math.sign(x) * Math.min(1, push) ** 1.6;
+}
+
 /**
+ * The controllers, every frame: a steering wheel set (see wheel.js), a gamepad, and a VR headset's hand controllers.
+ *
  * Standard-mapping gamepad: left stick steers, RT accelerates, LT brakes (all three as far as they are moved),
  * A handbrake (rear brake on a motorcycle), B horn, X lights, Y seat belt, LB / RB indicators, D-pad up / down changes
  * gear, left stick click clutch, right stick click retarder, right stick looks around, View camera, Menu pause.
+ *
+ * Hand controllers (without a wheel): left stick steers, right trigger accelerates, left trigger brakes, X / Y
+ * indicators, A / B change up / down, left grip handbrake, right grip clutch, left stick click horn, right stick
+ * click recentres the view.
  */
 function pollGamepad(dt) {
-    S.pad = 0;
-    S.axes.steer = S.axes.gas = S.axes.brake = 0;
-    const pads = navigator.getGamepads?.() ?? [];
-    const gp = [...pads].find(p => p && p.connected && p.mapping === 'standard') ?? [...pads].find(p => p && p.connected);
-    if (!gp) return;
-    const b = i => gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.25);
-    const ax = i => { const v = gp.axes[i] ?? 0; return Math.abs(v) < 0.18 ? 0 : v; };
-    let k = 0;
-    // Stick and triggers are analog: a small movement near the centre steers finely, the full travel gives full lock.
-    const x = gp.axes[0] ?? 0, dead = 0.08, push = Math.max(0, (Math.abs(x) - dead) / (1 - dead));
-    S.axes.steer = Math.sign(x) * Math.min(1, push) ** 1.6;
-    const pull = i => { const v = gp.buttons[i]?.value ?? 0; return v < 0.05 ? 0 : Math.min(1, v); };
-    S.axes.gas = pull(7); S.axes.brake = pull(6);
-    if (b(14)) k |= KEY.left;
-    if (b(15)) k |= KEY.right;
-    if (b(12)) k |= KEY.shiftUp;
-    if (b(13)) k |= KEY.shiftDown;
-    if (b(10)) k |= KEY.clutch;
-    if (b(11)) k |= KEY.retarder;
-    if (b(0)) k |= KEY.brake;
-    if (b(1)) k |= KEY.horn;
-    if (b(4)) k |= KEY.sigL;
-    if (b(5)) k |= KEY.sigR;
-    if (b(3)) k |= KEY.belt;
-    if (b(2)) k |= KEY.lights;
+    S.pad = 0; S.padLook = 0;
+    const A = S.axes;
+    A.steer = A.gas = A.brake = 0; A.clutch = -1; A.gear = -99;
+    let k = 0, edges = 0;
+
+    const wheel = pollWheel();
+    if (wheel) {
+        A.steer = wheel.steer; A.gas = wheel.gas; A.brake = wheel.brake;
+        if (wheel.clutch !== null) A.clutch = wheel.clutch;
+        if (wheel.gear !== null) A.gear = wheel.gear;
+        for (const a of wheel.actions) {
+            if (KEY[a]) k |= KEY[a];
+            else if (a === 'lookL') S.padLook |= 1;
+            else if (a === 'lookR') S.padLook |= 2;
+            else if (a in MIRROR_BIT) S.padLook |= MIRROR_BIT[a];
+            else edges |= EDGE[a] ?? 0;
+        }
+    }
+
+    // A gamepad (not one of the wheel set's devices: a wheel may call itself a standard gamepad).
+    const pads = [...(navigator.getGamepads?.() ?? [])].filter(p => p && p.connected && !wheel?.pads.has(p.id));
+    const gp = pads.find(p => p.mapping === 'standard') ?? (wheel ? null : pads[0]);
+    if (gp) {
+        const b = i => gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.25);
+        const ax = i => { const v = gp.axes[i] ?? 0; return Math.abs(v) < 0.18 ? 0 : v; };
+        const pull = i => { const v = gp.buttons[i]?.value ?? 0; return v < 0.05 ? 0 : Math.min(1, v); };
+        if (!A.steer) A.steer = stickSteer(gp.axes[0] ?? 0);
+        A.gas = Math.max(A.gas, pull(7)); A.brake = Math.max(A.brake, pull(6));
+        if (b(14)) k |= KEY.left;
+        if (b(15)) k |= KEY.right;
+        if (b(12)) k |= KEY.shiftUp;
+        if (b(13)) k |= KEY.shiftDown;
+        if (b(10)) k |= KEY.clutch;
+        if (b(11)) k |= KEY.retarder;
+        if (b(0)) k |= KEY.brake;
+        if (b(1)) k |= KEY.horn;
+        if (b(4)) k |= KEY.sigL;
+        if (b(5)) k |= KEY.sigR;
+        if (b(3)) k |= KEY.belt;
+        if (b(2)) k |= KEY.lights;
+        if (b(8)) edges |= EDGE.camera;
+        if (b(9)) edges |= EDGE.pause;
+        // Right stick: look around in the driver's seat.
+        const lx = ax(2), ly = ax(3);
+        if (lx || ly) {
+            const L = S.look;
+            L.yaw = Math.max(-1.9, Math.min(1.9, L.yaw + lx * dt * 2.6));
+            L.pitch = Math.max(-0.55, Math.min(0.4, L.pitch - ly * dt * 1.6));
+            L.lastMove = performance.now();
+        }
+    }
+
+    // A headset's hand controllers (xr-standard: 0 trigger, 1 grip, 3 stick click, 4 A / X, 5 B / Y; axes 2, 3 the stick).
+    for (const { hand, gp: h } of vrPads()) {
+        const on = i => !!h.buttons[i]?.pressed, val = i => h.buttons[i]?.value ?? 0;
+        if (hand === 'left') {
+            if (!A.steer) A.steer = stickSteer(h.axes[2] ?? 0);
+            A.brake = Math.max(A.brake, val(0) < 0.05 ? 0 : val(0));
+            if (on(4)) k |= KEY.sigL;
+            if (on(5)) k |= KEY.sigR;
+            if (on(1)) k |= KEY.brake;
+            if (on(3)) k |= KEY.horn;
+        } else if (hand === 'right') {
+            A.gas = Math.max(A.gas, val(0) < 0.05 ? 0 : val(0));
+            if (on(4)) k |= KEY.shiftUp;
+            if (on(5)) k |= KEY.shiftDown;
+            if (on(1)) k |= KEY.clutch;
+            if (on(3)) edges |= EDGE.recentre;
+        }
+    }
+
     S.pad = k;
-    // Edge-triggered buttons.
-    const edges = (b(8) ? 1 : 0) | (b(9) ? 2 : 0);
     const pressed = edges & ~S.padPrev;
     S.padPrev = edges;
-    if (pressed & 1) toggleCamera();
-    if (pressed & 2) S.dotnet.invokeMethodAsync('TogglePause');
-    if (k || pressed || S.axes.gas) audioStart();
-    // Right stick: look around in the driver's seat.
-    const lx = ax(2), ly = ax(3);
-    if (lx || ly) {
-        const L = S.look;
-        L.yaw = Math.max(-1.9, Math.min(1.9, L.yaw + lx * dt * 2.6));
-        L.pitch = Math.max(-0.55, Math.min(0.4, L.pitch - ly * dt * 1.6));
-        L.lastMove = performance.now();
-    }
+    if (pressed & EDGE.camera) toggleCamera();
+    if (pressed & EDGE.pause) S.dotnet.invokeMethodAsync('TogglePause');
+    if (pressed & EDGE.map) toggleMap();
+    if (pressed & EDGE.mute) S.muteNote = { muted: toggleMute(), until: performance.now() + 1500 };
+    if (pressed & EDGE.recentre) recentreVr();
+    if (k || pressed || A.gas) audioStart();
 }
 
 /**
@@ -325,7 +401,8 @@ function adaptResolution(frameMs, now) {
     const P = S.perf ??= { ema: 16.7, max: Math.min(window.devicePixelRatio || 1, 1.75), at: now };
     P.pr ??= P.max;
     P.ema += (Math.min(frameMs, 60) - P.ema) * 0.05;
-    if (now - P.at < 3000) return;
+    // The headset sets its own resolution (three.js refuses a change while it shows the drive).
+    if (now - P.at < 3000 || S.renderer.xr.isPresenting) return;
     let pr = P.pr;
     if (P.ema > 25 && pr > 0.7) pr = Math.max(0.7, pr - 0.15);
     else if (P.ema < 17.5 && pr < P.max) pr = Math.min(P.max, pr + 0.1);
@@ -339,7 +416,7 @@ function adaptResolution(frameMs, now) {
 function resize() {
     const c = S.canvas;
     const w = c.clientWidth, h = c.clientHeight;
-    if (w === 0 || h === 0) return;
+    if (w === 0 || h === 0 || S.renderer.xr.isPresenting) return;
     if (S.size?.w !== w || S.size?.h !== h) {
         S.size = { w, h };
         S.renderer.setSize(w, h, false);
@@ -559,6 +636,7 @@ function render(plan, t, dt) {
     updateParkingTarget(f.pk, t);
     updateMark(f.mk, t);
     updateRail(plan.rw, t);
+    updateRoadside(plan.rs, t);
 
     // Build what comes into range, drop what is left behind.
     // (?debug3d: a test can stream somewhere else by setting S.debugAt = [x, y].)
@@ -610,7 +688,8 @@ function render(plan, t, dt) {
         updateCluster(f, t);
         drawNavScreen(f, gx, gy);
     }
-    S.renderer.render(S.scene, S.camera);
+    updateVrPanel(performance.now());
+    S.renderer.render(S.scene, vrActive() ? vrCamera() : S.camera);
     audioUpdate(dt, t, { x: px, y: py, a: pa, speed: pspeed, signal: f.p[4], keys: S.paused ? 0 : (S.keys | S.touch | S.pad),
         enginePitch: S.special?.pitch, sand: f.p[23], flags: f.p[24], braking: f.p[5] === 1, rpm: f.p[13], gear: f.p[14], slip: f.p[15], throttle: f.p[16], weather: WX, inside: inSeat && !S.special?.bike },
         S.actors.vehicles, pa + (CAMERA_MODES[S.camMode] === 'cockpit' ? S.look.yaw : 0), S.paused || still);
@@ -636,7 +715,6 @@ function updateRoute(r) {
             const [ax, az] = pts[k - 1], [bx, bz] = pts[k];
             const L = Math.hypot(bx - ax, bz - az), m = Math.floor(L / 6);
             for (let q = 1; q < m; q++) fine.push([ax + (bx - ax) * q / m, az + (bz - az) * q / m]);
-    updateRoadside(plan.rs, t);
         }
         fine.push(pts[k]);
     }
@@ -691,11 +769,15 @@ function updateCamera(px, py, pa, pspeed, dt, steer, pz = 0) {
         cam.lookAt(px + fx * 6, pz + 1.1, py + fz * 6);
         fov = 60 + spd * 0.4;
     } else if (inCar) {
-        updateLook(dt);
         const L = S.look;
+        // In a headset the head itself looks round (pitch measured from the usual gaze, as the mirror angles are).
+        const vr = vrLook();
+        if (vr) { L.yaw = vr.yaw; L.pitch = vr.pitch - (S.cockpit.gaze ?? -0.05); } else updateLook(dt);
         // Head sways a little with acceleration and braking.
         // (and sideways in bends: the body leans out, so does the head).
-        if (dt > 0 && dt < 1) {
+        // Not in a headset: a view that moves without the head turns the stomach.
+        if (vr) c.surge = c.sway = 0;
+        else if (dt > 0 && dt < 1) {
             const accel = S.pAcc?.[0] ?? (pspeed - c.speed) / dt, lat = S.pAcc?.[1] ?? 0;
             c.surge += (Math.max(-8, Math.min(6, accel)) * -0.007 - c.surge) * (1 - Math.exp(-dt * 6));
             c.sway = (c.sway ?? 0) + (Math.max(-8, Math.min(8, lat)) * -0.006 - (c.sway ?? 0)) * (1 - Math.exp(-dt * 5));
@@ -708,9 +790,9 @@ function updateCamera(px, py, pa, pspeed, dt, steer, pz = 0) {
         const ex = eyeX + c.surge + Math.abs(L.yaw) * 0.04, ez = eyeZ + Math.sin(L.yaw) * 0.09 + (c.sway ?? 0), ey = eyeY;
         const M = S.player.group.matrix;
         // On a motorcycle the rider, the handlebars and (partly) the horizon lean with the machine.
-        const bank = S.special?.bike ? S.player.br : 0;
+        const bank = S.special?.bike && !vr ? S.player.br : 0;
         // ABS shudders through the pedal and the seat.
-        if ((f24() & 1) && Math.abs(pspeed) > 2) { c.shake = (c.shake ?? 0) + 1; } else c.shake = 0;
+        if ((f24() & 1) && Math.abs(pspeed) > 2 && !vr) { c.shake = (c.shake ?? 0) + 1; } else c.shake = 0;
         const judder = c.shake ? Math.sin(c.shake * 2.1) * 0.004 : 0;
         S.cockpit.group.rotation.x = bank;
         cam.position.copy(tmpEye.set(ex, ey + judder, ez).applyAxisAngle(AXIS_X, bank).applyMatrix4(M));
@@ -722,6 +804,7 @@ function updateCamera(px, py, pa, pspeed, dt, steer, pz = 0) {
         if (bank) cam.rotateZ(-bank * 0.5 * Math.cos(a));
         fov = 60 + spd * 0.15;
         S.cockpit.steer(steer);
+        if (vr) placeRig(M, S.cockpit.eye);
     } else {
         cam.up.set(Math.cos(c.yaw), 0, Math.sin(c.yaw));
         cam.position.set(px + Math.cos(c.yaw) * 6, pz + 58, py + Math.sin(c.yaw) * 6);
@@ -744,14 +827,14 @@ function updateCamera(px, py, pa, pspeed, dt, steer, pz = 0) {
 const f24 = () => S.frame?.p[24] ?? 0;
 
 function updateLook(dt) {
-    const L = S.look;
-    const glance = (S.lookKeys & 1 ? -1.6 : 0) + (S.lookKeys & 2 ? 1.6 : 0);
-    const mirror = MIRROR_LOOK[S.lookKeys & 4 || S.lookKeys & 8 || S.lookKeys & 16];
+    const L = S.look, lk = S.lookKeys | S.padLook;   // the keyboard's look keys, and a wheel's buttons for them
+    const glance = (lk & 1 ? -1.6 : 0) + (lk & 2 ? 1.6 : 0);
+    const mirror = MIRROR_LOOK[lk & 4 || lk & 8 || lk & 16];
     const locked = document.pointerLockElement === S.canvas;
     if (mirror) {
         const k = 1 - Math.exp(-dt * 14);
         L.yaw += (mirror[0] - L.yaw) * k; L.pitch += (mirror[1] - L.pitch) * k;
-    } else if (S.lookKeys & 3) {
+    } else if (lk & 3) {
         L.yaw += (glance - L.yaw) * (1 - Math.exp(-dt * 9));
     } else if (!locked || performance.now() - L.lastMove > 1200) {
         // Eyes drift back to the road when you stop looking around.
@@ -776,7 +859,7 @@ function drawMuteNote() {
 }
 
 function drawHint() {
-    if (CAMERA_MODES[S.camMode] !== 'cockpit' || S.paused) return;
+    if (CAMERA_MODES[S.camMode] !== 'cockpit' || S.paused || vrActive()) return;
     if (document.pointerLockElement === S.canvas) { S.hintDone = true; return; }
     if (S.hintDone || !window.matchMedia?.('(pointer: fine)').matches) return;
     const ctx = S.mctx, dpr = window.devicePixelRatio || 1;

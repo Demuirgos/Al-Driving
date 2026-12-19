@@ -485,8 +485,11 @@ public enum InputKeys
 
 /// <summary>Analog controls (a gamepad's stick and triggers): steering -1..1, pedals 0..1. Zero means "use the keys".</summary>
 /// <remarks>LookYaw and LookPitch: where the driver's head points in the driver's seat, rad (yaw positive to the right,
-/// pitch positive upwards, 0 straight ahead); the examiner reads the mirror and shoulder checks from them.</remarks>
-public readonly record struct DriveAxes(double Steer, double Throttle, double Brake, double LookYaw = 0, double LookPitch = 0);
+/// pitch positive upwards, 0 straight ahead); the examiner reads the mirror and shoulder checks from them.
+/// Clutch: the clutch pedal of a steering wheel set, 0 up .. 1 floored (null: the clutch key works it).
+/// Gear: where an H-pattern shifter is, -1 reverse, 0 neutral (null: no shifter, the change up / down keys).</remarks>
+public readonly record struct DriveAxes(double Steer, double Throttle, double Brake, double LookYaw = 0, double LookPitch = 0,
+    double? Clutch = null, int? Gear = null);
 
 public enum Severity { Pass = 0, Info = 1, Minor = 2, Serious = 3, Eliminatory = 4 }
 

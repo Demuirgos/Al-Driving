@@ -25,7 +25,7 @@ public sealed partial class Simulation
         if (p.Fallen) { keys = InputKeys.None; pressed = InputKeys.None; axes = default; }
         bool hand = keys.HasFlag(InputKeys.Brake) && !prof.TwoWheeler;
         UpdatePedals(p, dt, keys, axes);
-        UpdateGears(p, dt, keys, pressed);
+        UpdateGears(p, dt, keys, pressed, axes);
         UpdateSteering(p, dt, keys, axes);
         UpdateBrakes(p, dt, keys);
         p.Braking = p.BrakePedal > 0.05 || p.RearBrake > 0.05 || hand;
@@ -102,22 +102,32 @@ public sealed partial class Simulation
     private static double Toward(double v, double target, double up, double down) =>
         v < target ? Math.Min(target, v + up) : Math.Max(target, v - down);
 
-    private void UpdateGears(PlayerCar p, double dt, InputKeys keys, InputKeys pressed)
+    private void UpdateGears(PlayerCar p, double dt, InputKeys keys, InputKeys pressed, DriveAxes axes)
     {
         var prof = p.Profile;
         if (p.ShiftTimer > 0) p.ShiftTimer -= dt;
-        // The foot comes off the clutch more slowly than it goes down.
-        bool clutch = p.Transmission == Transmission.Clutch && keys.HasFlag(InputKeys.Clutch);
-        p.ClutchPedal = clutch ? Math.Min(1, p.ClutchPedal + 7 * dt) : Math.Max(0, p.ClutchPedal - 1.3 * dt);
+        // A real clutch pedal (a steering wheel set): the driver's foot is the ramp.
+        if (p.Transmission == Transmission.Clutch && axes.Clutch is double pedal) p.ClutchPedal = Math.Clamp(pedal, 0, 1);
+        else
+        {
+            // The foot comes off the clutch more slowly than it goes down.
+            bool clutch = p.Transmission == Transmission.Clutch && keys.HasFlag(InputKeys.Clutch);
+            p.ClutchPedal = clutch ? Math.Min(1, p.ClutchPedal + 7 * dt) : Math.Max(0, p.ClutchPedal - 1.3 * dt);
+        }
 
         if (p.Transmission != Transmission.Automatic)
         {
+            // An H-pattern shifter names the gear (held there, a refused gear grinds until the clutch goes down);
+            // otherwise the change up / down keys step to the next one.
             int step = pressed.HasFlag(InputKeys.ShiftUp) ? 1 : pressed.HasFlag(InputKeys.ShiftDown) ? -1 : 0;
-            int to = p.Gear + step;
-            if (step != 0 && to >= -1 && to <= prof.Gears.Length)
+            int to = axes.Gear is int lever ? lever : p.Gear + step;
+            if (to != p.Gear && to >= -1 && to <= prof.Gears.Length)
             {
-                bool tooFast = to == -1 ? Math.Abs(p.U) > 0.6 : to > 0 && (p.U < -0.6 || (step < 0 && RpmIn(prof, to, p.U) > prof.RedlineRpm * 1.04));
-                if (tooFast || (p.Transmission == Transmission.Clutch && p.ClutchPedal < 0.5 && !p.Stalled)) p.GrindAt = Time;
+                bool down = to < p.Gear;
+                bool tooFast = to == -1 ? Math.Abs(p.U) > 0.6 : to > 0 && (p.U < -0.6 || (down && RpmIn(prof, to, p.U) > prof.RedlineRpm * 1.04));
+                // A lever slips out of gear into neutral without the clutch.
+                bool clutchUp = p.Transmission == Transmission.Clutch && p.ClutchPedal < 0.5 && !p.Stalled && !(axes.Gear == 0);
+                if (tooFast || clutchUp) p.GrindAt = Time;
                 else
                 {
                     p.Gear = to;

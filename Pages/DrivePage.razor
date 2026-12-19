@@ -337,6 +337,10 @@
 
                 <div class="hud-actions">
                     <button class="btn btn-small" @onclick="OpenFullMap" aria-label="@T("Open full map")"><span aria-hidden="true">🗺️</span><span class="hud-btn-label">@T("Map")</span></button>
+                    @if (_vrSupported)
+                    {
+                        <button class="btn btn-small" @onclick="EnterVr" aria-label="@T("View in a VR headset")"><span aria-hidden="true">🥽</span><span class="hud-btn-label">@T("VR")</span></button>
+                    }
                     <button class="btn btn-small" @onclick="TogglePauseClick" aria-label="@T("Pause")"><Icon Name="pause" Size="16" /><span class="hud-btn-label">@T("Pause")</span></button>
                     <button class="btn btn-small btn-danger hud-end" @onclick="EndDrive" aria-label="@T("End drive")"><Icon Name="stop" Size="16" /><span class="hud-btn-label">@T("End drive")</span></button>
                 </div>
@@ -655,6 +659,7 @@
     private System.Threading.Timer? _hudTimer;
     private readonly List<Toast> _toasts = new();
     private bool _paused, _finishing;
+    private bool _vrSupported;
     private bool _fullMapOpen, _fullMapWasPaused, _fullMapCanvasPending, _fullMapCanvasClearPending;
 
     private string BeltIcon => _sim?.Player.Profile.TwoWheeler == true ? "🪖" : "🔒";
@@ -720,16 +725,17 @@
         _ref ??= DotNetObjectReference.Create(this);
         await _module.InvokeVoidAsync("start", _canvas, _ref, _sim.WorldJson(SignSvg.Render));
         await _canvas.FocusAsync();
+        _vrSupported = await _module.InvokeAsync<bool>("vrSupported");
         _hudTimer = new System.Threading.Timer(_ => InvokeAsync(HudTick), null, 100, 100);
     }
 
     /// <summary>Called by the JS render loop every animation frame.</summary>
     [JSInvokable]
-    public byte[]? Tick(double dt, int keys, double steer, double throttle, double brake, double lookYaw = 0, double lookPitch = 0)
+    public byte[]? Tick(double dt, int keys, double steer, double throttle, double brake, double lookYaw, double lookPitch, double clutch, int gear)
     {
         if (_sim is null || _phase != Phase.Driving) return null;
         if (_sim.Finished) return null;
-        _sim.Tick(dt, (InputKeys)keys, new DriveAxes(steer, throttle, brake, lookYaw, lookPitch));
+        _sim.Tick(dt, (InputKeys)keys, new DriveAxes(steer, throttle, brake, lookYaw, lookPitch, clutch < 0 ? null : clutch, gear < -1 ? null : gear));
         foreach (var e in _sim.NewEvents)
         {
             if (e.Code == "arrived") continue;
@@ -763,6 +769,12 @@
         _paused = !_paused;
         if (_module is not null) await _module.InvokeVoidAsync("setPaused", _paused);
         StateHasChanged();
+    }
+
+    /// <summary>Puts the drive in the headset (from a click: browsers start one only for a click or a key).</summary>
+    private async Task EnterVr()
+    {
+        if (_module is not null && _phase == Phase.Driving) await _module.InvokeAsync<bool>("enterVr");
     }
 
     private async Task TogglePauseClick()

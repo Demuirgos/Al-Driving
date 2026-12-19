@@ -8,7 +8,7 @@
         <span>
             <span class="eyebrow">@T("Personalize")</span>
             <strong>@T("Driving controls")</strong>
-            <small>@T("Rebind keyboard keys · saved on this device")</small>
+            <small>@T("Keyboard, steering wheel and VR · saved on this device")</small>
         </span>
         <span class="settings-toggle">@(_ready ? T("Customize") : T("Loading…"))</span>
     </summary>
@@ -47,6 +47,7 @@
         <div class="drive-input-hints">
             <span>@T("Touchscreen: on-screen steering and pedals appear during the drive.")</span>
             <span>@T("Gamepad: the stick and triggers are progressive; D-pad up / down changes gear, left stick click is the clutch, right stick click the retarder.")</span>
+            <span>@T("VR headset: press VR during the drive. Check the mirrors and over your shoulders by turning your head; O or the right stick click recentres the view. Without a wheel, the hand controllers drive: left stick steers, the triggers are the pedals.")</span>
         </div>
         <div class="binding-footer">
             <span class="binding-message" role="status" aria-live="polite">@_message</span>
@@ -58,6 +59,7 @@
                 <button class="btn btn-ghost btn-small" @onclick="Reset">@T("Reset defaults")</button>
             </div>
         </div>
+        <WheelSettings />
     }
 </details>
 
@@ -85,7 +87,7 @@
             new Binding("map", "Toggle minimap"), new Binding("lookL", "Look over left shoulder"),
             new Binding("lookR", "Look over right shoulder"), new Binding("mirrorL", "Left mirror"),
             new Binding("mirror", "Interior mirror"), new Binding("mirrorR", "Right mirror"),
-            new Binding("mute", "Mute sound")
+            new Binding("mute", "Mute sound"), new Binding("recentre", "Recentre VR view")
         })
     };
 
