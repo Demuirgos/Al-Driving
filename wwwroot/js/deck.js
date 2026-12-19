@@ -43,11 +43,12 @@ export function attach(el) {
     }
 
     // When a swipe comes to rest: fit the row to the card now in view, and bring the card's top back into view.
+    // Decks whose cards all share one height (align-items: stretch) leave the row as it is.
     function rest() {
         if (!active()) return;
         const items = cards(), card = items[nearest(items)];
         if (!card) return;
-        track.style.height = card.offsetHeight + 'px';
+        track.style.height = getComputedStyle(track).alignItems === 'stretch' ? '' : card.offsetHeight + 'px';
         const top = el.getBoundingClientRect().top, bar = parseFloat(getComputedStyle(el).scrollMarginTop) || 70;
         if (top < 0) window.scrollBy({ top: top - bar, behavior: calm() ? 'auto' : 'smooth' });
     }

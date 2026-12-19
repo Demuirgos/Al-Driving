@@ -38,10 +38,22 @@
         transition: height .25s ease;
     }
     .deck-track::-webkit-scrollbar { display: none; }
-    .deck-track > * { flex: 0 0 86%; min-width: 0; margin: 0 !important; scroll-snap-align: center; scroll-snap-stop: always; }
+    .deck-track > * { flex: 0 0 min(84%, 22rem); min-width: 0; margin: 0 !important; scroll-snap-align: center; scroll-snap-stop: always; }
+
+    /* Lists of cards (lessons, drills, signs, steps): every card the same size, whichever one is in view, so the row never jumps.
+       The card's footer (pills, meter, meta) sits at its bottom, and long blurbs stop after a few lines. */
+    .deck-track:is(.lesson-grid, .drill-grid, .sign-grid, .steps) { align-items: stretch; }
+    .deck-track:is(.lesson-grid, .drill-grid, .sign-grid, .steps) > * { display: flex; flex-direction: column; }
+    .deck-track.lesson-grid .lesson-card .row { margin-top: auto; }
+    .deck-track.sign-grid .sign-card { align-items: center; }
+    .deck-track.sign-grid .sign-card > :last-child { margin-top: auto; }
+    .deck-track:is(.lesson-grid, .drill-grid, .steps) p {
+        display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden;
+    }
+
+    /* Long pages (lesson sections, saved lists) keep their own height: the row fits the one in view (js/deck.js). */
     .deck-track.lesson-sections > * { flex-basis: 93%; }
-    .deck-track.sign-grid > * { flex-basis: 72%; }
-    .deck-track.steps > * { flex-basis: 78%; }
+    .deck-track.saved-grid > * { flex-basis: 90%; }
 
     /* A sideways drag on a scene turns it (js/scenes/viewer.js); the deck still moves with a swipe elsewhere on the card or the arrows. */
 }
