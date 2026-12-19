@@ -37,6 +37,21 @@
 }
 .trip-speed strong { font-family: var(--mono); font-size: 1.15rem; }
 
+/* The diorama: the town fades at the edges into the dark teal of the lesson scenes; the view is moved by hand. */
+.trip-backdrop {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse 64% 70% at 50% 50%, transparent 62%, rgba(46, 84, 85, .38) 84%, rgba(18, 32, 31, .9) 104%);
+}
+.drive-wrap.trip .drive-canvas { cursor: grab; }
+.drive-wrap.trip .drive-canvas.dragging { cursor: grabbing; }
+.trip-hint {
+    position: absolute; left: 14px; bottom: 62px; max-width: min(270px, 40vw); pointer-events: none;
+    padding: .4rem .7rem; border-radius: 10px; color: #fff; font-size: .76rem; line-height: 1.35;
+    background: rgba(12, 16, 19, .62); animation: trip-hint 20s ease-in forwards;   /* long enough to outlast the world loading */
+}
+@keyframes trip-hint { 0%, 90% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+@media (pointer: coarse) { .trip-hint { display: none; } }
+
 .trip-cruise {
     position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: .8rem;
     padding: .45rem .5rem .45rem 1rem; border-radius: 999px; color: #fff; white-space: nowrap;
@@ -84,7 +99,9 @@
 
 @media (prefers-reduced-motion: reduce) {
     .trip-panel, .trip-flash .drive-canvas, .trip-rewind, .trip-rewind span { animation: none; }
+    .trip-hint { animation-timing-function: steps(1, end); }
 }
+html[data-reduced-motion="true"] .trip-hint { animation-timing-function: steps(1, end); }
 html[data-reduced-motion="true"] .trip-panel, html[data-reduced-motion="true"] .trip-flash .drive-canvas, html[data-reduced-motion="true"] .trip-rewind { animation: none; }
 
 @media (max-width: 760px) {
@@ -93,4 +110,5 @@ html[data-reduced-motion="true"] .trip-panel, html[data-reduced-motion="true"] .
     .trip-cruise { gap: .5rem; padding-inline-start: .7rem; }
     .trip-cruise .muted { display: none; }
     .trip .hud-actions .btn-small:nth-child(-n+4) { display: none; }
+    .trip-hint { display: none; }
 }

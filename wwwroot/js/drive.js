@@ -30,6 +30,7 @@ import { actionForCode } from './drive/keybindings.js';
 import { drawRouteOverview, overviewKey } from './drive/overview.js';
 import { initTouch, disposeTouch, touchAxes, touchHold, minimapSlot } from './drive/touch.js';
 import { pollWheel, reloadWheel } from './drive/wheel.js';
+import { CUT, LOOK } from './drive/diorama.js';
 import { vrSupported as xrSupported, enterVr as xrEnter, exitVr, vrActive, vrCamera, vrLook, placeRig, recentreVr, updateVrPanel, vrPads } from './drive/xr.js';
 
 const CAMERA_MODES = ['cockpit', 'chase', 'top']; // first-person by default
@@ -71,9 +72,12 @@ export async function start(canvas, dotnet, worldJson, opts = {}) {
         cam: { yaw: 0, init: false, pos: new THREE.Vector3(), lean: 0 },
         textures: [], tod: skyAt(G.hour),
         look: { yaw: 0, pitch: 0, lastMove: 0 }, lookKeys: 0, mirrorTick: 0,
-        modes: opts.view === 'iso' ? ISO_MODES : CAMERA_MODES, iso: { turn: 0.25, yaw: 0.25 * Math.PI * 2, zoom: 1, shake: 0 }
+        modes: opts.view === 'iso' ? ISO_MODES : CAMERA_MODES,
+        // pan: how far the camera has been dragged off the car (metres on the ground); moved: when, last.
+        iso: { turn: 0.25, yaw: 0.25 * Math.PI * 2, zoom: 1, shake: 0, pan: new THREE.Vector2(), moved: 0, home: false, drag: new Map() }
     };
     setState(S);
+    LOOK.on = opts.view === 'iso';
     // Development aid: ?debug3d exposes the renderer state so a test can park the camera anywhere.
     if (new URLSearchParams(location.search).has('debug3d')) { window.__eldrive = S; S.groundAt = groundBelow; S.toWorld = toWorld; }
     setupRenderer();
@@ -85,6 +89,7 @@ export async function start(canvas, dotnet, worldJson, opts = {}) {
     window.addEventListener('blur', onBlur);
     canvas.addEventListener('click', onCanvasClick);
     document.addEventListener('mousemove', onMouseMove);
+    for (const [type, fn] of ISO_INPUT) canvas.addEventListener(type, fn, { passive: false });
     initTouch(KEY, audioStart);
     reloadWheel();
     // three.js runs the loop: on the screen's frames, or the headset's while it is on.
@@ -104,6 +109,9 @@ export function stop() {
     window.removeEventListener('blur', onBlur);
     S.canvas.removeEventListener('click', onCanvasClick);
     document.removeEventListener('mousemove', onMouseMove);
+    for (const [type, fn] of ISO_INPUT) S.canvas.removeEventListener(type, fn, { passive: false });
+    LOOK.on = false;
+    CUT.uOn.value = 0;
     if (document.pointerLockElement === S.canvas) document.exitPointerLock();
     S.minimap?.remove();
     disposeRegions();
@@ -161,7 +169,8 @@ export function cut(glide = false) {
     if (!S) return;
     S.keys = 0; S.touch = 0; S.tap = 0; S.lookKeys = 0;
     S.look.yaw = S.look.pitch = 0;
-    if (glide && S.modes[S.camMode] === 'iso') { S.cutTo = true; return; }
+    if (glide && S.modes[S.camMode] === 'iso') { S.cutTo = true; S.iso.home = true; return; }
+    S.iso.pan.set(0, 0);
     S.cam.init = false; S.cam.z = undefined;
     S.last = performance.now();
     S.cutTo = true;   // the first frame there builds the land around the car before it is shown
@@ -171,6 +180,8 @@ export function cut(glide = false) {
 export function shake(strength = 1) { if (S) S.iso.shake = Math.max(S.iso.shake, strength); }
 export function turnView(step) { if (S) S.iso.turn += step * 0.25; }
 export function zoomView(factor) { if (S) S.iso.zoom = Math.min(2.2, Math.max(0.45, S.iso.zoom * factor)); }
+/** The trip's view glides back over the car after the camera was dragged away. */
+export function follow() { if (S) S.iso.home = true; }
 
 /** Whether a VR headset can show the drive (the 3D view only). */
 export async function vrSupported() {
@@ -251,6 +262,77 @@ function onMouseMove(e) {
     L.yaw = Math.max(-1.9, Math.min(1.9, L.yaw + e.movementX * 0.0024));
     L.pitch = Math.max(-0.55, Math.min(0.4, L.pitch - e.movementY * 0.0024));
     L.lastMove = performance.now();
+}
+
+// ---------------------------------------------------------------- the diorama's camera, by hand
+// Drag to move the view over the map, right-drag (or Shift-drag) to turn it round, the wheel or two fingers to zoom,
+// a double click (or tap) to come back over the car.
+
+const ISO_ELEV = 0.93;   // how steeply the diorama camera looks down (radians)
+const isoOn = () => !!S && !fallback && S.modes[S.camMode] === 'iso' && !vrActive();
+
+function onIsoDown(e) {
+    if (!isoOn() || (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 2)) return;
+    const I = S.iso, now = performance.now();
+    // A second click or tap in the same spot, quickly: back over the car.
+    const L = I.lastDown;
+    if (L && now - L.t < 320 && Math.hypot(e.clientX - L.x, e.clientY - L.y) < 12) { I.home = true; I.lastDown = null; e.preventDefault(); return; }
+    I.lastDown = { t: now, x: e.clientX, y: e.clientY };
+    I.drag.set(e.pointerId, { x: e.clientX, y: e.clientY, turn: e.button === 2 || e.shiftKey });
+    try { S.canvas.setPointerCapture(e.pointerId); } catch { /* the pointer is gone already */ }
+    S.canvas.classList.add('dragging');
+    S.canvas.focus({ preventScroll: true });   // the keys still go to the trip
+    I.home = false;
+    e.preventDefault();
+}
+function onIsoMove(e) {
+    const I = S?.iso, p = I?.drag.get(e.pointerId);
+    if (!p || !isoOn()) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y, h = S.canvas.clientHeight || 1;
+    if (!dx && !dy) return;
+    if (I.drag.size >= 2) {
+        // Two fingers: apart zooms in, together zooms out; both moving one way pan the view.
+        const [a, b] = I.drag.values(), before = Math.hypot(a.x - b.x, a.y - b.y);
+        p.x = e.clientX; p.y = e.clientY;
+        const after = Math.hypot(a.x - b.x, a.y - b.y);
+        if (before > 24 && after > 24) zoomView(before / after);
+        panBy(dx / 2, dy / 2, h);
+    } else {
+        p.x = e.clientX; p.y = e.clientY;
+        if (p.turn) {
+            const d = dx / (S.canvas.clientWidth || 1) * 0.6;   // turns: across the whole view, a bit more than a half
+            I.turn += d; I.yaw += d * Math.PI * 2;
+        } else panBy(dx, dy, h);
+    }
+    I.moved = performance.now();
+    I.lastDown = null;
+    e.preventDefault();
+}
+function onIsoUp(e) {
+    const I = S?.iso;
+    if (!I?.drag.delete(e.pointerId)) return;
+    try { S.canvas.releasePointerCapture(e.pointerId); } catch { /* released already */ }
+    if (!I.drag.size) S.canvas.classList.remove('dragging');
+}
+function onIsoWheel(e) {
+    if (!isoOn()) return;
+    e.preventDefault();
+    zoomView(Math.exp(Math.max(-120, Math.min(120, e.deltaY * (e.deltaMode === 1 ? 33 : 1))) * 0.0018));
+}
+const onIsoMenu = e => { if (isoOn()) e.preventDefault(); };   // the right button turns the view
+const ISO_INPUT = [['pointerdown', onIsoDown], ['pointermove', onIsoMove], ['pointerup', onIsoUp], ['pointercancel', onIsoUp],
+    ['wheel', onIsoWheel], ['contextmenu', onIsoMenu]];
+
+/** Moves the view by a drag of (dx, dy) pixels: the ground under the pointer follows it. */
+function panBy(dx, dy, h) {
+    const I = S.iso, wpp = 2 * (S.cam.isoDist ?? 150) * Math.tan(S.camera.fov * Math.PI / 360) / h;
+    const sy = Math.sin(I.yaw), cy = Math.cos(I.yaw), k = 1 / Math.sin(ISO_ELEV);
+    // On the ground, the view's right is (sin, -cos) of the yaw and "up the picture" is (-cos, -sin); depth is foreshortened.
+    I.pan.x += (-sy * dx - cy * dy * k) * wpp;
+    I.pan.y += (cy * dx - sy * dy * k) * wpp;
+    // Never so far that the car is out of reach (nor the land, which is only built round the car).
+    const lim = 140 * Math.max(1, I.zoom);
+    if (I.pan.length() > lim) I.pan.setLength(lim);
 }
 
 // ---------------------------------------------------------------- loop
@@ -520,6 +602,15 @@ function buildWorld() {
     initRoadFx();
     initParkingTarget();
     S.mark = makeMark();
+    // The diorama rings the car it follows in mint, as the lesson scenes ring "you". Drawn over the road whatever its
+    // camber (anything else that close to the car is either a passing road user or cut away).
+    const you = new THREE.Mesh(new THREE.RingGeometry(2.75, 3.05, 48).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: '#4df0b4', transparent: true, opacity: 0.85, depthWrite: false, depthTest: false, toneMapped: false, fog: false }));
+    you.scale.setScalar(Math.max(1, (G.playerLength / 2 + 0.6) / 2.75));
+    you.renderOrder = 3;
+    you.visible = false;
+    S.scene.add(you);
+    S.youRing = you;
     S.scene.add(S.mark);
     initRail();
 }
@@ -682,8 +773,11 @@ function render(plan, t, dt) {
     updateCamera(px, py, pa, pspeed, look, f.p[7] ?? 0, pz);
     if (S.debugCam) { const d = S.debugCam; S.camera.position.set(d[0], d[1], d[2]); S.camera.lookAt(d[3], d[4], d[5]); }
 
-    // Keep the shadow map centred just ahead of the player.
-    const ax = px + Math.cos(pa) * 25, az = py + Math.sin(pa) * 25;
+    // Keep the shadow map centred just ahead of the player (in the diorama, on the middle of the view, and as wide as it).
+    const isoLook = S.modes[S.camMode] === 'iso' ? S.cam.isoLook : null;
+    const ax = isoLook ? isoLook.x : px + Math.cos(pa) * 25, az = isoLook ? isoLook.z : py + Math.sin(pa) * 25;
+    const reach = isoLook ? Math.round(Math.min(170, Math.max(75, S.cam.isoDist * 0.55)) / 5) * 5 : 75, sc = S.sun.shadow.camera;
+    if (sc.right !== reach) { sc.left = sc.bottom = -reach; sc.right = sc.top = reach; sc.far = 260 + reach; sc.updateProjectionMatrix(); }
     const [ox, oy, oz] = S.tod.off;
     S.sun.position.set(ax + ox, oy + pz, az + oz);
     S.sun.target.position.set(ax, pz, az);
@@ -768,10 +862,13 @@ function updateCamera(px, py, pa, pspeed, dt, steer, pz = 0) {
     const inCar = mode === 'cockpit';
     let fov;
     cam.up.set(0, 1, 0);
+    CUT.uOn.value = mode === 'iso' ? 1 : 0;
+    S.youRing.visible = mode === 'iso';
+    if (mode === 'iso') S.youRing.position.set(px, pz + 0.22, py);
     if (mode === 'iso') {
         // A diorama: far away with a long lens, so that the view is nearly isometric; the angle stays put whichever
         // way the car turns (turnView swings it round a quarter at a time), and the camera glides after the car.
-        const I = S.iso, elev = 0.93;
+        const I = S.iso, elev = ISO_ELEV;
         let dy = I.turn * Math.PI * 2 - I.yaw;
         I.yaw += dy * (dt >= 1 ? 1 : 1 - Math.exp(-dt * 4));
         c.z = c.z === undefined || dt >= 1 ? pz : c.z + (pz - c.z) * (1 - Math.exp(-dt * 3));
@@ -790,7 +887,17 @@ function updateCamera(px, py, pa, pspeed, dt, steer, pz = 0) {
         // Behind a question (the world stands still) the car moves up the picture, clear of the panel at the bottom.
         I.lift = (I.lift ?? 0) + ((S.frame?.fz ? 1 : 0) - (I.lift ?? 0)) * (dt >= 1 ? 1 : 1 - Math.exp(-dt * 3));
         const back = dist * 0.11 * I.lift;
-        const at = tmpDir.set(c.isoAt.x + Math.cos(I.yaw) * back, c.isoAt.y, c.isoAt.z + Math.sin(I.yaw) * back);
+        // Dragged off the car, the view stays put while the world stands still behind a question (to look round the
+        // scene); on the road it drifts back over the car a few seconds after the last drag. A new question brings it back.
+        const fz = !!S.frame?.fz;
+        if (fz && !I.wasFz) I.home = true;
+        I.wasFz = fz;
+        if (!I.drag.size && (I.home || (!fz && performance.now() - I.moved > 5000)) && (I.pan.x || I.pan.y)) {
+            I.pan.multiplyScalar(dt >= 1 ? 0 : Math.exp(-dt * 3.5));
+            if (I.pan.lengthSq() < 0.04) I.pan.set(0, 0);
+        }
+        if (!I.pan.x && !I.pan.y) I.home = false;
+        const at = tmpDir.set(c.isoAt.x + I.pan.x + Math.cos(I.yaw) * back, c.isoAt.y, c.isoAt.z + I.pan.y + Math.sin(I.yaw) * back);
         // A crash shakes the picture, dying away.
         const sh = I.shake > 0.01 ? I.shake * Math.sin(performance.now() * 0.06) * 1.6 : 0;
         I.shake *= Math.exp(-(dt > 0 && dt < 1 ? dt : 0.016) * 3);
@@ -798,6 +905,14 @@ function updateCamera(px, py, pa, pspeed, dt, steer, pz = 0) {
         cam.lookAt(at.x + sh * 0.3, at.y, at.z);
         fov = 22;
         c.isoDist = dist;
+        (c.isoLook ??= new THREE.Vector3()).copy(at);
+        // Whatever stands between the camera and the car is cut away (diorama.js); and round the road user a question is
+        // about, or round the middle of the view when it has been dragged off the car.
+        CUT.uCam.value.copy(cam.position);
+        CUT.uA.value.set(px, pz + 0.5, py);
+        if (S.mark.visible) CUT.uB.value.copy(S.mark.position).y += 0.5;
+        else if (I.pan.lengthSq() > 9) CUT.uB.value.set(at.x, groundBelow(at.x, at.z) + 0.5, at.z);
+        else CUT.uB.value.copy(CUT.uA.value);
     } else if (mode === 'chase') {
         // Further back and higher for a long vehicle, closer for a motorcycle.
         const extra = S.special ? G.playerLength - 4.6 : 0;

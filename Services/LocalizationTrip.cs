@@ -48,6 +48,10 @@ internal static class LocalizationTrip
         ["Turn the view right"] = ("Tourner la vue à droite", "تدوير المنظر إلى اليمين"),
         ["Zoom out"] = ("Dézoomer", "تصغير"),
         ["Zoom in"] = ("Zoomer", "تكبير"),
+        ["Follow the car"] = ("Suivre la voiture", "تتبّع السيارة"),
+        ["Drag to look around · right-drag to turn · scroll or pinch to zoom · double-click to follow the car"] =
+            ("Glissez pour regarder autour · clic droit pour tourner · molette ou pincement pour zoomer · double-clic pour suivre la voiture",
+             "اسحب لتنظر حولك · اسحب بالزر الأيمن للتدوير · العجلة أو القرص للتكبير · انقر مرتين لتتبّع السيارة"),
         ["On the road"] = ("En route", "على الطريق"),
         ["Next situation within {0}"] = ("Prochaine situation dans {0} au plus", "الموقف التالي خلال {0}"),
         ["Skip ahead"] = ("Avancer", "تقدّم"),

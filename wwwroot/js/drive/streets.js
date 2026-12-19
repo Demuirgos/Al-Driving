@@ -7,6 +7,7 @@ import { groundAt, landAt, meshZ } from './terrain.js';
 import { toWorld } from './warp.js';
 import { nearParked } from './world.js';
 import { palmTree, broadTree, pineTree, cypressTree, bush, treeMaterial } from './plants.js';
+import { cutaway } from './diorama.js';
 
 /** Height of edge e's road under (x, z): the point is projected onto the edge. */
 const alongZ = e => (x, z) => edgeZ(e, (x - e.ax) * e.dx + (z - e.ay) * e.dy);
@@ -372,7 +373,7 @@ export function buildParks(R) {
         }
     }
     grownParks(R, bld, trees);
-    if (bld.count) addMesh(bld.build(), material('parkSolid', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 })), { cast: true, receive: true });
+    if (bld.count) addMesh(bld.build(), material('parkSolid', () => cutaway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }))), { cast: true, receive: true });
     if (green.count) addMesh(green.build(), material('parkLawn', lawnMat), { receive: true, layer: LAYER.green });
     if (paths.count) addMesh(paths.build(), material('parkPath', lawnMat), { receive: true, layer: LAYER.paint });
     if (trees.count) addMesh(trees.build(), treeMaterial(), { cast: true, receive: true });

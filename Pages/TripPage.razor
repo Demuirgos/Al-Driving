@@ -78,6 +78,7 @@
     case Screen.Drive:
         <div class="drive-wrap guided trip @(_flash ? "trip-flash" : "")" @onkeydown="OnKey">
             <canvas @ref="_canvas" class="drive-canvas" tabindex="0"></canvas>
+            <div class="trip-backdrop" aria-hidden="true"></div>
 
             @if (_journey is { Done: false } j)
             {
@@ -109,11 +110,13 @@
                     <button class="btn btn-small" @onclick="() => Turn(1)" aria-label="@T("Turn the view right")" title="@T("Turn the view right")">⟳</button>
                     <button class="btn btn-small" @onclick="() => Zoom(1.25)" aria-label="@T("Zoom out")" title="@T("Zoom out")">−</button>
                     <button class="btn btn-small" @onclick="() => Zoom(0.8)" aria-label="@T("Zoom in")" title="@T("Zoom in")">+</button>
+                    <button class="btn btn-small" @onclick="Follow" aria-label="@T("Follow the car")" title="@T("Follow the car")">⌖</button>
                     <button class="btn btn-small" @onclick="TogglePauseClick" aria-label="@T("Pause")"><Icon Name="pause" Size="16" /><span class="hud-btn-label">@T("Pause")</span></button>
                     <button class="btn btn-small btn-danger" @onclick="EndTrip" aria-label="@T("End")"><Icon Name="stop" Size="16" /><span class="hud-btn-label">@T("End")</span></button>
                 </div>
 
                 <div class="trip-speed" aria-hidden="true"><strong>@SpeedKmh.ToString("0")</strong> km/h</div>
+                <div class="trip-hint" aria-hidden="true">@T("Drag to look around · right-drag to turn · scroll or pinch to zoom · double-click to follow the car")</div>
 
                 @if (j.Cruise != null)
                 {
@@ -416,6 +419,7 @@
 
     private async Task Turn(int step) { if (_module is not null) await _module.InvokeVoidAsync("turnView", step); }
     private async Task Zoom(double f) { if (_module is not null) await _module.InvokeVoidAsync("zoomView", f); }
+    private async Task Follow() { if (_module is not null) await _module.InvokeVoidAsync("follow"); }
 
     /// <summary>A situation came to its end: a right answer is kept, a wrong one is shown for what it is.</summary>
     private async Task OnVerdict(Simulation scene)
@@ -520,6 +524,7 @@
             case "]": await Turn(1); break;
             case "-": await Zoom(1.25); break;
             case "+" or "=": await Zoom(0.8); break;
+            case "Home" or "0": await Follow(); break;
         }
     }
 

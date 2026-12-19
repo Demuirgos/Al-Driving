@@ -6,6 +6,7 @@
 import { THREE, S, NIGHT, Builder, hash, shade, addMesh, material, facet, cachedTexture, LAYER } from './core.js';
 import { groundAt as groundAtWorld } from './terrain.js';
 import { roadInfo as roadInfoWorld, ZONE } from './worlddata.js';
+import { cutaway, LOOK, lowRise } from './diorama.js';
 
 // A building of a grown town stands at an angle. It is drawn square to the axes round its own centre, then turned:
 // while it is drawn, the ground and the streets are looked up where its points will end up.
@@ -151,7 +152,7 @@ function houseMaterial() {
                 .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= uNight * vTag;');
         };
         m.customProgramCacheKey = () => 'facade-night';
-        return m;
+        return cutaway(m);
     });
 }
 
@@ -174,7 +175,7 @@ export function houseKit() {
 }
 export function addHouses(K) {
     const m = K.w.count ? addMesh(K.w.build(), houseMaterial(), { cast: true, receive: true }) : null;
-    if (K.r.count) addMesh(K.r.build(), material('railing', () => new THREE.MeshStandardMaterial({ map: railingTexture(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.7 })), { cast: true });
+    if (K.r.count) addMesh(K.r.build(), material('railing', () => cutaway(new THREE.MeshStandardMaterial({ map: railingTexture(), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.7 }))), { cast: true });
     return m;
 }
 
@@ -322,7 +323,8 @@ const TOWNS = [
 function townOf(R) {
     let h = 7;
     for (const c of R.name || 'x') h = (h * 31 + c.charCodeAt(0)) % 9973;
-    return TOWNS[h % TOWNS.length];
+    // The diorama keeps to the warm ones, the red city and sand, as in the lesson scenes.
+    return LOOK.on ? TOWNS[1 + h % 2] : TOWNS[h % TOWNS.length];
 }
 
 /** The looks of one house: colours, window type, balconies, trimmings. */
@@ -483,7 +485,7 @@ function plots(bd) {
         try {
             const [x, z, w, h, , , floors] = bd, F = walls(x, z, w, h), street = F.map(onStreet);
             const sides = street.some(v => v) && w < 12 ? [true, false, true, false] : [true, true, true, true];
-            return bd.plots = [[x, z, w, h, Math.max(1, floors), sides, hash(x, z, 5) * 900, t]];
+            return bd.plots = [[x, z, w, h, lowRise(Math.max(1, floors)), sides, hash(x, z, 5) * 900, t]];
         } finally { XF = null; }
     }
     const [x, z, w, h, , , planned] = bd, along = w >= h, long = along ? w : h, deep = along ? h : w, big = planned >= 5;
@@ -495,7 +497,7 @@ function plots(bd) {
         cut.push(long);
         for (let k = 0; k < n; k++) {
             const a = cut[k], l = cut[k + 1] - a, c = deep * j / rows, d = deep / rows, seed = hash(x, z, j, k, 5) * 900 + k, r = hash(seed, 41);
-            const floors = Math.max(1, Math.min(12, planned + (big ? (r < 0.3 ? -2 : r < 0.6 ? -1 : r > 0.85 ? 1 : 0) : r < 0.3 ? -1 : r > 0.72 ? 1 : 0)));
+            const floors = lowRise(Math.max(1, Math.min(12, planned + (big ? (r < 0.3 ? -2 : r < 0.6 ? -1 : r > 0.85 ? 1 : 0) : r < 0.3 ? -1 : r > 0.72 ? 1 : 0))));
             const p = along ? [x + a, z + c, l, d] : [x + c, z + a, d, l];
             const edge = along ? [j === 0, k === n - 1, j === rows - 1, k === 0] : [k === 0, j === rows - 1, k === n - 1, j === 0];
             out.push([...p, floors, walls(...p).map((F, q) => edge[q] && onStreet(F)), seed]);
@@ -505,7 +507,7 @@ function plots(bd) {
 }
 
 /** About how high the roofs of a slab are, and its lowest ground (the minaret stands among them). */
-export const buildingHeight = b => GROUND_H + (Math.max(1, b[6] ?? 2) - 1) * FLOOR_H;
+export const buildingHeight = b => GROUND_H + (lowRise(Math.max(1, b[6] ?? 2)) - 1) * FLOOR_H;
 export const buildingBase = bd => { const [x, y, w, h] = bd; XF = turnOf(bd); try { return Math.min(groundAt(x, y), groundAt(x + w, y), groundAt(x, y + h), groundAt(x + w, y + h)); } finally { XF = null; } };
 
 /** Distant towns: every house a box of its own height and colour. */
@@ -521,7 +523,7 @@ export function buildBuildingsLod(R, b) {
     }
 }
 
-export const solidMat = () => material('bldSolid', () => facet(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })));
+export const solidMat = () => material('bldSolid', () => cutaway(facet(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }))));
 
 const TILE_SIZE = 144;
 /**

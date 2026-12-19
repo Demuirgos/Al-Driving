@@ -141,7 +141,12 @@ later scenes is in `Simulation.Scenes.cs`.
 
 `/trip` (linked from the practice page) puts every situation of `Situations.All` on one road trip, watched from above
 in a near-isometric diorama view (`view: 'iso'` in `drive.js`: a long lens far away; ⟲ ⟳ or [ ] turn it, − + zoom, C
-still goes to the chase view and the seat). The car leaves Dar Lbida, takes the motorway, crosses the countryside and the
+still goes to the chase view and the seat). The view can be dragged over the map (right-drag or Shift-drag turns it, the
+wheel or two fingers zoom, a double click, ⌖ or Home goes back over the car); on the road it drifts back by itself a few
+seconds after the last drag, and every new question brings it back. It has the look of the lesson scenes
+(`drive/diorama.js`): towns are built in the warm limewashes and at most four storeys high, the followed car has a mint
+ring, the edges fade into dark teal, and whatever stands between the camera and the car (or the road user a question is
+about) is cut away above knee height, so a house never hides the car. The car leaves Dar Lbida, takes the motorway, crosses the countryside and the
 mountain pass and comes back into town (`Trip.Legs` in `Simulation/Trip.cs`; the town situations can only be staged in
 the big city). Between two situations an autopilot cruise (`DriveConfig.Cruise`, `Simulation.Trip.cs`) drives to where
 the next one is staged, which waits, frozen, until the car gets there; after about two minutes (`TripJourney.CruiseCap`)

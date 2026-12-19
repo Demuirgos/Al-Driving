@@ -2,9 +2,10 @@
 // Everything goes into a region's shared builder, so shapes stay light.
 
 import { THREE, hash, shade, toColor, trs, material, facet } from './core.js';
+import { cutaway } from './diorama.js';
 
 /** The leaf and bark material of every tree. Two-sided: palm fronds are single sheets. */
-export const treeMaterial = () => material('trees', () => facet(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide })));
+export const treeMaterial = () => material('trees', () => cutaway(facet(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }))));
 
 /** Adds a geometry tinted from `low` (undersides) to `high` (towards the sky). */
 function addLeaf(b, geo, m, low, high) {
