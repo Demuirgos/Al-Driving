@@ -33,6 +33,37 @@ public class RoadsideTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void The_replay_keeps_the_toll_plaza_driven_through_and_its_motorway()
+    {
+        var sim = new Simulation(Harness.Town(5));
+        var e = TollEdge(sim);
+        Place(sim, e, e.TollS - 40, e.DriveOff, 10);
+        Harness.Run(sim, 6, (_, _) => (InputKeys.None, default));
+        var f = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(sim.ReplayBytes());
+        int edges = (int)f[2];
+        bool found = false;
+        for (int k = 0; k < edges; k++)
+        {
+            int at = Simulation.ReplayHeader + k * Simulation.ReplayEdgeSize;
+            if (f[at + 16] < 0) continue;
+            found = true;
+            Assert.Equal((float)Zone.Motorway, f[at + 6]);
+            Assert.Equal((float)e.TollS, f[at + 16], 2);
+            Assert.Equal(e.Lanes, (int)f[at + 7]);
+        }
+        Assert.True(found, "no road with a toll plaza in the recording");
+        int nodes = (int)f[3];
+        int bAt = Simulation.ReplayHeader + edges * Simulation.ReplayEdgeSize + nodes * Simulation.ReplayNodeSize;
+        for (int k = 0; k < (int)f[4]; k++)
+        {
+            // No building stands on the plaza.
+            int b = bAt + k * Simulation.ReplayBuildingSize;
+            var centre = new Vec2(f[b] + f[b + 2] / 2, f[b + 1] + f[b + 3] / 2);
+            Assert.True(Vec2.Dist(centre, sim.City.Nodes[e.A].Pos + e.Dir * e.TollS) > City.TollHalf);
+        }
+    }
+
+    [Fact]
     public void Towns_have_speed_bumps_and_each_is_clear_of_junctions_and_zebras()
     {
         var sim = new Simulation(Harness.Town(5));

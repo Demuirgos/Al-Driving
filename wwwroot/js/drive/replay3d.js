@@ -1,11 +1,13 @@
 // The replay as a moving diorama (2.5D): the slab of the lesson scenes (scenes/stage.js), cut out around the learner's
 // car and carried along with it over the roads of the recording. Traffic and pedestrians are the models of the live
-// drive, followed from frame to frame so they glide between the recorded positions and keep their colours. The
-// recording holds no buildings, so the houses and trees are made up from the road plan: the same ones every time.
+// drive, followed from frame to frame so they glide between the recorded positions and keep their colours. The roads
+// are drawn as the recording says they were built (motorways, toll plazas, bumps, cameras, crossings, bridges, tunnels)
+// with the buildings that stood along them; only trees and bushes are made up. Older recordings have only the plan of
+// the roads: their houses are made up too.
 // replay.js keeps the clock, the controls and the overlay; this module only draws the world.
 
 import { THREE, Stage, C, smooth, lerp } from '../scenes/stage.js';
-import { Builder, hash, shade } from './core.js';
+import { Builder, hash, shade, WALL_COLORS } from './core.js';
 
 const FOV = 26, EL = 0.72, AZ = -0.42, ZOOM = 1.08;
 const AREA = 2100;      // m² of slab shown, whatever the shape of the window
@@ -42,7 +44,8 @@ export function create(host, R) {
     const { f, at } = R;
     const W0 = plan(R);
     const st = new Stage({ size: [W0.w, W0.d], ground: C.grass, T: 1e6 });
-    roads(st, W0);
+    const roofs = roads(st, W0);
+    const { items, grid } = scenery(W0, R, st);
     st.finish(env.texture);
     const sun = st.scene.children.find(o => o.isDirectionalLight);
     const camera = new THREE.PerspectiveCamera(FOV, 1, 1, 600);
@@ -53,12 +56,17 @@ export function create(host, R) {
 
     const solidMat = own(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.86 }));
     const winMat = own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.18, metalness: 0.1 }));
-    const { items, grid } = scenery(W0);
+    // The roofs of the toll plazas, see-through so that the car under them stays in sight.
+    if (roofs.count) {
+        const roof = new THREE.Mesh(own(roofs.build()), own(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide })));
+        roof.renderOrder = 5;
+        st.scene.add(roof);
+    }
     const shown = new Set();
     function build(it) {
         const solid = new Builder(), win = new Builder(), keep = [st.solid, st.win];
         st.solid = solid; st.win = win; st.seed = it.seed;
-        if (it.kind === 'house') st.building(0, 0, it.w, it.d, it.floors, undefined, { shop: it.shop });
+        if (it.kind === 'house') st.building(0, 0, it.w, it.d, it.floors, it.color, { shop: it.shop });
         else st[it.kind](0, 0, it.size);
         [st.solid, st.win] = keep;
         const g = new THREE.Group();
@@ -325,7 +333,25 @@ export function create(host, R) {
 
 // ---------------------------------------------------------------- the plan: roads in slab coordinates
 
-/** The recording's roads around the origin of the slab, each marked as town or country by the limit driven there. */
+const ZONE = { city: 0, rural: 1, mountain: 2, motorway: 3 };
+const STRUCTURE = { none: 0, bridge: 1, viaduct: 2, tunnelA: 3, tunnelB: 4 };
+const CONTROL = { none: 0, stop: 1, yield: 2, light: 3 };
+const LANE_W = 3.5;
+// The toll plaza, as City.Roadside.cs builds it.
+const TOLL = { half: 15.4, full: 12, taper: 28, island: 7, lanes: 3, laneW: 3.2, islandW: 1.6 };
+const tollLaneLat = k => 0.55 + TOLL.islandW + TOLL.laneW / 2 + k * (TOLL.laneW + TOLL.islandW);
+const tollHalfAt = (e, s) => {
+    const d = Math.abs(s - e.toll);
+    if (d <= TOLL.full) return TOLL.half;
+    if (d >= TOLL.taper) return e.half;
+    const t = (TOLL.taper - d) / (TOLL.taper - TOLL.full);
+    return e.half + (TOLL.half - e.half) * t * t * (3 - 2 * t);
+};
+
+/**
+ * The recording's roads around the origin of the slab. A recording of version 2 says how each road is built; for an older
+ * one, a road is town where the limit was mostly 60 or less while the learner drove along it, and the rest is guessed.
+ */
 function plan(R) {
     const { f, at } = R;
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
@@ -334,48 +360,81 @@ function plan(R) {
     for (const o of at) grow(f[o + 1], f[o + 2]);
     if (!isFinite(x0)) { x0 = z0 = -50; x1 = z1 = 50; }
     const ox = (x0 + x1) / 2, oz = (z0 + z1) / 2;
-    const edges = R.edges.map(e => ({ ax: e.ax - ox, az: e.ay - oz, bx: e.bx - ox, bz: e.by - oz, half: Math.max(2.5, e.half), oneWay: !!e.oneWay, town: null, rA: 0, rB: 0 }));
-    // Town where the limit was mostly 60 or less while the learner drove along the road (not across it at a
-    // junction); roads not driven take after the nearest one.
-    const inJunction = (x, z) => R.nodes.some(n => Math.hypot(n.x - ox - x, n.y - oz - z) < Math.max(n.box, 4) + 4);
-    for (let k = 0; k < at.length; k += 3) {
-        const o = at[k], x = f[o + 1] - ox, z = f[o + 2] - oz, a = f[o + 3];
-        if (inJunction(x, z)) continue;
-        let best = null, gap = 6;
-        for (const e of edges) {
-            const along = Math.abs(Math.cos(a) * (e.bx - e.ax) + Math.sin(a) * (e.bz - e.az)) / (Math.hypot(e.bx - e.ax, e.bz - e.az) || 1);
-            const d = toSegment(x, z, e) - e.half;
-            if (along > 0.7 && d < gap) { gap = d; best = e; }
+    const edges = R.edges.map(e => {
+        const ax = e.ax - ox, az = e.ay - oz, bx = e.bx - ox, bz = e.by - oz, L = Math.hypot(bx - ax, bz - az) || 1;
+        const r = { ax, az, bx, bz, L, ux: (bx - ax) / L, uz: (bz - az) / L, half: Math.max(R.detail ? 1.5 : 2.5, e.half), oneWay: !!e.oneWay, rA: 0, rB: 0 };
+        if (R.detail) Object.assign(r, {
+            zone: e.zone, lanes: Math.max(1, e.lanes), shoulder: e.shoulder, median: e.median, cross: e.cross, bump: e.bump, camera: e.camera,
+            cameraSide: e.cameraSide, toll: e.toll, structure: e.structure, noOvertake: !!(e.flags & 1), slip: !!(e.flags & 2)
+        });
+        else Object.assign(r, { zone: null, lanes: e.half >= 5.2 ? 2 : 1, median: 0, cross: null, bump: null, camera: null, toll: null, structure: 0 });
+        return r;
+    });
+    if (!R.detail) {
+        const inJunction = (x, z) => R.nodes.some(n => Math.hypot(n.x - ox - x, n.y - oz - z) < Math.max(n.box, 4) + 4);
+        for (let k = 0; k < at.length; k += 3) {
+            const o = at[k], x = f[o + 1] - ox, z = f[o + 2] - oz, a = f[o + 3];
+            if (inJunction(x, z)) continue;
+            let best = null, gap = 6;
+            for (const e of edges) {
+                const along = Math.abs(Math.cos(a) * e.ux + Math.sin(a) * e.uz), d = toSegment(x, z, e) - e.half;
+                if (along > 0.7 && d < gap) { gap = d; best = e; }
+            }
+            if (best) best.votes = (best.votes ?? 0) + (f[o + 5] <= 60 ? 1 : -1);
         }
-        if (best) best.votes = (best.votes ?? 0) + (f[o + 5] <= 60 ? 1 : -1);
+        const known = edges.filter(e => e.votes);
+        for (const e of edges) {
+            if (e.votes) { e.zone = e.votes > 0 ? ZONE.city : ZONE.rural; continue; }
+            let best = null, gap = Infinity;
+            for (const o of known) { const d = toSegment((e.ax + e.bx) / 2, (e.az + e.bz) / 2, o); if (d < gap) { gap = d; best = o; } }
+            e.zone = best && best.votes < 0 ? ZONE.rural : ZONE.city;
+        }
+        for (const e of edges) e.shoulder = e.zone === ZONE.city ? 2.4 : 1.4;
     }
-    for (const e of edges) if (e.votes) e.town = e.votes > 0;
-    const known = edges.filter(e => e.town !== null);
-    for (const e of edges) if (e.town === null) {
-        const mx = (e.ax + e.bx) / 2, mz = (e.az + e.bz) / 2;
-        let best = null, gap = Infinity;
-        for (const o of known) { const d = toSegment(mx, mz, o); if (d < gap) { gap = d; best = o; } }
-        e.town = best ? best.town : true;
+    for (const e of edges) {
+        e.town = e.zone === ZONE.city;
+        e.ground = e.structure === STRUCTURE.none;      // bridges, viaducts and tunnels have no pavement or verge
     }
     const nodes = R.nodes.map(n => {
         const x = n.x - ox, z = n.y - oz, meet = edges.filter(e => Math.hypot(e.ax - x, e.az - z) < 1 || Math.hypot(e.bx - x, e.bz - z) < 1);
         const r = Math.max(n.box, ...meet.map(e => e.half + 0.5), 3);
         for (const e of meet) { if (Math.hypot(e.ax - x, e.az - z) < 1) e.rA = r; else e.rB = r; }
-        return { x, z, r, box: n.box, ring: !!n.ring, town: meet.some(e => e.town) || !meet.length };
+        return { x, z, r, box: n.box, ring: !!n.ring, control: n.control ?? 0, meet, town: R.detail ? n.zone === ZONE.city : meet.some(e => e.town) || !meet.length,
+            motorway: meet.length > 0 && meet.every(e => e.zone === ZONE.motorway), pave: Math.max(0, ...meet.filter(e => e.town && e.ground).map(e => e.shoulder)) };
     });
-    return { ox, oz, w: x1 - x0 + 240, d: z1 - z0 + 240, edges, nodes };
+    const tolls = edges.filter(e => e.toll !== null).map(e => ({ x: e.ax + e.ux * e.toll, z: e.az + e.uz * e.toll }));
+    return { ox, oz, w: x1 - x0 + 240, d: z1 - z0 + 240, edges, nodes, tolls, detail: R.detail };
 }
 
-/** Asphalt, pavements or verges, markings, junctions and roundabout islands, into the stage's static layers. */
+/** A point of road e: s m from A, o m to the right of A -> B. */
+const onEdge = (e, s, o) => [e.ax + e.ux * s - e.uz * o, e.az + e.uz * s + e.ux * o];
+
+/**
+ * Asphalt, pavements or verges, markings, junctions, roundabout islands and what stands on the road (booths, bumps,
+ * cameras, rails, parapets, tunnel mouths), into the stage's static layers. Returns the see-through roofs of the toll
+ * plazas, drawn apart so that they never hide the car.
+ */
 function roads(st, P) {
-    const strip = (e, s0, s1, o0, o1, y, color) => {
-        const L = Math.hypot(e.bx - e.ax, e.bz - e.az), ux = (e.bx - e.ax) / L, uz = (e.bz - e.az) / L, nx = -uz, nz = ux;
-        const p = (s, o) => [e.ax + ux * s + nx * o, y, e.az + uz * s + nz * o];
-        st.flat.quad(p(s0, o0), p(s1, o0), p(s1, o1), p(s0, o1), [0, 1, 0], color);
+    const roofs = new Builder();
+    // A band along e from s0 to s1 between offsets o0(s) and o1(s) (numbers or functions of s).
+    const band = (e, s0, s1, o0, o1, y, color, step = 0) => {
+        const f0 = typeof o0 === 'function' ? o0 : () => o0, f1 = typeof o1 === 'function' ? o1 : () => o1;
+        const n = step ? Math.max(1, Math.ceil((s1 - s0) / step)) : 1;
+        for (let k = 0; k < n; k++) {
+            const a = s0 + (s1 - s0) * k / n, b = s0 + (s1 - s0) * (k + 1) / n;
+            const p = (s, o) => { const [x, z] = onEdge(e, s, o); return [x, y, z]; };
+            st.flat.quad(p(a, f0(a)), p(b, f0(b)), p(b, f1(b)), p(a, f1(a)), [0, 1, 0], color);
+        }
     };
     const line = (e, s0, s1, o, w, color, dash = 0) => {
-        const L = Math.hypot(e.bx - e.ax, e.bz - e.az), ux = (e.bx - e.ax) / L, uz = (e.bz - e.az) / L, nx = -uz, nz = ux;
-        st.line(e.ax + ux * s0 + nx * o, e.az + uz * s0 + nz * o, e.ax + ux * s1 + nx * o, e.az + uz * s1 + nz * o, w, color, dash);
+        if (s1 - s0 < 0.5) return;
+        const [x0, z0] = onEdge(e, s0, o), [x1, z1] = onEdge(e, s1, o);
+        st.line(x0, z0, x1, z1, w, color, dash);
+    };
+    // A box standing on road e: centred s along it and o across, l long, w wide, h high, lifted by y.
+    const box = (e, s, o, l, w, h, color, y = 0) => {
+        const [x, z] = onEdge(e, s, o);
+        st.solid.box(x, y + h / 2, z, l, h, w, color, -Math.atan2(e.uz, e.ux));
     };
     const disc = (x, z, r, y, color) => {
         for (let k = 0, n = 32; k < n; k++) {
@@ -386,35 +445,125 @@ function roads(st, P) {
     const circle = (x, z, r) => Array.from({ length: 28 }, (_, k) => [x + Math.cos(k / 28 * Math.PI * 2) * r, z + Math.sin(k / 28 * Math.PI * 2) * r]);
 
     for (const e of P.edges) {
-        const L = Math.hypot(e.bx - e.ax, e.bz - e.az), h = e.half;
+        const { L, half: h } = e;
         if (L < 0.5) continue;
-        if (e.town) strip(e, 0, L, -(h + 2.4), h + 2.4, 0.012, C.pave);
-        else strip(e, 0, L, -(h + 1.4), h + 1.4, 0.012, C.sand);
-        strip(e, 0, L, -h, h, 0.025, e.town ? C.asphalt : C.country);
+        const motorway = e.zone === ZONE.motorway, toll = e.toll !== null;
+        const halfAt = toll ? s => tollHalfAt(e, s) : () => h, step = toll ? 1.5 : 0;
+        const asphalt = e.structure >= STRUCTURE.tunnelA ? shade(C.asphalt, -0.25) : e.town ? C.asphalt : motorway ? shade(C.asphalt, 0.04) : C.country;
+        // Beside the carriageway: a pavement in town, a verge out of it, nothing on a bridge, a viaduct or in a tunnel.
+        if (e.ground) {
+            const side = e.town ? e.shoulder : Math.max(1.2, Math.min(3, e.shoulder || 1.4));
+            const color = e.town ? C.pave : motorway ? C.dry : C.sand;
+            band(e, 0, L, s => -halfAt(s) - side, s => halfAt(s) + side, 0.012, color, step);
+        }
+        band(e, 0, L, s => -halfAt(s), s => halfAt(s), 0.025, asphalt, step);
         const a = e.rA + 0.4, b = L - e.rB - 0.4;
         if (b - a < 1) continue;
-        if (e.town) for (const s of [-1, 1]) line(e, e.rA, L - e.rB, s * (h + 0.12), 0.24, C.kerb);
-        else for (const s of [-1, 1]) line(e, a, b, s * (h - 0.3), 0.14, C.paint);
-        if (h >= 5.2) {
-            if (!e.oneWay) line(e, a, b, 0, 0.2, C.paint);
-            for (const s of e.oneWay ? [0] : [-1, 1]) line(e, a, b, s * h / 2, 0.14, C.paint, 2);
-        } else if (!e.oneWay) line(e, a, b, 0, 0.16, C.paint, 2);
+        // Kerbs in town.
+        if (e.town && e.ground) for (const sg of [-1, 1]) line(e, e.rA, L - e.rB, sg * (h + 0.12), 0.24, C.kerb);
+        // The plaza's stretch has its own markings: the lanes are kept apart by the islands.
+        const plaza = toll ? [e.toll - TOLL.taper, e.toll + TOLL.taper] : null;
+        const runs = plaza ? [[a, Math.min(b, plaza[0])], [Math.max(a, plaza[1]), b]] : [[a, b]];
+        for (const [s0, s1] of runs) {
+            if (s1 - s0 < 1) continue;
+            const n = e.lanes, inner = e.median;
+            if (e.oneWay) {
+                const w = 2 * h / n;
+                for (let k = 1; k < n; k++) line(e, s0, s1, -h + k * w, 0.14, C.paint, motorway ? 3 : 2);
+                if (!e.town) for (const sg of [-1, 1]) line(e, s0, s1, sg * (h - 0.3), 0.14, C.paint);
+            } else {
+                for (const sg of [-1, 1]) {
+                    for (let k = 1; k < n; k++) line(e, s0, s1, sg * (inner + k * LANE_W), 0.14, C.paint, motorway ? 3 : 2);
+                    // Edge lines out of town; on a motorway, the hard shoulder's line.
+                    if (motorway) line(e, s0, s1, sg * Math.min(h - 0.2, inner + n * LANE_W + 0.1), 0.18, C.paint);
+                    else if (!e.town) line(e, s0, s1, sg * (h - 0.3), 0.14, C.paint);
+                    if (inner > 0.2) line(e, s0, s1, sg * (inner + 0.15), 0.14, C.paint);
+                }
+                if (inner > 0.2) {
+                    // The central reservation: a concrete barrier on the motorway, a planted strip on a boulevard.
+                    if (motorway || inner < 0.9) box(e, (s0 + s1) / 2, 0, s1 - s0, 0.5, 0.8, '#b9bcbd');
+                    else { band(e, s0, s1, -inner, inner, 0.03, C.kerb); band(e, s0 + 0.3, s1 - 0.3, -inner + 0.25, inner - 0.25, 0.16, C.grass); box(e, (s0 + s1) / 2, 0, s1 - s0, inner * 2, 0.15, C.kerb); }
+                } else line(e, s0, s1, 0, 0.16, C.paint, e.noOvertake ? 0 : 2);
+            }
+        }
+        // Guard rails along the motorway, out of the plaza and the junctions.
+        if (motorway && e.ground && !e.slip) for (const [s0, s1] of runs) for (const sg of [-1, 1]) {
+            if (s1 - s0 < 4) continue;
+            const o = sg * (h + 0.7), n = Math.max(1, Math.round((s1 - s0) / 4));
+            for (let k = 0; k <= n; k++) box(e, s0 + (s1 - s0) * k / n, o, 0.12, 0.12, 0.75, '#8d949a');
+            box(e, (s0 + s1) / 2, o, s1 - s0, 0.08, 0.28, '#c3c9cd', 0.45);
+        }
+        // Parapets on a bridge or a viaduct (with its piers), walls and a mouth for a tunnel.
+        if (e.structure === STRUCTURE.bridge || e.structure === STRUCTURE.viaduct) {
+            for (const sg of [-1, 1]) box(e, L / 2, sg * (h + 0.25), L - e.rA - e.rB, 0.4, 0.9, '#d8d2c4', 0);
+            if (e.structure === STRUCTURE.viaduct) for (let s = e.rA + 8; s < L - e.rB - 4; s += 18) box(e, s, 0, 1.4, h * 1.4, 0.35, '#c9c3b5');
+        } else if (e.structure >= STRUCTURE.tunnelA) {
+            for (const sg of [-1, 1]) box(e, L / 2, sg * (h + 0.3), L - e.rA - e.rB, 0.5, 1.4, '#8f949a');
+            const s = e.structure === STRUCTURE.tunnelA ? e.rA + 1 : L - e.rB - 1;
+            box(e, s, 0, 1.2, 2 * h + 2, 0.9, '#7d8389', 4.6);
+            for (const sg of [-1, 1]) box(e, s, sg * (h + 0.55), 1.2, 1.1, 4.6, '#7d8389');
+        }
+        // A zebra crossing.
+        if (e.cross !== null) for (let o = -h + 0.55; o < h - 0.2; o += 1.05) line(e, e.cross - 1.5, e.cross + 1.5, o, 0.55, C.paint);
+        // A speed bump: a low hump striped yellow and black.
+        if (e.bump !== null) for (let o = -h, k = 0; o < h - 0.05; o += 0.7, k++) box(e, e.bump, o + 0.35, 1.6, 0.7, 0.08, k % 2 ? '#262626' : '#f2c230', 0.02);
+        // A speed camera on its pole, at the right of the traffic it watches.
+        if (e.camera !== null && e.cameraSide) {
+            const o = (e.cameraSide === 1 ? 1 : -1) * (h + 1.2);
+            box(e, e.camera, o, 0.16, 0.16, 3.2, '#9aa0a6');
+            box(e, e.camera, o, 0.9, 0.55, 0.6, '#3a3f45', 3.2);
+            box(e, e.camera, o - Math.sign(o) * 0.2, 0.25, 0.1, 0.25, '#ffb21f', 3.35);
+        }
+        // A toll plaza: islands between the booth lanes, a booth on each, a roof over them on pillars.
+        if (toll) {
+            const s = e.toll;
+            for (const sg of [-1, 1]) for (let k = 0; k < TOLL.lanes; k++) {
+                const o = sg * (tollLaneLat(k) - TOLL.laneW / 2 - TOLL.islandW / 2);
+                box(e, s, o, TOLL.island * 2, TOLL.islandW, 0.22, '#d6d1c6');
+                for (const end of [-1, 1]) box(e, s + end * (TOLL.island - 0.4), o, 0.8, TOLL.islandW + 0.02, 0.24, '#f2c230');
+                box(e, s, o, 2.2, 1.25, 2.4, '#f4f3ef', 0.22);
+                box(e, s, o + sg * 0.64, 1.6, 0.04, 0.9, C.glass, 1.2);
+                box(e, s, o, 2.5, 1.5, 0.2, '#2f8f83', 2.62);
+                for (const end of [-1, 1]) box(e, s + end * 5, o, 0.4, 0.4, 5.6, '#e4e2dc');
+            }
+            for (const sg of [-1, 1]) for (let k = 0; k < TOLL.lanes; k++) {
+                // A barrier arm past the booths in the direction of travel: traffic keeps right.
+                const o = sg * tollLaneLat(k), sb = s + sg * 2.5;
+                box(e, sb, o - sg * 1.5, 0.15, 0.15, 1.1, '#d9d9d9');
+                for (let q = 0; q < 4; q++) box(e, sb, o - sg * (1.1 - q * 0.75), 0.1, 0.75, 0.1, q % 2 ? '#ffffff' : '#d62828', 1.0);
+            }
+            const ang = -Math.atan2(e.uz, e.ux), [cx, cz] = onEdge(e, s, 0);
+            roofs.box(cx, 5.85, cz, 12, 0.5, TOLL.half * 2 + 1, '#f4f3ef', ang);
+            for (const end of [-1, 1]) { const [x, z] = onEdge(e, s + end * 6, 0); roofs.box(x, 5.75, z, 0.3, 0.8, TOLL.half * 2 + 1.2, '#2f8f83', ang); }
+        }
     }
     for (const n of P.nodes) {
-        if (n.town) disc(n.x, n.z, n.r + 2.4, 0.013, C.pave);
-        disc(n.x, n.z, n.r, 0.028, n.town ? C.asphalt : C.country);
+        if (n.town && n.pave) disc(n.x, n.z, n.r + n.pave, 0.013, C.pave);
+        disc(n.x, n.z, n.r, 0.028, n.town ? C.asphalt : n.motorway ? shade(C.asphalt, 0.04) : C.country);
         if (n.ring) {
             st.plot(circle(n.x, n.z, n.box * 0.45 + 0.3), C.kerb, 0.16);
             st.plot(circle(n.x, n.z, n.box * 0.45), C.grass, 0.2);
         }
+        // Stop and give-way lines across the lanes that come in.
+        if ((n.control === CONTROL.stop || n.control === CONTROL.yield) && !n.ring) for (const e of n.meet) {
+            if (e.oneWay) continue;
+            const atA = Math.hypot(e.ax - n.x, e.az - n.z) < 1, s = atA ? n.r + 0.3 : e.L - n.r - 0.3;
+            const [o0, o1] = atA ? [-e.half + 0.2, -e.median - 0.1] : [e.median + 0.1, e.half - 0.2];
+            const [x0, z0] = onEdge(e, s, o0), [x1, z1] = onEdge(e, s, o1);
+            st.line(x0, z0, x1, z1, n.control === CONTROL.stop ? 0.45 : 0.3, C.paint, n.control === CONTROL.yield ? 0.5 : 0);
+        }
     }
+    return roofs;
 }
 
 /**
- * Houses along the town roads (a pavement in front, the door to the street), street trees, and in the country trees,
- * bushes, rocks and the odd farm. Seeded from the plan alone, so the same drive is always dressed the same way.
+ * What stands beside the roads. A recording of version 2 has the buildings that were there: each slab of a town block
+ * becomes a row of houses facing its street, as the live drive draws it, and parks are lawns with trees. Trees, bushes
+ * and rocks fill the country and line the town pavements, but never stand on a road, a toll plaza or a building. An older
+ * recording has no buildings: houses are made up along its town roads. Seeded from the recording alone, so the same drive
+ * is always dressed the same way.
  */
-function scenery(P) {
+function scenery(P, R, st) {
     const items = [], grid = new Map();
     let seed = 1;
     const rnd = () => hash(seed++, 91);
@@ -424,63 +573,102 @@ function scenery(P) {
         const c = Math.cos(it.yaw), s = Math.sin(it.yaw);
         return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const lx = a * it.w / 2, lz = b * it.d / 2; return [it.x + lx * c + lz * s, it.z - lx * s + lz * c]; });
     };
-    function place(it, prev) {
-        const pad = it.r * (it.kind === 'house' ? 0 : 1);
-        for (const [x, z] of corners(it)) {
-            for (const e of P.edges) if (toSegment(x, z, e) < e.half + (it.street ? 0.9 : e.town ? 2.5 : 1.5) + pad) return false;
-            for (const n of P.nodes) if (Math.hypot(x - n.x, z - n.z) < n.r + (it.street ? 2.5 : 3) + pad) return false;
-        }
-        const gx = Math.floor(it.x / CELL), gz = Math.floor(it.z / CELL);
-        for (let a = gx - 1; a <= gx + 1; a++) for (let b = gz - 1; b <= gz + 1; b++)
-            for (const o of grid.get(`${a},${b}`) ?? []) if (o !== prev && Math.hypot(o.x - it.x, o.z - it.z) < o.r + it.r + 0.3) return false;
+    const add = it => {
         it.seed = 1 + Math.floor(rnd() * 1e6);
         items.push(it);
         const key = cell(it.x, it.z);
         if (!grid.has(key)) grid.set(key, []);
         grid.get(key).push(it);
+    };
+    function place(it, prev) {
+        const pad = it.r * (it.kind === 'house' ? 0 : 1);
+        for (const [x, z] of corners(it)) {
+            for (const e of P.edges) if (toSegment(x, z, e) < e.half + (it.street ? 0.9 : e.town ? 2.5 : 1.5) + pad) return false;
+            for (const n of P.nodes) if (Math.hypot(x - n.x, z - n.z) < n.r + (it.street ? 2.5 : 3) + pad) return false;
+            for (const t of P.tolls) if (Math.hypot(x - t.x, z - t.z) < TOLL.taper + 8) return false;
+        }
+        const gx = Math.floor(it.x / CELL), gz = Math.floor(it.z / CELL);
+        for (let a = gx - 1; a <= gx + 1; a++) for (let b = gz - 1; b <= gz + 1; b++)
+            for (const o of grid.get(`${a},${b}`) ?? []) if (o !== prev && Math.hypot(o.x - it.x, o.z - it.z) < o.r + it.r + 0.3) return false;
+        add(it);
         return true;
     }
     const along = (e, fn) => {
-        const L = Math.hypot(e.bx - e.ax, e.bz - e.az);
-        if (L < 1) return;
-        const ux = (e.bx - e.ax) / L, uz = (e.bz - e.az) / L;
-        for (const sg of [-1, 1]) {
-            const nx = -uz * sg, nz = ux * sg;
-            fn(L, (s, o) => [e.ax + ux * s + nx * o, e.az + uz * s + nz * o], Math.atan2(-nx, -nz));
-        }
+        if (e.L < 1) return;
+        for (const sg of [-1, 1]) fn(e.L, (s, o) => onEdge(e, s, o * sg), Math.atan2(e.uz * sg, -e.ux * sg));
     };
-    const house = (x, z, yaw, w, d, floors, prev) => {
-        const it = { kind: 'house', x, z, yaw, w, d, floors, shop: rnd() < 0.4, r: Math.min(w, d) / 2, ext: Math.hypot(w, d) / 2, tall: 1.2 + floors * 2.9, stub: Math.min(0.4, 1.4 / (1.2 + floors * 2.9)) };
-        return place(it, prev) ? it : null;
+    const houseItem = (x, z, yaw, w, d, floors, color) => {
+        floors = Math.max(1, Math.min(4, floors));
+        return { kind: 'house', x, z, yaw, w, d, floors, color, shop: rnd() < 0.4, r: Math.min(w, d) / 2, ext: Math.hypot(w, d) / 2, tall: 1.2 + floors * 2.9, stub: Math.min(0.4, 1.4 / (1.2 + floors * 2.9)) };
     };
     const plant = (kind, x, z, size, street = false) => place({ kind, x, z, yaw: rnd() * 6.28, size, r: street ? 0.6 : kind === 'tree' || kind === 'palm' ? 1 : 0.7, ext: 1.6, street,
         tall: kind === 'tree' || kind === 'palm' ? size * 1.1 : size, stub: kind === 'tree' || kind === 'palm' ? 0.3 : 1 });
+    /** How far the nearest road's kerb is from (x, z). */
+    const toRoad = (x, z) => Math.min(Infinity, ...P.edges.map(e => toSegment(x, z, e) - e.half));
 
-    // Houses first, so that trees fill what is left.
-    for (const e of P.edges) along(e, (L, at, yaw) => {
-        if (e.town) {
-            let s = e.rA + 2 + rnd() * 2, prev = null;
-            while (s < L - e.rB - 4) {
-                const w = 6 + rnd() * 4.5, d = 6 + rnd() * 3.5, floors = 1 + (rnd() < 0.55) + (rnd() < 0.25);
-                if (s + w > L - e.rB - 2) break;
-                if (rnd() < 0.12) { s += w * 0.6; prev = null; continue; }
-                const [x, z] = at(s + w / 2, e.half + 2.7 + d / 2);
-                prev = house(x, z, yaw, w, d, floors, prev);
-                s += w + 0.4 + (rnd() < 0.3 ? rnd() * 3 : 0);
+    if (P.detail) {
+        for (const b of R.buildings) {
+            const [bx, by, w, h, color, kind, floors, angle] = b;
+            const cx = bx + w / 2 - P.ox, cz = by + h / 2 - P.oz, c = Math.cos(angle), s = Math.sin(angle);
+            const U = [c, s], V = [-s, c];
+            if (kind === 1) {
+                // A park: a lawn behind a low kerb, with a few trees on it.
+                const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([p, q]) => [cx + U[0] * p * w / 2 + V[0] * q * h / 2, cz + U[1] * p * w / 2 + V[1] * q * h / 2]);
+                st.patch(pts, shade(C.grass, 0.05), 0.03);
+                const n = Math.min(12, Math.floor(w * h / 120));
+                for (let k = 0; k < n; k++) {
+                    const p = (rnd() - 0.5) * (w - 3), q = (rnd() - 0.5) * (h - 3);
+                    plant(rnd() < 0.25 ? 'palm' : 'tree', cx + U[0] * p + V[0] * q, cz + U[1] * p + V[1] * q, 2.6 + rnd() * 1.6);
+                }
+                continue;
             }
-        } else if (rnd() < 0.5) {
-            const s = L * (0.2 + rnd() * 0.6), [x, z] = at(s, e.half + 9 + rnd() * 6);
-            house(x, z, yaw, 7 + rnd() * 2, 6 + rnd(), 1, null);
+            // The side that faces a street: the row of houses opens on it.
+            const sides = [[V, h, w], [[-V[0], -V[1]], h, w], [U, w, h], [[-U[0], -U[1]], w, h]];
+            let best = sides[0], gap = Infinity;
+            for (const side of sides) {
+                const [F, deep] = side, d = toRoad(cx + F[0] * (deep / 2 + 3), cz + F[1] * (deep / 2 + 3));
+                if (d < gap) { gap = d; best = side; }
+            }
+            const [F, deep, long] = best, Rw = [F[1], -F[0]];      // along the row: the front turned a quarter
+            const n = kind === 0 ? Math.max(1, Math.round(long / 8)) : 1, wide = long / n, d = Math.min(deep, kind === 0 ? 12 : deep);
+            const yaw = Math.atan2(F[0], F[1]);
+            for (let k = 0; k < n; k++) {
+                const along = -long / 2 + (k + 0.5) * wide, back = deep / 2 - d / 2;
+                const it = houseItem(cx + Rw[0] * along + F[0] * back, cz + Rw[1] * along + F[1] * back, yaw, wide - 0.15, d,
+                    kind === 2 ? Math.min(floors, 2) : floors, WALL_COLORS[Math.abs(Math.round(color) + k * 3) % WALL_COLORS.length]);
+                add(it);
+            }
         }
-    });
+    } else {
+        // Houses first, so that trees fill what is left.
+        for (const e of P.edges) along(e, (L, at, yaw) => {
+            if (e.town) {
+                let s = e.rA + 2 + rnd() * 2, prev = null;
+                while (s < L - e.rB - 4) {
+                    const w = 6 + rnd() * 4.5, d = 6 + rnd() * 3.5, floors = 1 + (rnd() < 0.55) + (rnd() < 0.25);
+                    if (s + w > L - e.rB - 2) break;
+                    if (rnd() < 0.12) { s += w * 0.6; prev = null; continue; }
+                    const [x, z] = at(s + w / 2, e.half + 2.7 + d / 2), it = houseItem(x, z, yaw, w, d, floors);
+                    prev = place(it, prev) ? it : null;
+                    s += w + 0.4 + (rnd() < 0.3 ? rnd() * 3 : 0);
+                }
+            } else if (rnd() < 0.5) {
+                const s = L * (0.2 + rnd() * 0.6), [x, z] = at(s, e.half + 9 + rnd() * 6);
+                place(houseItem(x, z, yaw, 7 + rnd() * 2, 6 + rnd(), 1), null);
+            }
+        });
+    }
     for (const e of P.edges) along(e, (L, at) => {
+        if (!e.ground) return;
         if (e.town) {
             for (let s = e.rA + 6; s < L - e.rB - 4; s += 9 + rnd() * 6)
-                if (rnd() < 0.55) { const [x, z] = at(s, e.half + 1.5); plant(rnd() < 0.2 ? 'palm' : 'tree', x, z, 2.4 + rnd() * 0.9, true); }
+                if (rnd() < 0.55) { const [x, z] = at(s, e.half + Math.min(1.5, e.shoulder * 0.55)); plant(rnd() < 0.2 ? 'palm' : 'tree', x, z, 2.4 + rnd() * 0.9, true); }
         } else {
-            for (let s = 3; s < L - 3; s += 4 + rnd() * 7) {
-                const kind = ['tree', 'bush', 'tree', 'rock', 'palm', 'bush'][Math.floor(rnd() * 6)], [x, z] = at(s, e.half + 3 + rnd() * 15);
-                plant(kind, x, z, kind === 'tree' ? 2.4 + rnd() * 1.6 : kind === 'palm' ? 4 + rnd() * 2 : kind === 'rock' ? 0.4 + rnd() * 0.8 : 0.4 + rnd() * 0.5);
+            const motorway = e.zone === ZONE.motorway, rocky = e.zone === ZONE.mountain;
+            const kinds = rocky ? ['rock', 'tree', 'rock', 'bush', 'rock'] : motorway ? ['tree', 'bush', 'tree', 'palm'] : ['tree', 'bush', 'tree', 'rock', 'palm', 'bush'];
+            for (let s = 3; s < L - 3; s += (motorway ? 7 : 4) + rnd() * 7) {
+                const kind = kinds[Math.floor(rnd() * kinds.length)], [x, z] = at(s, e.half + (motorway ? 6 : 3) + rnd() * 15);
+                plant(kind, x, z, kind === 'tree' ? 2.4 + rnd() * 1.6 : kind === 'palm' ? 4 + rnd() * 2 : kind === 'rock' ? 0.4 + rnd() * (rocky ? 1.4 : 0.8) : 0.4 + rnd() * 0.5);
             }
         }
     });

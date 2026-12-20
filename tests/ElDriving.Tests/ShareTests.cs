@@ -72,6 +72,18 @@ public class ShareTests
         Assert.Throws<FormatException>(() => DriveShare.Read(DriveShare.Write(sent with { Replay = bad })));
     }
 
+    [Fact]
+    public void A_recording_from_before_the_road_details_is_still_read()
+    {
+        // Version 1: frame count, road count, junction count, roads of six numbers, junctions of four, then the frames.
+        float[] old = [2, 1, 2, 0, 0, 72, 0, 3.5f, 0, 0, 0, 3.5f, 0, 72, 0, 3.5f, 0,
+            0, 1, 1, 0, 30, 50, 0, 0, 0, 0,
+            0.2f, 2, 1, 0, 30, 50, 0, 0, 0, 0];
+        var bytes = System.Runtime.InteropServices.MemoryMarshal.AsBytes(old.AsSpan()).ToArray();
+        Assert.True(DriveShare.ReplayValid(bytes));
+        Assert.False(DriveShare.ReplayValid(bytes[..^4]));
+    }
+
     private static byte[] Gzip(byte[] data)
     {
         using var output = new MemoryStream();

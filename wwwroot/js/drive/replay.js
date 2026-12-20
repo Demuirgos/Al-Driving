@@ -21,12 +21,30 @@ let R = null;
 export async function load(canvas, bytes, dotnet, events, vehicle) {
     dispose();
     const f = new Float32Array(bytes.slice().buffer);
-    const frames = f[0] | 0, nEdges = f[1] | 0, nNodes = f[2] | 0;
-    let i = 3;
+    // Version 2 (Simulation.ReplayBytes) starts with -2 and keeps how each road is built and the buildings along it;
+    // version 1 (older drive files) starts with the frame count and has only the plan of the roads.
+    const detail = f[0] === -2, h = detail ? 1 : 0;
+    const frames = f[h] | 0, nEdges = f[h + 1] | 0, nNodes = f[h + 2] | 0, nBuildings = detail ? f[4] | 0 : 0;
+    let i = detail ? 5 : 3;
+    const none = v => v < 0 ? null : v;
     const edges = [];
-    for (let k = 0; k < nEdges; k++, i += 6) edges.push({ ax: f[i], ay: f[i + 1], bx: f[i + 2], by: f[i + 3], half: f[i + 4], oneWay: f[i + 5] });
+    for (let k = 0; k < nEdges; k++, i += detail ? 20 : 6) {
+        const e = { ax: f[i], ay: f[i + 1], bx: f[i + 2], by: f[i + 3], half: f[i + 4], oneWay: f[i + 5] };
+        if (detail) Object.assign(e, {
+            zone: f[i + 6], lanes: f[i + 7], laneOff: f[i + 8], shoulder: f[i + 9], median: f[i + 10], limit: f[i + 11],
+            cross: none(f[i + 12]), bump: none(f[i + 13]), camera: none(f[i + 14]), cameraSide: f[i + 15], toll: none(f[i + 16]),
+            structure: f[i + 17], flags: f[i + 18]
+        });
+        edges.push(e);
+    }
     const nodes = [];
-    for (let k = 0; k < nNodes; k++, i += 4) nodes.push({ x: f[i], y: f[i + 1], box: f[i + 2], ring: f[i + 3] });
+    for (let k = 0; k < nNodes; k++, i += detail ? 6 : 4) {
+        const n = { x: f[i], y: f[i + 1], box: f[i + 2], ring: f[i + 3] };
+        if (detail) Object.assign(n, { control: f[i + 4], zone: f[i + 5] });
+        nodes.push(n);
+    }
+    const buildings = [];
+    for (let k = 0; k < nBuildings; k++, i += 8) buildings.push(Array.from(f.subarray(i, i + 8)));
     const at = [];
     for (let k = 0; k < frames && i < f.length; k++) {
         at.push(i);
@@ -34,7 +52,7 @@ export async function load(canvas, bytes, dotnet, events, vehicle) {
         i += 10 + nv * 6 + np * 3;
     }
     R = {
-        canvas, ctx: canvas.getContext('2d'), dotnet, f, edges, nodes, at, events: events ?? [],
+        canvas, ctx: canvas.getContext('2d'), dotnet, f, edges, nodes, buildings, detail, at, events: events ?? [],
         t: 0, playing: false, speed: 1, last: performance.now(), reported: 0, raf: 0,
         duration: at.length ? f[at[at.length - 1]] : 0, start: at.length ? f[at[0]] : 0,
         mode: '2d', view3d: null, off: new AbortController(),

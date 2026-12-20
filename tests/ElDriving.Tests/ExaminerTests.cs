@@ -253,11 +253,16 @@ public class ExaminerTests(ITestOutputHelper output)
         Assert.InRange(sim.ReplayFrames, 140, 151);
         var bytes = sim.ReplayBytes();
         var f = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(bytes);
-        Assert.Equal(sim.ReplayFrames, (int)f[0]);
-        int edges = (int)f[1], nodes = (int)f[2];
+        Assert.Equal(-Simulation.ReplayVersion, f[0]);
+        Assert.Equal(sim.ReplayFrames, (int)f[1]);
+        int edges = (int)f[2], nodes = (int)f[3], buildings = (int)f[4];
         Assert.True(edges > 0 && nodes > 1);
+        Assert.True(buildings > 0, "a drive in town keeps the houses along its streets");
+        // Each road says how it is built: a town street here, with its pavement.
+        Assert.Equal((float)Zone.City, f[Simulation.ReplayHeader + 6]);
+        Assert.True(f[Simulation.ReplayHeader + 9] > 0);
         // Walk the frames: each is 10 numbers, 6 per vehicle and 3 per pedestrian.
-        int at = 3 + edges * 6 + nodes * 4, frames = 0;
+        int at = Simulation.ReplayHeader + edges * Simulation.ReplayEdgeSize + nodes * Simulation.ReplayNodeSize + buildings * Simulation.ReplayBuildingSize, frames = 0;
         double last = -1;
         while (at < f.Length)
         {

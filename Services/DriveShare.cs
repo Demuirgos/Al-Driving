@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
+using ElDriving.Sim;
 
 namespace ElDriving.Services;
 
@@ -109,15 +110,28 @@ public static class DriveShare
     }
 
     /// <summary>
-    /// True when the recording has the shape Simulation.ReplayBytes() gives it (header, roads, junctions, then frames that end
-    /// exactly at the end), so the replay never reads past it or loops on a made-up count.
+    /// True when the recording has the shape Simulation.ReplayBytes() gives it (header, roads, junctions, buildings, then
+    /// frames that end exactly at the end), so the replay never reads past it or loops on a made-up count. Recordings of
+    /// version 1 (no version number, no buildings, short road rows) are still read.
     /// </summary>
     public static bool ReplayValid(byte[] bytes)
     {
         if (bytes.Length < 12 || bytes.Length % 4 != 0) return false;
         var f = MemoryMarshal.Cast<byte, float>(bytes.AsSpan());
-        if (!IsCount(f[0]) || !IsCount(f[1]) || !IsCount(f[2])) return false;
-        long at = 3 + (long)f[1] * 6 + (long)f[2] * 4;
+        long at;
+        int expected;
+        if (f[0] == -Simulation.ReplayVersion)
+        {
+            if (f.Length < Simulation.ReplayHeader || !IsCount(f[1]) || !IsCount(f[2]) || !IsCount(f[3]) || !IsCount(f[4])) return false;
+            expected = (int)f[1];
+            at = Simulation.ReplayHeader + (long)f[2] * Simulation.ReplayEdgeSize + (long)f[3] * Simulation.ReplayNodeSize + (long)f[4] * Simulation.ReplayBuildingSize;
+        }
+        else
+        {
+            if (!IsCount(f[0]) || !IsCount(f[1]) || !IsCount(f[2])) return false;
+            expected = (int)f[0];
+            at = 3 + (long)f[1] * 6 + (long)f[2] * 4;
+        }
         int frames = 0;
         while (at < f.Length)
         {
@@ -125,7 +139,7 @@ public static class DriveShare
             at += 10 + 6L * (int)f[(int)at + 8] + 3L * (int)f[(int)at + 9];
             frames++;
         }
-        return at == f.Length && frames == (int)f[0];
+        return at == f.Length && frames == expected;
 
         static bool IsCount(float v) => v >= 0 && v < 1_000_000 && v == MathF.Floor(v);
     }
