@@ -14,10 +14,11 @@ const VIEW_KEY = 'eldriving.replayView';
 let R = null;
 
 /**
- * Parses the recording and starts drawing it. events: [{ t, sev }] for the marks on the time bar. Opens in the view
- * the learner chose last (2.5D at first); returns the view it could open: '3d' or '2d'.
+ * Parses the recording and starts drawing it. events: [{ t, sev }] for the marks on the time bar. vehicle: { model,
+ * length, width } of what the learner drove (a CarModel of the live drive), or null for the school car. Opens in the
+ * view the learner chose last (2.5D at first); returns the view it could open: '3d' or '2d'.
  */
-export async function load(canvas, bytes, dotnet, events) {
+export async function load(canvas, bytes, dotnet, events, vehicle) {
     dispose();
     const f = new Float32Array(bytes.slice().buffer);
     const frames = f[0] | 0, nEdges = f[1] | 0, nNodes = f[2] | 0;
@@ -36,7 +37,8 @@ export async function load(canvas, bytes, dotnet, events) {
         canvas, ctx: canvas.getContext('2d'), dotnet, f, edges, nodes, at, events: events ?? [],
         t: 0, playing: false, speed: 1, last: performance.now(), reported: 0, raf: 0,
         duration: at.length ? f[at[at.length - 1]] : 0, start: at.length ? f[at[0]] : 0,
-        mode: '2d', view3d: null, off: new AbortController()
+        mode: '2d', view3d: null, off: new AbortController(),
+        vehicle: vehicle ?? { model: 0, length: 4.4, width: 1.8 }
     };
     R.t = R.start;
     drag(R);
@@ -216,18 +218,18 @@ function draw() {
         ctx.beginPath(); ctx.arc(f[q], f[q + 1], f[q + 2] === 1 ? 0.35 : 0.45, 0, 2 * Math.PI); ctx.fill();
     }
 
-    // The learner's car, with its brake lights and indicators.
-    const flags = f[i + 7] | 0, signal = f[i + 6];
-    box(px, py, pa, 4.4, 1.8, '#3d8bfd', '#cfe3ff');
-    const blink = Math.floor(R.t * 2.5) % 2 === 0;
+    // The learner's vehicle at its own size, with its brake lights and indicators.
+    const flags = f[i + 7] | 0, signal = f[i + 6], hl = R.vehicle.length / 2, hw = R.vehicle.width / 2;
+    box(px, py, pa, hl * 2, hw * 2, '#3d8bfd', '#cfe3ff');
+    const blink = Math.floor(R.t * 2.5) % 2 === 0, lw = Math.min(0.5, hw * 0.55);
     ctx.save();
     ctx.translate(px, py); ctx.rotate(pa);
-    if (flags & 1) { ctx.fillStyle = '#ff3b30'; ctx.fillRect(-2.3, -0.85, 0.3, 0.5); ctx.fillRect(-2.3, 0.35, 0.3, 0.5); }
+    if (flags & 1) { ctx.fillStyle = '#ff3b30'; ctx.fillRect(-hl - 0.1, -hw + 0.05, 0.3, lw); ctx.fillRect(-hl - 0.1, hw - 0.05 - lw, 0.3, lw); }
     if (blink && (signal !== 0 || flags & 4)) {
         ctx.fillStyle = '#ffb000';
         // y-down world: the left of the car is -y in its own frame.
-        if (signal < 0 || flags & 4) { ctx.fillRect(1.9, -1.0, 0.45, 0.3); ctx.fillRect(-2.35, -1.0, 0.45, 0.3); }
-        if (signal > 0 || flags & 4) { ctx.fillRect(1.9, 0.7, 0.45, 0.3); ctx.fillRect(-2.35, 0.7, 0.45, 0.3); }
+        if (signal < 0 || flags & 4) { ctx.fillRect(hl - 0.3, -hw - 0.1, 0.45, 0.3); ctx.fillRect(-hl - 0.15, -hw - 0.1, 0.45, 0.3); }
+        if (signal > 0 || flags & 4) { ctx.fillRect(hl - 0.3, hw - 0.2, 0.45, 0.3); ctx.fillRect(-hl - 0.15, hw - 0.2, 0.45, 0.3); }
     }
     ctx.restore();
     ctx.setTransform(1, 0, 0, 1, 0, 0);

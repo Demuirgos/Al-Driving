@@ -76,7 +76,10 @@ export function create(host, R) {
 
     const tracks = follow(R);
     const me = { x: 0, z: 0, a: 0, v: 0, s: 0, turn: 0, vis: 1, brake: false, left: false, right: false, hazard: false };
-    st.car({ you: true, scale: 1, lights: false, live: () => me, brake: () => me.brake, left: () => me.left, right: () => me.right, hazard: () => me.hazard });
+    // The learner's own vehicle (school car, motorcycle, scooter, truck, bus…), as the live drive builds it.
+    const V = R.vehicle, M = V.model;
+    const learnerType = M >= 7 && M <= 11 ? 'learnerMoto' : M === 5 || M === 12 ? 'learnerTruck' : M === 6 || M === 13 ? 'learnerBus' : 'learner';
+    st.car({ you: true, type: learnerType, model: M, length: V.length, width: V.width, scale: 1, lights: false, live: () => me, brake: () => me.brake, left: () => me.left, right: () => me.right, hazard: () => me.hazard });
     const live = new Map(), spare = new Map();
     let stamp = 0;
     function actor(tid, key, make) {

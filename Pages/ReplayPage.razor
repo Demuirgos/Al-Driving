@@ -52,7 +52,7 @@
         @if (d.Replay.Length > 12)
         {
             <h2>@T("Replay")</h2>
-            <ReplayPanel @ref="_panel" Bytes="d.Replay" Marks="Marks(events)" Label="Top-down replay of the shared drive" />
+            <ReplayPanel @ref="_panel" Bytes="d.Replay" Marks="Marks(events)" Vehicle="@d.Vehicle" Label="Top-down replay of the shared drive" />
         }
 
         @if (drill is not null && d.Ghost is not null)

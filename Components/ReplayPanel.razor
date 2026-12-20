@@ -24,6 +24,8 @@
     /// <summary>The faults to mark on the time bar.</summary>
     [Parameter] public IEnumerable<(double T, string Sev)> Marks { get; set; } = Array.Empty<(double, string)>();
     [Parameter] public string Label { get; set; } = "Top-down replay of your drive";
+    /// <summary>The vehicle the learner drove, by its CarModel name (as a drive file keeps it); the school car when unknown.</summary>
+    [Parameter] public string? Vehicle { get; set; }
     [Parameter] public string? Hint { get; set; } = "Click a fault in the timeline to see the moment it happened.";
 
     private IJSObjectReference? _module;
@@ -43,8 +45,16 @@
         _ref ??= DotNetObjectReference.Create(this);
         _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/drive/replay.js");
         var marks = Marks.Select(m => new { t = m.T, sev = m.Sev }).ToArray();
-        _view = await _module.InvokeAsync<string>("load", _canvas, Bytes, _ref, marks);
+        _view = await _module.InvokeAsync<string>("load", _canvas, Bytes, _ref, marks, Driven());
         StateHasChanged();
+    }
+
+    /// <summary>The model, length and width of the learner's vehicle for the replay, or null for the school car.</summary>
+    private object? Driven()
+    {
+        if (!Enum.TryParse<ElDriving.Sim.CarModel>(Vehicle, out var model) || !Enum.IsDefined(model)) return null;
+        var p = ElDriving.Sim.CarModels.Get(model);
+        return new { model = (int)model, length = p.Length, width = p.Width };
     }
 
     private async Task SwitchView()

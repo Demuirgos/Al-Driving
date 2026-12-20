@@ -407,8 +407,9 @@ export class Stage {
      * you: the learner, in the vehicle of the stage's licence category unless a type is given. ghost: 0..1 see-through.
      * tint: colour over the paint. roll: fn(t) tilting the body. length: metres, in place of the type's own.
      * live: fn(t) => { x, z, a, v, acc, s, turn, vis } in place of a path, for motion that comes from elsewhere (the replay).
+     * model: the variant of the type (for the learner, a CarModel of the live drive); width: metres, as length.
      */
-    car({ type = 'car', color = 0, id = 1, model = 0, length, path, keys, pos, left, right, hazard, siren, lights = this.night > 0.3, beam, brake, you = false, scale = 1.14, when, ghost = 0, tint, roll, live } = {}) {
+    car({ type = 'car', color = 0, id = 1, model, length, width, path, keys, pos, left, right, hazard, siren, lights = this.night > 0.3, beam, brake, you = false, scale = 1.14, when, ghost = 0, tint, roll, live } = {}) {
         // In place of the car, the learner's motorcycle, truck or minibus: its front where the car's was, so that it
         // still stops at the line and keeps the gap ahead; the heavy ones drawn at their true size.
         let back = 0;
@@ -420,8 +421,8 @@ export class Stage {
                 back = (VEHICLES[type][1] * scale - CAR_SPAN) / 2;
             }
         }
-        const [kind, L0, W, fixedModel] = VEHICLES[type], L = length ?? L0;
-        if (fixedModel !== undefined) model = fixedModel;
+        const [kind, L0, W0, fixedModel] = VEHICLES[type], L = length ?? L0, W = width ?? W0;
+        model ??= fixedModel ?? 0;
         const M = materials(), key = `${kind}|${color}|${id}|${model}|${L}`;
         if (!partsCache.has(key)) partsCache.set(key, vehicleParts(kind, color, L, W, id, model));
         const P = partsCache.get(key), group = new THREE.Group(), body = new THREE.Group();
@@ -456,7 +457,7 @@ export class Stage {
         };
         if (you) {
             // The learner: a school sign on the roof (where the vehicle has one) and a mint ring on the ground.
-            const spot = type === 'learner' ? [-0.3, 1.7] : kind === -1 ? PLAYER_VEHICLES[model]?.sign?.(L) : null;
+            const spot = kind === -1 && PLAYER_VEHICLES[model] ? PLAYER_VEHICLES[model].sign?.(L) ?? null : type === 'learner' ? [-0.3, 1.7] : null;
             if (spot) {
                 const face = mat('school', () => new THREE.MeshStandardMaterial({ roughness: 0.5, map: texture(256, 80, (c, w, h) => {
                     c.fillStyle = '#1f5fbf'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; c.font = `800 38px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('AUTO-ÉCOLE', w / 2, h / 2 + 3);

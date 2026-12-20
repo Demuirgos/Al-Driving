@@ -508,7 +508,7 @@
                     @if (_replayBytes is not null)
                     {
                         <div class="report-replay" id="report-replay">
-                            <ReplayPanel @ref="_replayPanel" Bytes="_replayBytes" Marks="ReplayMarks" Hint="Pick a remark to watch the moment it happened." />
+                            <ReplayPanel @ref="_replayPanel" Bytes="_replayBytes" Marks="ReplayMarks" Vehicle="@_sim?.Player.Model.ToString()" Hint="Pick a remark to watch the moment it happened." />
                         </div>
                     }
                     <div class="report-remarks">
@@ -1127,7 +1127,7 @@
                 @if (replay)
                 {
                     <div class="report-replay" id="report-replay">
-                        <ReplayPanel @ref="_replayPanel" Bytes="_replayBytes!" Marks="ReplayMarks" Hint="Pick a remark to watch the moment it happened." />
+                        <ReplayPanel @ref="_replayPanel" Bytes="_replayBytes!" Marks="ReplayMarks" Vehicle="@_sim?.Player.Model.ToString()" Hint="Pick a remark to watch the moment it happened." />
                     </div>
                 }
                 <div class="report-remarks">
